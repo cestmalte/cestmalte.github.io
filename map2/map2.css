@@ -62,9 +62,7 @@ select:focus, input[type="search"]:focus { outline: none; border-bottom-color: #
 .empty-state h2 { font-weight: 400; }
 .wonder.seen { fill: #ff0000; }
 
-/* Trip finder + Share buttons in the homepage style */
+/* Share button in the homepage style */
 .btn { background: none; border: 0; border-bottom: 1px solid #000; border-radius: 0; padding: 2px 0; font-family: inherit; }
 .btn:hover { background: none; color: #ff0000; border-bottom-color: #ff0000; }
 .btn.on { color: #ff0000; border-bottom-color: #ff0000; font-weight: normal; }
-.trip { border-radius: 0; box-shadow: none; border: 1px solid #000; background: #fff; }
-.trip-row select { border-bottom: 1px solid #000; }
