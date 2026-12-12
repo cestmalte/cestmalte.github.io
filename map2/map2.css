@@ -66,3 +66,15 @@ select:focus, input[type="search"]:focus { outline: none; border-bottom-color: #
 .btn { background: none; border: 0; border-bottom: 1px solid #000; border-radius: 0; padding: 2px 0; font-family: inherit; }
 .btn:hover { background: none; color: #ff0000; border-bottom-color: #ff0000; }
 .btn.on { color: #ff0000; border-bottom-color: #ff0000; font-weight: normal; }
+
+/* Phones */
+@media (max-width: 760px) {
+  .topbar { padding: 8px 12px 8px; }
+  .topbar .english, .topbar .french { font-size: 17px; width: 48%; }
+  .topbar a { font-size: 12px; }
+  .controls { flex-wrap: wrap; gap: 6px 14px; width: 100%; font-size: 15px; justify-content: flex-start; }
+  select, input[type="search"] { font-size: 16px; }
+  .card { border-left: 0; border-top: 1px solid #000; border-radius: 0; box-shadow: none; }
+  .card::before { background: #000; }
+  #share { order: 6; }
+}
