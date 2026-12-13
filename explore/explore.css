@@ -1,0 +1,33 @@
+/* /explore: extras on top of /map/css/app.css */
+.you { font-weight: 600; }
+.you span { font-weight: 400; color: var(--muted); }
+.visit-toggle { font: inherit; cursor: pointer; border: 1px solid var(--ink); background: var(--panel); color: var(--ink); }
+.visit-toggle.on { border-color: var(--red); color: var(--red); }
+.visit-toggle:hover { background: var(--paper); }
+.credit { position: absolute; left: 50%; transform: translateX(-50%); bottom: 6px; white-space: nowrap; margin: 0; font: 12px var(--sans); color: var(--muted); }
+.credit a { color: var(--muted); }
+
+dialog#settings { border: 1px solid var(--rule); border-radius: var(--radius); background: var(--panel); color: var(--ink);
+  padding: var(--s5); width: min(420px, 92vw); font: 15px/1.4 var(--sans); }
+dialog#settings::backdrop { background: rgba(37, 33, 31, .35); }
+.settings h2 { font: 400 24px/1.2 var(--serif); margin: 0 0 var(--s1); }
+.settings label { display: block; margin: var(--s4) 0 0; font-weight: 600; }
+.settings select { display: block; width: 100%; margin-top: var(--s1); font: inherit; font-weight: 400; padding: 0 8px; height: 40px; line-height: 40px;
+  border: 1px solid var(--rule); border-radius: var(--radius-sm); background: #fff; color: var(--ink); }
+.settings .small { font-weight: 400; color: var(--muted); font-size: 13px; }
+.settings-visited { margin-top: var(--s4); padding-top: var(--s3); border-top: 1px solid var(--rule); }
+.settings-visited p { margin: 0 0 var(--s1); }
+.settings-actions { display: flex; justify-content: flex-end; gap: var(--s2); margin-top: var(--s4); }
+.btn.primary { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+.btn.primary:hover { background: var(--red); border-color: var(--red); }
+button.link { font: inherit; background: none; border: 0; padding: 0; color: var(--red); text-decoration: underline; cursor: pointer; }
+
+.import-bar { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 50; display: flex; flex-wrap: wrap;
+  align-items: center; gap: var(--s2); padding: var(--s3) var(--s4); background: var(--panel); border: 1px solid var(--rule);
+  border-radius: var(--radius); box-shadow: 0 4px 18px rgba(0, 0, 0, .15); font: 14px var(--sans); width: max-content; max-width: 94vw; }
+
+@media (max-width: 760px) {
+  .you { order: 1; }
+  .credit { display: none; }
+  body { padding-bottom: env(safe-area-inset-bottom); }
+}
