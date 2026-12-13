@@ -1,13 +1,13 @@
 /* Offline support for /explore. Serves from cache at once and refreshes in the background,
    so the app opens without a connection and picks up new data on the next visit. */
-const CACHE = "worldmap-v1";
+const CACHE = "worldmap-v2";
 const CORE = [
   "/explore/", "/explore/explore.css", "/explore/manifest.webmanifest", "/explore/icon.svg",
   "/map/css/tokens.css", "/map/css/app.css",
   "/map/vendor/d3.min.js", "/map/vendor/topojson-client.min.js",
   "/map/js/modes.js", "/map/js/card.js", "/map/js/profile.js", "/map/js/app.js",
   "/map/data/world.topo.json", "/map/data/entities.json", "/map/data/countries.json",
-  "/map/data/visa-all.json", "/map/data/wonders.json", "/map/data/history.json",
+  "/map/data/visa-all.json", "/map/data/demonyms.json", "/map/data/wonders.json", "/map/data/history.json",
 ];
 self.addEventListener("install", ev => {
   ev.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));

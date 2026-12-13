@@ -1,6 +1,6 @@
 {
-  "name": "Travel world map",
-  "short_name": "World map",
+  "name": "Travel Atlas",
+  "short_name": "Travel Atlas",
   "description": "Visa rules for your passport, safety, budget, weather, plugs and more, country by country.",
   "start_url": "/explore/",
   "scope": "/explore/",

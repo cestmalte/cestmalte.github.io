@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Travel world map</title>
+  <title>Travel Atlas · visas, safety and costs for every country</title>
   <meta name="description" content="Colour the world by visa rules for your passport, safety, budget, weather, plugs and more. Tap a country for its card.">
   <meta name="theme-color" content="#f7f4ed">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="apple-touch-icon" href="icon-180.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="World map">
+  <meta name="apple-mobile-web-app-title" content="Travel Atlas">
   <link rel="stylesheet" href="/map/css/tokens.css">
   <link rel="stylesheet" href="/map/css/app.css">
   <link rel="stylesheet" href="explore.css">
@@ -18,25 +18,26 @@
 <body>
   <!-- Public version of the travel map: same code and data as /map/, personalised per visitor (js/profile.js) -->
   <header class="topbar">
-    <h1 class="brand">Travel <span><button id="egg" class="egg" type="button" title="Psst… press 7">·</button> world map</span></h1>
-    <label class="control">
-      <span class="control-label">Colour by</span>
+    <a class="logo" href="./" title="Travel Atlas"><img src="icon.svg" alt="" width="30" height="30"><span>Travel Atlas</span></a>
+    <div class="control mode-control">
+      <label class="visually-hidden" for="mode">Colour the map by</label>
       <select id="mode"></select>
-    </label>
+    </div>
     <label class="control" id="month-wrap" hidden>
-      <span class="control-label">Month</span>
-      <select id="month"></select>
+      <select id="month" aria-label="Month"></select>
     </label>
-    <label class="control toggle" id="visited-toggle-wrap">
-      <input type="checkbox" id="visited-toggle">
-      <span>Show visited</span>
-    </label>
-    <button id="share" class="btn" type="button" title="Copy a link to exactly this view">Share</button>
+    <div class="spacer"></div>
     <div class="control search">
       <input id="search" type="search" placeholder="Find a country…" list="country-list" autocomplete="off">
       <datalist id="country-list"></datalist>
     </div>
+    <label class="control toggle pill" id="visited-toggle-wrap">
+      <input type="checkbox" id="visited-toggle">
+      <span>Show visited</span>
+    </label>
+    <button id="share" class="btn" type="button" title="Copy a link to exactly this view">Share</button>
     <button id="you" class="btn you" type="button">Set up</button>
+    <button id="egg" class="egg" type="button" hidden>·</button>
   </header>
 
   <main class="layout">
@@ -50,7 +51,7 @@
         <button id="zoom-out" aria-label="Zoom out">−</button>
         <button id="zoom-reset" aria-label="Reset view">⟲</button>
       </div>
-      <p class="credit">by <a href="/">c’est malte</a> · <a href="#" id="about-link">About the data</a></p>
+      <p class="credit">Travel Atlas by <a href="/">c’est malte</a> · <a href="#" id="about-link">About the data</a></p>
     </section>
     <aside id="card" class="card" aria-live="polite" hidden></aside>
   </main>
@@ -68,7 +69,7 @@
       const card = document.getElementById("card");
       card.hidden = false;
       card.innerHTML = `<button type="button" class="card-close" aria-label="Close card">×</button>
-        <h2>About this map</h2>
+        <h2>About Travel Atlas</h2>
         <p class="small">Pick a colour mode at the top and tap any country for its card. Your passport, home country and visited list are stored only in this browser.</p>
         <h3>Sources</h3><p class="small">Map shapes: Natural Earth<br>${(window.DATA_META?.sources || []).map(s => Card.esc(s.source) + " (" + Card.esc(s.asOf) + ")").join("<br>")}</p>
         <p class="small">Visa data: Passport Index. Risk levels: German Federal Foreign Office (Auswärtiges Amt). Estimates are marked on the cards. Always check official sources before you travel.</p>`;

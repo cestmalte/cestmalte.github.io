@@ -87,3 +87,4 @@ select:focus, input[type="search"]:focus { outline: none; border-bottom-color: #
   .card::before { background: #000; }
   #share { order: 6; }
 }
+.mode-btn, .mode-panel, .mode-panel button { border-radius: 0; }
