@@ -18,6 +18,15 @@
   --cat-1: #474747; --cat-2: #ff0000; --cat-3: #9e9e9e; --cat-other: #d1d1d1;
   --risk-partial: #ff8a8a; --risk-full: #e00000;
   --sun-1: #ffd1d1; --sun-2: #ff8f8f; --sun-3: #ff3333; --sun-4: #b30000; --sun-5: #5c0000;
+  /* map2 stays red/black: map the newer colour roles (tokens.css) onto the same steps */
+  --visa-free: #ffd1d1; --visa-easy: #ff3333; --visa-evisa: #b30000; --visa-req: #5c0000;
+  --cold-3: #262626; --cold-2: #575757; --cold-1: #8a8a8a; --hot-1: #ff9e9e; --hot-3: #b00000;
+  --behind-3: #262626; --behind-2: #575757; --behind-1: #8a8a8a; --ahead-1: #ff9e9e; --ahead-2: #ff3b3b; --ahead-3: #b00000;
+  --cost-1: #ffd1d1; --cost-2: #ff8f8f; --cost-3: #ff3333; --cost-4: #b30000; --cost-5: #5c0000;
+  --dev-1: #ffd1d1; --dev-2: #ff8f8f; --dev-3: #ff3333; --dev-4: #b30000; --dev-5: #5c0000;
+  --ppl-1: #ffd1d1; --ppl-2: #ff8f8f; --ppl-3: #ff3333; --ppl-4: #b30000; --ppl-5: #5c0000;
+  --hue-blue: #474747; --hue-green: #ff0000; --hue-orange: #ff0000; --hue-saffron: #9e9e9e; --hue-aqua: #9e9e9e;
+  --hue-magenta: #d1d1d1; --hue-violet: #d1d1d1; --hue-red: #d1d1d1; --hue-slate: #d1d1d1;
 
   --serif: "Times New Roman", Times, serif;
   --sans: "Times New Roman", Times, serif;
