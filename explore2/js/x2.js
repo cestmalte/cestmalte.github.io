@@ -1,0 +1,414 @@
+/* Explore 2 (cestmalte.eu/explore2): features on top of the /explore code.
+   Quick survey, trip planner with reminders, exchange calculator, emergency numbers, guides
+   (payments, cash, apps, rides, booking, airport, events), dual-passport warning, About/Privacy,
+   header "More" menu, language subgroups.
+   Loaded after profile.js and before app.js. Data: data/extra.json and data/fx.json (this folder). */
+window.X2 = (() => {
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+  const P = () => PROFILE.data;
+  let EXTRA = {}, META = {}, FXR = null;
+  const ready = Promise.all([
+    fetch("data/extra.json").then(r => r.json()).catch(() => ({})),
+    fetch("data/fx.json").then(r => r.json()).catch(() => null),
+  ]).then(([x, fx]) => {
+    EXTRA = x.countries || {}; META = x.meta || {}; FXR = fx;
+    window.APP?.refresh();
+  });
+  const X = id => EXTRA[id] || {};
+  const C = id => window.COUNTRIES?.[id];
+  const fmtDay = d => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  const est = `<span class="estimate">Estimate</span>`;
+
+  // ---- clearer names for some maps --------------------------------------------------
+  const RENAME = { hdi: "Quality of life (HDI)", urban: "Living in cities", gini: "Income inequality", friendly: "Friendliness to visitors",
+    age: "Median age", life: "Life expectancy", corruption: "Corruption", fx: "Is the exchange rate good?", budget: "Daily budget",
+    tipping: "Tipping", vaccines: "Vaccines", malaria: "Malaria", drive: "Driving side", langfamily: "Language family", sun: "Sunshine",
+    weather: "Temperature and rain", timezone: "Time difference", english: "English spoken", air: "Air quality", risk: "Travel warnings" };
+  for (const m of MODES) if (RENAME[m.id]) m.label = RENAME[m.id];
+
+  // ---- language families: expandable into branches (like religion) -------------------
+  const lf = MODES.find(m => m.id === "langfamily");
+  if (lf) {
+    lf.expandable = true;
+    lf.children = parent => {
+      const counts = {};
+      for (const c of Object.values(window.COUNTRIES || {})) {
+        if (c.lang_family !== parent) continue;
+        const b = c.lang_branch && c.lang_branch !== parent ? c.lang_branch : "Not specified";
+        counts[b] = (counts[b] || 0) + 1;
+      }
+      const keys = Object.keys(counts);
+      if (keys.length < 2 && keys[0] === "Not specified") return [];
+      return keys.sort((a, b) => counts[b] - counts[a]).map(k => ({ key: `${parent}/${k}`, label: k, count: counts[k] }));
+    };
+    const classify = lf.classify;
+    lf.matches = (c, key) => {
+      const [parent, sub] = key.split("/");
+      if (sub == null) return classify(c) === parent;
+      if (c.lang_family !== parent) return false;
+      return (c.lang_branch && c.lang_branch !== parent ? c.lang_branch : "Not specified") === sub;
+    };
+    lf.note = (lf.note || "") + " Click ▸ to split a family into its branches.";
+  }
+
+  // ---- dual passports ---------------------------------------------------------------
+  function dualWarning(a, b) {
+    if (!a || !b || a === b) return null;
+    const msgs = [];
+    for (const [x, y] of [[a, b], [b, a]]) {
+      const d = X(x).dual;
+      if (!d || (META.dual_ok?.[x] || []).includes(y)) continue;
+      msgs.push(`<strong>${esc(PROFILE.nameOf(x))}</strong> ${d.rule === "no" ? "normally doesn't allow" : "only allows in some cases"} a second citizenship: ${esc(d.note)}.`);
+    }
+    return msgs.length ? `⚠ These two passports usually can't be held together. ${msgs.join(" ")} There are exceptions (for example citizenship by birth), so you can still save.` : null;
+  }
+
+  // ---- quick survey -----------------------------------------------------------------
+  const TOPICS = [
+    ["entry", "Visas and entry rules", ["visa-p0", "visa-p1"]],
+    ["safety", "Safety", ["risk", "lgbt"]],
+    ["money", "Costs and money", ["budget", "fx", "tipping"]],
+    ["weather", "Weather", ["weather", "sun"]],
+    ["health", "Health", ["vaccines", "malaria", "air"]],
+    ["ground", "Practical stuff (plugs, driving, time)", ["plugs", "drive", "timezone", "english"]],
+    ["culture", "People, languages and religion", ["langfamily", "religion", "friendly"]],
+    ["events", "Festivals and nightlife", []],
+    ["politics", "Politics and society", ["democracy", "corruption", "gini"]],
+    ["economy", "Economy and population", ["hdi", "gdp", "population", "age"]],
+    ["travels", "Tracking where I've been", ["visited"]],
+  ];
+  const interested = k => (P().interests || []).includes(k);
+  function recommended() {
+    const have = new Set(MODES.map(m => m.id));
+    const ids = TOPICS.filter(t => interested(t[0])).flatMap(t => t[2]).filter(i => have.has(i));
+    return [...new Set(ids)].slice(0, 8);
+  }
+  function survey(done) {
+    let dlg = document.getElementById("survey");
+    if (!dlg) { dlg = document.createElement("dialog"); dlg.id = "survey"; dlg.className = "x2-dialog"; document.body.appendChild(dlg); }
+    const cur = new Set(P().interests || []);
+    dlg.innerHTML = `<form method="dialog" class="settings">
+      <h2>What matters to you when you travel?</h2>
+      <p class="small">Tick as many as you like. We'll put the matching maps under “For you” at the top of the map menu. You can change this any time in Settings.</p>
+      <div class="survey-grid">${TOPICS.map(([k, l]) => `<label class="check"><input type="checkbox" name="t" value="${k}" ${cur.has(k) ? "checked" : ""}> ${esc(l)}</label>`).join("")}</div>
+      <p class="small">“Festivals and nightlife” also adds big events to the country cards.</p>
+      <div class="settings-actions"><button type="button" class="btn" data-skip>Skip</button><button class="btn primary">Show my maps</button></div>
+    </form>`;
+    const f = dlg.querySelector("form");
+    const finish = list => {
+      P().interests = list; PROFILE.save(); dlg.close();
+      if (done) done(); else location.reload();
+    };
+    f.onsubmit = ev => { ev.preventDefault(); finish([...f.querySelectorAll("input:checked")].map(i => i.value)); };
+    dlg.querySelector("[data-skip]").onclick = () => finish(P().interests || []);
+    if (!dlg.open) dlg.showModal();
+  }
+
+  // ---- money: exchange calculator --------------------------------------------------
+  const rateOf = code => (code === "EUR" ? 1 : FXR?.rates?.[code] ?? null);
+  function homeCode() { const h = C(P().home); return h?.currencies?.[0]?.code || null; }
+  const num = (v, code) => {
+    const a = Math.abs(v), d = a >= 1000 ? 0 : a >= 10 ? 1 : 2;
+    return v.toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: 0 }) + (code ? " " + code : "");
+  };
+  function calcHtml(c) {
+    const code = c.currencies?.[0]?.code;
+    if (!code || code === "EUR" || !rateOf(code)) return null;
+    const r = rateOf(code), hc = homeCode();
+    const start = Math.pow(10, Math.max(0, Math.round(Math.log10(r * 10))));   // a round local amount worth ~€10
+    const home = hc && hc !== "EUR" && hc !== code && rateOf(hc) ? hc : null;
+    return `<div class="calc" data-code="${code}" data-home="${home || ""}">
+      <label><input type="number" inputmode="decimal" min="0" step="any" data-cur="${code}" value="${start}"> ${code}</label>
+      <span>=</span>
+      <label><input type="number" inputmode="decimal" min="0" step="any" data-cur="EUR" value="${+(start / r).toFixed(2)}"> EUR</label>
+      ${home ? `<span>=</span><label><input type="number" inputmode="decimal" min="0" step="any" data-cur="${home}" value="${+(start / r * rateOf(home)).toFixed(2)}"> ${home}</label>` : ""}
+      <span class="small calc-date">Rate of ${esc(FXR.date)}, updated every few days. Banks add 1–3%.</span></div>`;
+  }
+  document.addEventListener("input", ev => {
+    const inp = ev.target.closest(".calc input");
+    if (!inp) return;
+    const box = inp.closest(".calc"), v = parseFloat(inp.value);
+    if (!isFinite(v)) return;
+    const eur = v / rateOf(inp.dataset.cur);
+    box.querySelectorAll("input").forEach(o => { if (o !== inp) o.value = +(eur * rateOf(o.dataset.cur)).toFixed(o.dataset.cur === "EUR" ? 2 : rateOf(o.dataset.cur) > 100 ? 0 : 2); });
+  });
+
+  // ---- extra card sections ------------------------------------------------------------
+  const CASH = { high: "Bring cash", medium: "Cash and cards", low: "Cards almost everywhere" };
+  const KIND = { festival: "🎉", nightlife: "🌙", culture: "🎭", sport: "🏟" };
+  const REGION_STAY = c => {
+    const r = c.region, s = c.subregion || "";
+    if (r === "Asia" && /South-Eastern|Southern|Eastern/.test(s)) return "Agoda usually has the most rooms and the lowest prices in Asia; compare with Booking.";
+    if (r === "Europe") return "Booking has the most rooms in Europe; Airbnb for apartments.";
+    if (r === "Americas") return "Booking, Expedia (Hotels.com) and Airbnb all have good coverage.";
+    return "Booking has the widest coverage; Agoda can be cheaper in Asia and the Middle East.";
+  };
+  const wrapRows = (title, fn) => {
+    const s = Card.SECTIONS.find(x => x.title === title);
+    if (!s) return;
+    const base = s.rows;
+    s.rows = c => fn(c, base(c));
+  };
+  // Entry: online forms before arrival
+  wrapRows("Entry", (c, rows) => {
+    const forms = X(c.id).forms || [];
+    const free = (window.PASSPORT_ROWS || []).some(([pp]) => ["free", "easy"].includes(VISA.key(c[`visa_${pp}`])));
+    for (const f of forms) {
+      if (f.kind === "eta" && !free) continue;
+      rows.push([f.kind === "eta" ? "Before you fly" : "Arrival form", `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)} ↗</a><br><span class="small">${esc(f.note)}</span>`]);
+    }
+    return rows;
+  });
+  // Safety: emergency numbers
+  wrapRows("Safety", (c, rows) => {
+    const s = X(c.id).sos;
+    if (s) {
+      const big = [s.police && `Police <strong>${esc(s.police)}</strong>`, s.ambulance && `Ambulance <strong>${esc(s.ambulance)}</strong>`, s.fire && `Fire <strong>${esc(s.fire)}</strong>`].filter(Boolean).join(" · ");
+      rows.unshift(["Emergency numbers", `${big || esc(s.note)}${big && s.note ? `<br><span class="small">${esc(s.note)}</span>` : ""}<br><span class="small">112 also works from most mobile phones in Europe.</span>`]);
+    }
+    return rows;
+  });
+  // Money: calculator, cash, ATMs, QR
+  wrapRows("Money", (c, rows) => {
+    const x = X(c.id), calc = FXR && calcHtml(c);
+    if (calc) rows.splice(1, 0, ["Converter", calc]);
+    if (x.cash) rows.push(["Cash or card?", `${esc(CASH[x.cash[0]])}${est}<br><span class="small">${esc(x.cash[1])}</span>`]);
+    if (x.atm) rows.push(["ATMs", `${esc(x.atm)}<br><span class="small">Always choose to be charged in the local currency (decline “conversion”).</span>`]);
+    if (x.qr) rows.push(["QR and phone pay", esc(x.qr)]);
+    return rows;
+  });
+  // New: getting around and apps
+  const around = {
+    title: "Apps & getting around", optional: true, rows: c => {
+      const x = X(c.id), r = [];
+      if (x.airport) r.push([`From the airport (${esc(x.airport[0])})`, esc(x.airport[1])]);
+      if (x.ride) r.push(["Ride apps", esc(x.ride)]);
+      if (x.apps) r.push(["Useful apps", esc(x.apps)]);
+      if (x.ride || x.apps || x.stay) r.push(["Booking a stay", esc(x.stay || REGION_STAY(c))]);
+      if (r.length) r.push(["", `<span class="small">Travel Atlas guide, December 2026. Apps and prices change: check before you go.</span>`]);
+      return r;
+    },
+  };
+  const events = {
+    title: "Festivals & events", optional: true, rows: c => {
+      const ev = X(c.id).events;
+      if (!ev || !interested("events")) return [];
+      return ev.map(([m, n, k]) => [m, `${KIND[k] || ""} ${esc(n)}`]);
+    },
+  };
+  const iMoney = Card.SECTIONS.findIndex(s => s.title === "Money");
+  Card.SECTIONS.splice(iMoney + 1, 0, around, events);
+
+  // ---- card actions: plan a trip, share this country -----------------------------------
+  const trips = () => (P().trips ||= []);
+  const tripOf = id => trips().find(t => t.id === id);
+  function actions(c) {
+    const t = tripOf(c.id);
+    return `<div class="card-actions">
+      <button type="button" class="btn ${t ? "on" : ""}" data-x2="trip" data-id="${c.id}">${t ? "★ In your trips" : "☆ Plan a trip"}</button>
+      ${t ? `<button type="button" class="btn" data-x2="trips">Checklist</button>` : ""}
+      <button type="button" class="btn" data-x2="share" data-id="${c.id}">Share</button></div>`;
+  }
+  document.addEventListener("click", async ev => {
+    const b = ev.target.closest("[data-x2]");
+    if (!b) return;
+    const act = b.dataset.x2, id = b.dataset.id;
+    if (act === "trip") {
+      if (tripOf(id)) P().trips = trips().filter(t => t.id !== id); else trips().push({ id, date: "" });
+      PROFILE.save(); updateTripsBtn(); APP.refresh();
+      if (tripOf(id)) openTrips(id);
+    }
+    if (act === "trips") openTrips(id);
+    if (act === "share") {
+      const c = C(id), url = location.origin + location.pathname + `#mode=${APP.state.mode.id}&c=${id}`;
+      const text = `${c.flag || ""} ${c.name} on Travel Atlas`;
+      if (navigator.share) { try { await navigator.share({ title: text, url }); return; } catch (e) { if (e.name === "AbortError") return; } }
+      try { await navigator.clipboard.writeText(url); b.textContent = "Link copied ✓"; } catch { prompt("Copy this link:", url); }
+      setTimeout(() => { b.textContent = "Share"; }, 1800);
+    }
+  });
+
+  // ---- trip planner ---------------------------------------------------------------------
+  function checklist(c, date) {
+    const x = X(c.id), items = [], when = date ? new Date(date + "T12:00:00") : null;
+    const before = d => (when ? fmtDay(new Date(when.getTime() - d * 864e5)) : null);
+    const pps = window.PASSPORT_ROWS || [];
+    const keys = pps.map(([pp]) => VISA.key(c[`visa_${pp}`]));
+    const best = pps.length ? pps[keys.findIndex(k => k === "free")] || pps[keys.findIndex(k => k === "easy")] || pps[0] : null;
+    if (best) {
+      const v = c[`visa_${best[0]}`], k = VISA.key(v);
+      const txt = `${best[1]} passport: ${VISA.text(v)}`;
+      if (k === "home") items.push(["ok", "Entry", "Your own passport's country."]);
+      else if (k === "free") items.push(["ok", "Visa", txt]);
+      else if (k === "easy") items.push(["todo", "Visa", txt + (v.status === "eta" ? ". Apply online before you fly." : ". Have cash for the fee.")]);
+      else if (k === "evisa") items.push(["todo", "Visa", txt + `. Apply online, ideally 2–3 weeks before${when ? ` (by ${before(21)})` : ""}.`]);
+      else if (k === "required") items.push(["warn", "Visa", txt + `. Contact the embassy early${when ? ` (start by ${before(42)})` : ""}.`]);
+    }
+    const free = keys.some(k => k === "free" || k === "easy");
+    for (const f of x.forms || []) {
+      if (f.kind === "eta" && !free) continue;
+      const due = f.days ? (when ? `Fill in from ${before(f.days)}` : `Opens ${f.days} days before arrival`) : (when ? `Do it by ${before(7)}` : "Do it before you fly");
+      let note = f.note;
+      if (f.kind === "eta" && c.visited) note += " You've been here before: if your last authorisation is still valid, you may not need a new one.";
+      items.push(["todo", f.kind === "eta" ? "Before you fly" : "Arrival form", `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)} ↗</a> · ${esc(due)}. <span class="small">${esc(note)}</span>`]);
+    }
+    if (c.risk && c.risk !== "none") items.push(["warn", "Safety", `${esc(RISK.info[c.risk].long)}. Read the advice and avoid the regions it names.`]);
+    if (c.plug_fit_de && c.plug_fit_de !== "yes") items.push([c.plug_fit_de === "adapter" ? "warn" : "todo", "Plugs", `${esc(PLUG.text[c.plug_fit_de])} (sockets: ${esc((c.plugs || []).join(", "))}).`]);
+    if (c.voltage && c.voltage < 200) items.push(["todo", "Voltage", `${c.voltage} V: check your chargers say 100–240 V.`]);
+    if (c.vax_required?.length) items.push(["warn", "Vaccines", `Certificate needed: ${esc(c.vax_required.join(", "))}.`]);
+    if (c.vax_high?.length) items.push(["todo", "Vaccines", `Highly recommended: ${esc(c.vax_high.join(", "))}. See a travel doctor 4–8 weeks before${when ? ` (by ${before(42)})` : ""}.`]);
+    if (c.malaria) items.push(["todo", "Malaria", c.malaria === "all" ? "Preventive medicine advised throughout." : "Preventive medicine advised in some areas."]);
+    if (x.cash) items.push([x.cash[0] === "high" ? "todo" : "ok", "Money", `${esc(CASH[x.cash[0]])}. ${esc(x.cash[1])}${x.atm ? " " + esc(x.atm) : ""}`]);
+    if (x.sos) items.push(["ok", "Emergency", ["police", "ambulance", "fire"].filter(k => x.sos[k]).map(k => `${k} ${esc(x.sos[k])}`).join(" · ") || esc(x.sos.note)]);
+    if (c.drive === "left") items.push(["ok", "Driving", "Traffic drives on the left."]);
+    return items;
+  }
+  function ics(c, date) {
+    const when = new Date(date + "T12:00:00");
+    const day = d => { const t = new Date(when.getTime() - d * 864e5); return t.toISOString().slice(0, 10).replace(/-/g, ""); };
+    const ev = [[0, `Trip to ${c.name}`, "Have a great trip!"]];
+    for (const f of X(c.id).forms || []) ev.push([f.days || 7, `${c.name}: ${f.name}`, `${f.note} ${f.url}`]);
+    const k = (window.PASSPORT_ROWS || []).map(([pp]) => VISA.key(c[`visa_${pp}`]));
+    if (k.length && !k.some(x => x === "free" || x === "easy" || x === "home")) ev.push([21, `${c.name}: apply for your visa`, "Check the visa rules for your passport."]);
+    if (c.vax_high?.length || c.vax_required?.length) ev.push([42, `${c.name}: see a travel doctor`, `Vaccines: ${[...(c.vax_required || []), ...(c.vax_high || [])].join(", ")}`]);
+    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Travel Atlas//Explore 2//EN"];
+    ev.forEach(([d, s, desc], i) => {
+      const a = day(d), b = new Date(when.getTime() - (d - 1) * 864e5).toISOString().slice(0, 10).replace(/-/g, "");
+      lines.push("BEGIN:VEVENT", `UID:${c.id}-${date}-${i}@travel-atlas`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`,
+        `DTSTART;VALUE=DATE:${a}`, `DTEND;VALUE=DATE:${b}`, `SUMMARY:${s.replace(/[,;]/g, "\\$&")}`, `DESCRIPTION:${desc.replace(/[,;]/g, "\\$&")}`,
+        "BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:PT9H", `DESCRIPTION:${s.replace(/[,;]/g, "\\$&")}`, "END:VALARM", "END:VEVENT");
+    });
+    lines.push("END:VCALENDAR");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([lines.join("\r\n")], { type: "text/calendar" }));
+    a.download = `trip-${c.name.toLowerCase().replace(/[^a-z]+/g, "-")}.ics`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  function openTrips(focus) {
+    let dlg = document.getElementById("trips");
+    if (!dlg) { dlg = document.createElement("dialog"); dlg.id = "trips"; dlg.className = "x2-dialog wide"; document.body.appendChild(dlg); }
+    const list = trips().filter(t => C(t.id)).sort((a, b) => (a.date || "9") < (b.date || "9") ? -1 : 1);
+    const ICON = { ok: "✓", todo: "○", warn: "⚠" };
+    dlg.innerHTML = `<div class="settings trips">
+      <button type="button" class="card-close" data-close aria-label="Close">×</button>
+      <h2>Your trips</h2>
+      ${list.length ? "" : `<p class="small">Open a country and tap “☆ Plan a trip” to add it here. You'll get a checklist with visa, arrival forms, plugs, vaccines and reminders.</p>`}
+      ${list.map(t => { const c = C(t.id); return `<section class="trip ${t.id === focus ? "focus" : ""}" data-id="${t.id}">
+        <header><h3>${c.flag || ""} ${esc(c.name)}</h3>
+          <label class="small">Arrival <input type="date" value="${esc(t.date)}" data-date></label>
+          <button type="button" class="btn" data-ics ${t.date ? "" : "disabled title='Set a date first'"}>Add reminders to calendar</button>
+          <button type="button" class="link" data-remove>Remove</button></header>
+        <ul class="checklist">${checklist(c, t.date).map(([k, h, txt]) => `<li class="${k}"><span class="ci">${ICON[k]}</span><span><strong>${esc(h)}</strong> ${txt}</span></li>`).join("")}</ul>
+      </section>`; }).join("")}
+      <p class="small">Saved only on this device. The calendar file goes straight to your calendar app; nothing is sent to us.</p></div>`;
+    dlg.querySelector("[data-close]").onclick = () => dlg.close();
+    dlg.querySelectorAll(".trip").forEach(sec => {
+      const t = tripOf(sec.dataset.id);
+      sec.querySelector("[data-date]").onchange = e => { t.date = e.target.value; PROFILE.save(); openTrips(t.id); };
+      sec.querySelector("[data-ics]").onclick = () => t.date && ics(C(t.id), t.date);
+      sec.querySelector("[data-remove]").onclick = () => { P().trips = trips().filter(x => x !== t); PROFILE.save(); updateTripsBtn(); APP.refresh(); openTrips(); };
+    });
+    if (!dlg.open) dlg.showModal();
+    dlg.querySelector(".trip.focus")?.scrollIntoView({ block: "nearest" });
+  }
+  function updateTripsBtn() {
+    const b = document.getElementById("trips-btn");
+    if (b) b.innerHTML = `Trips${trips().length ? ` <span class="count-pill">${trips().length}</span>` : ""}`;
+  }
+
+  // ---- About / Privacy / Sources ---------------------------------------------------------
+  function about(tab = "about") {
+    let dlg = document.getElementById("about");
+    if (!dlg) { dlg = document.createElement("dialog"); dlg.id = "about"; dlg.className = "x2-dialog wide"; document.body.appendChild(dlg); }
+    const src = [...(window.DATA_META?.sources || []).map(s => `${esc(s.source)}${s.asOf ? ` (${esc(s.asOf)})` : ""}`),
+      ...Object.values(META.sources || {}).map(esc), FXR ? `Exchange rates: ${esc(FXR.source)}, ${esc(FXR.date)}` : ""].filter(Boolean);
+    dlg.innerHTML = `<div class="settings about">
+      <button type="button" class="card-close" data-close aria-label="Close">×</button>
+      <nav class="tabs">${["about", "privacy", "sources"].map(t => `<button type="button" data-tab="${t}" class="${t === tab ? "on" : ""}">${{ about: "About", privacy: "Privacy", sources: "Sources" }[t]}</button>`).join("")}</nav>
+      <section data-pane="about" ${tab === "about" ? "" : "hidden"}>
+        <h2>Travel Atlas</h2>
+        <p>Colour the world by what matters for your next trip: visa rules for your passport, safety, budget, weather, plugs and more. Tap any country for its card, and add it to your trips for a checklist with reminders.</p>
+        <p class="small">Values marked <span class="estimate">Estimate</span> are researched, not official. Always check official sources before you travel.</p>
+      </section>
+      <section data-pane="privacy" ${tab === "privacy" ? "" : "hidden"}>
+        <h2>Your data stays with you</h2>
+        <ul class="plain">
+          <li>No account, no cookies, no tracking, no analytics, no ads.</li>
+          <li>Your passports, home country, plug type, visited countries, trips and survey answers are stored only in this browser (localStorage). They are never sent to us or anyone else.</li>
+          <li>All data, including exchange rates, is downloaded together with the page. While you use the map, no outside service is asked anything.</li>
+          <li>The site is hosted on GitHub Pages. Like any web host, GitHub receives your IP address when the page loads (see GitHub's privacy statement).</li>
+          <li>A shared link contains only what you chose to share (a map view, a country or your visited list).</li>
+        </ul>
+        <p><button type="button" class="btn" data-wipe>Delete everything stored on this device</button> <span class="small" data-wiped></span></p>
+      </section>
+      <section data-pane="sources" ${tab === "sources" ? "" : "hidden"}>
+        <h2>Sources</h2><p class="small">Map shapes: Natural Earth<br>${src.join("<br>")}</p>
+      </section></div>`;
+    dlg.querySelector("[data-close]").onclick = () => dlg.close();
+    dlg.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
+      dlg.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("on", x === b));
+      dlg.querySelectorAll("[data-pane]").forEach(p => { p.hidden = p.dataset.pane !== b.dataset.tab; });
+    });
+    dlg.querySelector("[data-wipe]").onclick = () => {
+      if (!confirm("Delete your passports, visited list and trips from this device?")) return;
+      try { Object.keys(localStorage).filter(k => /^(worldmap|explore2)\./.test(k)).forEach(k => localStorage.removeItem(k)); } catch { /* ignore */ }
+      location.reload();
+    };
+    if (!dlg.open) dlg.showModal();
+  }
+
+  // ---- header: Trips button and a "More" menu for the rarely used controls ----------------
+  function header() {
+    const bar = document.querySelector(".topbar");
+    const you = document.getElementById("you");
+    const tb = document.createElement("button");
+    tb.id = "trips-btn"; tb.type = "button"; tb.className = "btn"; tb.onclick = () => openTrips();
+    you.before(tb);
+    updateTripsBtn();
+    const more = document.createElement("div");
+    more.className = "more";
+    more.innerHTML = `<button type="button" class="btn more-btn" aria-haspopup="true" aria-expanded="false" title="More">⋯</button>
+      <div class="more-menu" hidden>
+        <div class="more-slot"></div>
+        <button type="button" data-m="survey">Quick survey: what matters to you</button>
+        <button type="button" data-m="settings">Settings (passport, home, plug)</button>
+        <button type="button" data-m="about">About Travel Atlas</button>
+        <button type="button" data-m="privacy">Privacy</button>
+        <button type="button" data-m="sources">Sources</button>
+      </div>`;
+    bar.appendChild(more);
+    more.querySelector(".more-slot").appendChild(document.getElementById("visited-toggle-wrap"));
+    const menu = more.querySelector(".more-menu"), btn = more.querySelector(".more-btn");
+    const open = o => { menu.hidden = !o; btn.setAttribute("aria-expanded", o); };
+    btn.onclick = ev => { ev.stopPropagation(); open(menu.hidden); };
+    document.addEventListener("click", ev => { if (!more.contains(ev.target)) open(false); });
+    menu.onclick = ev => {
+      const m = ev.target.closest("[data-m]")?.dataset.m;
+      if (!m) return;
+      open(false);
+      if (m === "survey") survey();
+      if (m === "settings") PROFILE.openSettings();
+      if (["about", "privacy", "sources"].includes(m)) about(m);
+    };
+    const al = document.getElementById("about-link");
+    if (al) al.onclick = ev => { ev.preventDefault(); about(); };
+  }
+
+  // ---- after the map is drawn ---------------------------------------------------------------
+  function start() {
+    header();
+    const p = P();
+    if (p.passports?.length && !p.interests) survey(() => location.reload());   // visitors coming from /explore
+    const warn = dualWarning(p.passports?.[0], p.passports?.[1]);
+    if (warn && !sessionStorage.getItem("x2.dualseen")) {
+      const bar = document.createElement("div");
+      bar.className = "import-bar";
+      bar.innerHTML = `<span class="small">${warn}</span><button class="btn" data-a="ok">OK</button>`;
+      bar.querySelector("button").onclick = () => { bar.remove(); sessionStorage.setItem("x2.dualseen", "1"); };
+      document.body.appendChild(bar);
+    }
+  }
+
+  return { ready, dualWarning, survey, recommended, actions, about, openTrips, start, get extra() { return EXTRA; } };
+})();
