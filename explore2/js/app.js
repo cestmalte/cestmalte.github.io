@@ -9,6 +9,8 @@
     d3.json(BASE + "data/countries.json").catch(() => ({})),
     d3.json(BASE + "data/wonders.json").catch(() => []),
   ]);
+  // Explore 2: regions where the UK FCDO advises against travel (shown on the travel-warnings map)
+  const regionShapes = await d3.json("data/regions.topo.json").then(t => topojson.feature(t, t.objects[Object.keys(t.objects)[0]]).features).catch(() => []);
 
   // ---- data model -------------------------------------------------------
   const visitedSet = new Set(visited);
@@ -63,6 +65,16 @@
   const graticule = g.append("path").datum(d3.geoGraticule10()).attr("class", "graticule");
   const countryLayer = g.append("g");
   const hatchLayer = g.append("g").attr("class", "visited-hatch");
+  for (const [lv, col] of [[4, "#a8261c"], [3, "#d0661c"]]) {
+    const pt = defs.append("pattern").attr("id", `hatch-r${lv}`).attr("patternUnits", "userSpaceOnUse")
+      .attr("width", 5).attr("height", 5).attr("patternTransform", "rotate(45)");
+    pt.append("rect").attr("width", 5).attr("height", 5).attr("fill", col).attr("fill-opacity", .35);
+    pt.append("line").attr("x1", 0).attr("y1", 0).attr("x2", 0).attr("y2", 5).attr("stroke", col).attr("stroke-width", 2.2);
+  }
+  const regionLayer = g.append("g").attr("class", "risk-regions").style("pointer-events", "none");
+  const regionPaths = regionLayer.selectAll("path").data(regionShapes).join("path")
+    .attr("fill", d => `url(#hatch-r${d.properties.lv})`).attr("stroke", d => d.properties.lv === 4 ? "#a8261c" : "#d0661c").attr("stroke-width", .6)
+    .attr("vector-effect", "non-scaling-stroke");
   const dotLayer = g.append("g");
   const wonderLayer = g.append("g").attr("class", "wonders").style("display", "none");
 
@@ -92,6 +104,7 @@
     graticule.attr("d", path);
     countryPaths.attr("d", path);
     hatchPaths.attr("d", path);
+    regionPaths.attr("d", path);
     buildDots();
     placeWonders();
   }
@@ -99,6 +112,7 @@
   // globe: redraw every shape after a rotation or zoom (no SVG transform involved)
   function redraw() {
     sphere.attr("d", path); graticule.attr("d", path); countryPaths.attr("d", path); hatchPaths.attr("d", path);
+    if (state.mode.id === "risk") regionPaths.attr("d", path);
     if (dots) dots.each(d => { d.xy = projection(d.c); }).attr("cx", d => d.xy[0]).attr("cy", d => d.xy[1]);
     WONDERS.forEach(w => { w.xy = projection([w.lon, w.lat]); });
     sizeDots();
@@ -277,6 +291,8 @@
     if (dots) dots.style("fill", d => colorFor(d.id))
       .classed("dimmed", d => isDimmed(COUNTRIES[d.id]));
     hatchLayer.style("display", state.showVisited && state.mode.showVisitedToggle !== false ? null : "none");
+    regionLayer.style("display", state.mode.id === "risk" && !window.X2_HIDE_REGIONS ? null : "none");
+    if (state.mode.id === "risk") regionPaths.attr("d", path);
     countryPaths.classed("selected", d => d.properties.id && d.properties.id === state.selected);
     if (dots) dots.classed("selected", d => d.id === state.selected);
     // draw the selected country on top so its outline is not hidden by neighbours

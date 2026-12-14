@@ -6,17 +6,23 @@
 window.X2 = (() => {
   const esc = s => String(s ?? "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
   const P = () => PROFILE.data;
-  let EXTRA = {}, META = {}, FXR = null, RISKS = null;
+  let EXTRA = {}, META = {}, FXR = null, RISKS = null, REGIONS = {}, POL = {};
+  const applyPol = c => { const v = POL[c.id]; c.lean = v?.lean || null; c.ruling = v?.party || null; c.ruling_src = v?.src || null; };
   const ready = Promise.all([
     fetch("data/extra.json").then(r => r.json()).catch(() => ({})),
     fetch("data/fx.json").then(r => r.json()).catch(() => null),
     fetch("data/risk.json").then(r => r.json()).catch(() => null),
-  ]).then(([x, fx, rk]) => {
-    EXTRA = x.countries || {}; META = x.meta || {}; FXR = fx; RISKS = rk;
+    fetch("data/regions.json").then(r => r.json()).catch(() => null),
+    fetch("data/politics.json").then(r => r.json()).catch(() => ({})),
+  ]).then(([x, fx, rk, rg, pol]) => {
+    POL = pol;
+    for (const c of Object.values(window.COUNTRIES || {})) applyPol(c);
+    EXTRA = x.countries || {}; META = x.meta || {}; FXR = fx; RISKS = rk; REGIONS = rg?.regions || {};
     setupRisk();
     window.APP?.refresh();
   });
   const X = id => EXTRA[id] || {};
+  const wrapRowsLater = [];
   const C = id => window.COUNTRIES?.[id];
   const fmtDay = d => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
   const est = `<span class="estimate">Estimate</span>`;
@@ -53,6 +59,23 @@ window.X2 = (() => {
     lf.note = (lf.note || "") + " Click ▸ to split a family into its branches.";
   }
 
+  // ---- politics: leaning of the party that leads the government (data/politics.json) -------
+  const LEAN = [["far-left", "Far left", "#8e1b1b"], ["left", "Left", "#d0453a"], ["centre-left", "Centre-left", "#f0a08f"],
+    ["centre", "Centre", "#e6d9b8"], ["centre-right", "Centre-right", "#93b5e1"], ["right", "Right", "#3b6fb6"], ["far-right", "Far right", "#1b356a"],
+    ["none", "No ruling party (monarchy, military, non-partisan)", "#b9b0a4"]];
+  const LEAN_LABEL = Object.fromEntries(LEAN.map(([k, l]) => [k, l]));
+  MODES.push({
+    id: "politics", label: "Who governs: left or right?", title: "Leaning of the governing party", filterable: true,
+    legend: LEAN.map(([key, label, color]) => ({ key, label, color })),
+    classify: c => c.lean, value: c => (c.lean ? `${LEAN_LABEL[c.lean]} · ${c.ruling}` : null),
+    note: "Party of the head of government and its position on the left-right scale, from Wikidata (CC0), checked and completed by Travel Atlas, December 2026. Coalitions are shown by the leading party. Governments change: check the news.",
+  });
+  window.X2_EXTRA_MODES = { Politics: ["politics"] };
+  wrapRowsLater.push(["Politics & society", (c, rows) => {
+    if (c.lean) rows.unshift(["Governing party", `${esc(c.ruling)}<br><span class="small">${esc(LEAN_LABEL[c.lean])}${c.ruling_src === "own" ? " · Travel Atlas classification" : " · Wikidata"}</span>`]);
+    return rows;
+  }]);
+
   // ---- dual passports ---------------------------------------------------------------
   function dualWarning(a, b) {
     if (!a || !b || a === b) return null;
@@ -75,7 +98,7 @@ window.X2 = (() => {
     ["ground", "Practical stuff (plugs, driving, time)", ["plugs", "drive", "timezone", "english"]],
     ["culture", "People, languages and religion", ["langfamily", "religion", "friendly"]],
     ["events", "Festivals and nightlife", []],
-    ["politics", "Politics and society", ["democracy", "corruption", "gini"]],
+    ["politics", "Politics and society", ["politics", "democracy", "corruption", "gini"]],
     ["economy", "Economy and population", ["hdi", "gdp", "population", "age"]],
     ["travels", "Tracking where I've been", ["visited"]],
   ];
@@ -145,12 +168,13 @@ window.X2 = (() => {
     if (r === "Americas") return "Booking, Expedia (Hotels.com) and Airbnb all have good coverage.";
     return "Booking has the widest coverage; Agoda can be cheaper in Asia and the Middle East.";
   };
-  const wrapRows = (title, fn) => {
+  for (const [t, f] of wrapRowsLater) wrapRows(t, f);
+  function wrapRows(title, fn) {
     const s = Card.SECTIONS.find(x => x.title === title);
     if (!s) return;
     const base = s.rows;
     s.rows = c => fn(c, base(c));
-  };
+  }
   // Entry: online forms before arrival
   wrapRows("Entry", (c, rows) => {
     const forms = X(c.id).forms || [];
@@ -237,7 +261,7 @@ window.X2 = (() => {
     m.classify = c => (c.id === home ? "home" : adviceOf(c) ? String(adviceOf(c)[0]) : null);
     m.value = c => { const a = adviceOf(c); return c.id === home ? "Home country" : a ? LV[a[0]].label + (a[1] ? " (some regions worse)" : "") : null; };
     m.note = `Advice for travellers from ${meta.flag} ${esc(meta.name.replace(/ \(.*/, ""))}${fallback ? " (your passport's government publishes no open data, so this is shown instead)" : ""}. ` +
-      `Change it below. Other governments: ${sources().filter(x => x !== s).map(x => srcMeta(x).flag).join(" ")}. ` +
+      `Hatched areas: regions where the UK Foreign Office advises against all (red) or all but essential (orange) travel. Change the government below. Other governments: ${sources().filter(x => x !== s).map(x => srcMeta(x).flag).join(" ")}. ` +
       `${s === "de" ? "" : `Source: ${esc(meta.name)}, ${esc(RISKS.meta.licence || meta.licence || "")} ${esc(RISKS.meta.asOf)}.`}`.trim();
     m.footer = `<label class="risk-src small">Advice from <select data-risksrc>${sources().map(x => `<option value="${x}" ${x === s ? "selected" : ""}>${srcMeta(x).flag} ${esc(srcMeta(x).name)}</option>`).join("")}</select></label>`;
     // badges and trip checklist use c.risk (none / partial / warning)
@@ -259,6 +283,8 @@ window.X2 = (() => {
     const others = sources().filter(x => x !== s).map(x => { const o = adviceOf(c, x); return o ? `<span title="${esc(srcMeta(x).name)}: ${esc(LV[o[0]].label)}">${srcMeta(x).flag} <span class="lv lv${o[0]}">${o[0]}</span></span>` : ""; }).filter(Boolean).join(" ");
     rows.splice(i, 0,
       [`${meta.flag} Travel advice`, c.id === homeOf(s) ? "Home country of this advice" : a ? `<span class="lv lv${a[0]}">${a[0]}</span> ${esc(LV[a[0]].label)}${a[1] ? `<br><span class="small">Some regions have stricter advice. Read which ones before you go.</span>` : ""}<br><a href="${esc(meta.url)}" target="_blank" rel="noopener">${esc(meta.name)} ↗</a>` : "No data"],
+      ["Areas to avoid", REGIONS[c.id] ? `<ul class="areas">${REGIONS[c.id].map(([lv, t]) => `<li><span class="lv lv${lv}">${lv}</span> ${esc(t)}</li>`).join("")}</ul>` +
+        `<span class="small">UK Foreign Office (FCDO), summarised. 4 = no travel, 3 = essential travel only. Shaded on the travel-warnings map where the area is a whole province.</span>` : null],
       ["Other governments", others ? `${others}<br><span class="small">1 normal · 2 caution or some areas · 3 avoid non-essential travel · 4 do not travel</span>` : null]);
     return rows;
   });
@@ -464,7 +490,9 @@ window.X2 = (() => {
   // ---- after the map is drawn ---------------------------------------------------------------
   function start() {
     header();
-    if (RISKS) { setupRisk(); APP.refresh(); }
+    for (const c of Object.values(COUNTRIES)) applyPol(c);
+    if (RISKS) setupRisk();
+    APP.refresh();
     const p = P();
     if (p.passports?.length && !p.interests) survey(() => location.reload());   // visitors coming from /explore
     const warn = dualWarning(p.passports?.[0], p.passports?.[1]);

@@ -6,7 +6,7 @@ const CORE = [
   "/explore2/css/tokens.css", "/explore2/css/app.css",
   "/map/vendor/d3.min.js", "/map/vendor/topojson-client.min.js",
   "/explore2/js/modes.js", "/explore2/js/card.js", "/explore2/js/profile.js", "/explore2/js/x2.js", "/explore2/js/app.js",
-  "/explore2/data/world.topo.json", "/explore2/data/extra.json", "/explore2/data/fx.json", "/explore2/data/risk.json",
+  "/explore2/data/world.topo.json", "/explore2/data/extra.json", "/explore2/data/fx.json", "/explore2/data/risk.json", "/explore2/data/regions.json", "/explore2/data/regions.topo.json", "/explore2/data/politics.json",
   "/map/data/entities.json", "/map/data/countries.json",
   "/map/data/visa-all.json", "/map/data/demonyms.json", "/map/data/wonders.json", "/map/data/history.json",
 ];

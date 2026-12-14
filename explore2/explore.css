@@ -121,3 +121,5 @@ ul.plain li { margin: 6px 0; }
 .lv1 { background: var(--visa-free); } .lv2 { background: #f2c14e; color: var(--ink); } .lv3 { background: #e8823a; } .lv4 { background: var(--visa-req); }
 .risk-src { display: block; margin-top: var(--s2); }
 .risk-src select { max-width: 100%; font: inherit; height: 28px; border: 1px solid var(--rule); border-radius: var(--radius-sm); background: #fff; }
+ul.areas { list-style: none; padding: 0; margin: 0 0 4px; display: grid; gap: 4px; }
+ul.areas li { display: grid; grid-template-columns: 22px 1fr; align-items: baseline; }
