@@ -302,7 +302,7 @@
     const nodata = counts.get(null) || counts.get(undefined) || 0;
     legendEl.innerHTML = `<h2>${Card.esc(m.title)}</h2><ul>${items}
       ${nodata ? `<li><span class="sw" style="background:repeating-linear-gradient(45deg,#a39a8e 0 1.1px,var(--panel) 1.1px 4px)"></span>No data<span class="count">${nodata}</span></li>` : ""}
-      </ul>${m.filterable ? `<p class="note">Click a row to highlight it.</p>` : ""}${m.note ? `<details class="note src"><summary>About this data</summary>${m.note}</details>` : ""}`;
+      </ul>${m.filterable ? `<p class="note">Click a row to highlight it.</p>` : ""}${m.footer || ""}${m.note ? `<details class="note src"><summary>About this data</summary>${m.note}</details>` : ""}`;
     legendEl.querySelectorAll("button.expand").forEach(b => b.onclick = ev => {
       ev.stopPropagation();
       const k = b.dataset.parent;
