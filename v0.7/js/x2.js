@@ -689,5 +689,5 @@ window.X2 = (() => {
     }
   }
 
-  return { visited, ready, dualWarning, survey, recommended, actions, about, openTrips, start, get extra() { return EXTRA; } };
+  return { fmtShort: d => fmtDate(d, false), visited, ready, dualWarning, survey, recommended, actions, about, openTrips, start, get extra() { return EXTRA; } };
 })();

@@ -253,7 +253,7 @@
     let k = 0;
     const raw = (x, y) => { const a = O(x, y), b = E(x, y); return [a[0] * s0 * (1 - k) + b[0] * s1 * k, a[1] * s0 * (1 - k) + b[1] * s1 * k]; };
     const mp = d3.geoProjection(raw).scale(1);
-    if (dots) dots.attr("display", "none");
+    dotLayer.style("display", "none");
     svg.property("__zoom", d3.zoomIdentity); g.attr("transform", null);
     const tm = d3.timer(el => {
       const u = Math.min(1, el / 1200); k = d3.easeCubicInOut(u);
@@ -263,7 +263,7 @@
       sphere.attr("d", k < 0.6 ? path : null).style("opacity", Math.max(0, 1 - k / 0.6)); graticule.attr("d", path); countryPaths.attr("d", path); hatchPaths.attr("d", path);
       if (u >= 1) {
         tm.stop(); morphing = false;
-        if (dots) dots.attr("display", null);
+        dotLayer.style("display", null);
         sphere.style("opacity", null);
         setGlobe(false, { remember: false });
         done?.();
@@ -340,8 +340,10 @@
   function paint() {
     countryPaths.filter(d => d.properties.id).style("fill", d => colorFor(d.properties.id))
       .classed("dimmed", d => isDimmed(COUNTRIES[d.properties.id]));
+    // v0.7: tiny-country dots only where they say something (a value on this map, matching the highlight, or selected)
     if (dots) dots.style("fill", d => colorFor(d.id))
-      .classed("dimmed", d => isDimmed(COUNTRIES[d.id]));
+      .classed("dimmed", d => isDimmed(COUNTRIES[d.id]))
+      .style("display", d => (d.id === state.selected || (state.mode.classify(COUNTRIES[d.id]) != null && !isDimmed(COUNTRIES[d.id])) ? null : "none"));
     hatchLayer.style("display", state.showVisited && state.mode.showVisitedToggle !== false ? null : "none");
     regionLayer.style("display", state.mode.id === "risk" && !window.X2_HIDE_REGIONS ? null : "none");
     const tzOn = state.mode.id === "timezone";
@@ -355,6 +357,16 @@
     renderLegend();
   }
 
+  // v0.7: what the map shows, the source with a link, edition and the date we took the data
+  function aboutMap(m) {
+    const i = window.MAP_INFO?.[m.id] || (m.id.startsWith("visa-") ? window.MAP_INFO?.["visa-p0"] : null);
+    if (!i && !m.note) return "";
+    const e = Card.esc, d = i?.taken ? (window.X2?.fmtShort ? X2.fmtShort(new Date(i.taken + "T12:00:00")) : i.taken) : "";
+    const meta = i ? [i.src && (i.url ? `<a href="${e(i.url)}" target="_blank" rel="noopener">${e(i.src)} ↗</a>` : e(i.src)), i.ed && e(i.ed), d && `data taken ${d}`].filter(Boolean).join(" · ") : "";
+    return `<details class="note src about-map"><summary>About this map</summary>${i?.what ? `<p><strong>${e(i.what)}</strong></p>` : ""}` +
+      `${i?.estimate ? `<p><span class="estimate">Estimate</span> Our own researched values, not an official statistic.</p>` : ""}` +
+      `${m.note ? `<p>${m.note}</p>` : ""}${meta ? `<p class="small">${meta}</p>` : ""}</details>`;
+  }
   function renderLegend() {
     const m = state.mode;
     const counts = d3.rollup(Object.values(COUNTRIES), v => v.length, c => m.classify(c));
@@ -373,7 +385,7 @@
     const nodata = counts.get(null) || counts.get(undefined) || 0;
     legendEl.innerHTML = `<h2>${Card.esc(m.title)}</h2><ul>${items}
       ${nodata ? `<li><span class="sw" style="background:${state.mode.greyNoData ? "var(--nodata-grey)" : "repeating-linear-gradient(45deg,#a39a8e 0 1.1px,var(--panel) 1.1px 4px)"}"></span>No data<span class="count">${nodata}</span></li>` : ""}
-      </ul>${m.filterable ? `<p class="note">Click a row to highlight it.</p>` : ""}${m.footer || ""}${m.note ? `<details class="note src"><summary>About this data</summary>${m.note}</details>` : ""}`;
+      </ul>${m.filterable ? `<p class="note">Click a row to highlight it.</p>` : ""}${m.footer || ""}${aboutMap(m)}`;
     legendEl.querySelectorAll("button.expand").forEach(b => b.onclick = ev => {
       ev.stopPropagation();
       const k = b.dataset.parent;
