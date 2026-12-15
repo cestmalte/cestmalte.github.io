@@ -14,7 +14,9 @@ window.X2 = (() => {
     fetch("data/risk.json").then(r => r.json()).catch(() => null),
     fetch("data/regions.json").then(r => r.json()).catch(() => null),
     fetch("data/politics.json").then(r => r.json()).catch(() => ({})),
-  ]).then(([x, fx, rk, rg, pol]) => {
+    fetch("data/tz.json").then(r => r.json()).catch(() => ({})),
+  ]).then(([x, fx, rk, rg, pol, tz]) => {
+    TZS = tz; setupTz();
     POL = pol;
     for (const c of Object.values(window.COUNTRIES || {})) applyPol(c);
     EXTRA = x.countries || {}; META = x.meta || {}; FXR = fx; RISKS = rk; REGIONS = rg?.regions || {};
@@ -22,6 +24,7 @@ window.X2 = (() => {
     window.APP?.refresh();
   });
   const X = id => EXTRA[id] || {};
+  let TZS = {};
   const wrapRowsLater = [];
   const C = id => window.COUNTRIES?.[id];
   // dates in the order people from the first passport's country expect
@@ -272,6 +275,27 @@ window.X2 = (() => {
   };
   const iMoney = Card.SECTIONS.findIndex(s => s.title === "Money");
   Card.SECTIONS.splice(iMoney + 1, 0, around, events);
+
+  // ---- every time zone (v0.7): big countries list all their zones -------------------------
+  const zonesOf = c => { const z = TZS[c.id]; return z && new Set(z.map(r => r[0])).size > 1 ? z : null; };
+  function setupTz() {
+    const m = MODES.find(x => x.id === "timezone");
+    if (!m || m._x2) return;
+    m._x2 = true;
+    const val = m.value;
+    m.value = c => { const v = val(c), z = zonesOf(c); return v && z ? `${v} (capital) · ${new Set(z.map(r => r[0])).size} time zones` : v; };
+    // one shade per hour, so neighbouring zones stay apart (legend rows are still the groups)
+    const ramp = d3.scaleLinear().domain([-12, -6, -1, 0, 1, 5, 9, 14]).range(["#24174a", "#7c5cc6", "#cbbdf0", "#f1d77e", "#f4c08e", "#d9692a", "#8a3412", "#3e1607"]).clamp(true);
+    m.shade = c => { const r = (window.TZ_REFS || [[1]])[0][0]; return c.utc_jan == null ? null : ramp(c.utc_jan - r); };
+    m.note = "Every time zone in use, in January. Countries with several zones are split along the real zone borders. Summer time shifts some by an hour (see the card). Zone borders: timezone-boundary-builder (ODbL).";
+  }
+  wrapRows("Practical", (c, rows) => {
+    const z = zonesOf(c);
+    if (!z) return rows;
+    const ref = (window.TZ_REFS || [[1, "Germany"]])[0];
+    const list = z.map(([j, jl, , share]) => `<li>${TZ.utc(j)}${jl !== j ? ` <span class="small">(summer ${TZ.utc(jl)})</span>` : ""} · ${TZ.diff(j, ref[0], ref[1])}${share >= 0.01 ? ` <span class="small">${Math.round(share * 100)}% of the land</span>` : ""}</li>`).join("");
+    return rows.map(r => (r && r[0] === "Time zone" ? ["Time zones", `${new Set(z.map(r => r[0])).size} zones, capital ${TZ.utc(c.utc_jan)}<ul class="areas">${list}</ul>`] : r));
+  });
 
   // ---- travel advice by nationality ------------------------------------------------------
   // One 4-level scale for every government (data/risk.json, built by scripts/build_risk.py).

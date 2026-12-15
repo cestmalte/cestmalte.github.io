@@ -135,3 +135,4 @@ ul.areas li { display: grid; grid-template-columns: 22px 1fr; align-items: basel
 .tile { display: flex; gap: 8px; align-items: flex-start; border: 1px solid var(--line, #ddd); border-radius: 10px; padding: 10px; cursor: pointer; }
 .tile:has(input:checked) { border-color: var(--accent, #1d4e89); background: color-mix(in srgb, var(--accent, #1d4e89) 8%, transparent); }
 .tile small { display: block; color: var(--muted, #666); font-size: .8rem; }
+.tz-zones path { stroke: #fff; stroke-width: .5; vector-effect: non-scaling-stroke; }

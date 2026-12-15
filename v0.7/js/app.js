@@ -10,6 +10,8 @@
     d3.json(BASE + "data/wonders.json").catch(() => []),
   ]);
   // Explore 2: regions where the UK FCDO advises against travel (shown on the travel-warnings map)
+  // v0.7: real time zones inside countries that span several (timezone-boundary-builder, ODbL)
+  const zoneShapesP = d3.json("data/tz.topo.json").then(t => topojson.feature(t, t.objects.zones).features).catch(() => []);
   const regionShapes = await d3.json("data/regions.topo.json").then(t => topojson.feature(t, t.objects[Object.keys(t.objects)[0]]).features).catch(() => []);
 
   // ---- data model -------------------------------------------------------
@@ -57,12 +59,20 @@
   // Explore 2: flat map (Equal Earth) or a spinning globe (orthographic); see setGlobe()
   const flatProj = d3.geoEqualEarth();
   const globeProj = d3.geoOrthographic().clipAngle(90).rotate([-20, -15]);
-  let GLOBE = (() => { try { return localStorage.getItem("explore2.view") !== "flat"; } catch { return true; } })();
+  // v0.7: every visit opens on the spinning globe; the first country click morphs it into the flat map.
+  // Only someone who picks the globe with the button keeps it (stored as "globe").
+  const VIEW_PREF = (() => { try { return localStorage.getItem("atlas.view"); } catch { return null; } })();
+  let GLOBE = true;
+  let introPending = VIEW_PREF !== "globe";
   let projection = GLOBE ? globeProj : flatProj;
   const path = d3.geoPath(projection);
   let globeBase = 1;   // orthographic scale that fits the screen
   const sphere = g.append("path").datum({ type: "Sphere" }).attr("class", "sphere");
   const graticule = g.append("path").datum(d3.geoGraticule10()).attr("class", "graticule");
+  const zoneLayer = g.append("g").attr("class", "tz-zones").style("pointer-events", "none").style("display", "none");
+  const zoneShapes = await zoneShapesP;
+  const ZONED = new Set(zoneShapes.map(d => d.properties.id));
+  const zonePaths = zoneLayer.selectAll("path").data(zoneShapes).join("path");
   const countryLayer = g.append("g");
   const hatchLayer = g.append("g").attr("class", "visited-hatch");
   for (const [lv, col] of [[4, "#a8261c"], [3, "#d0661c"]]) {
@@ -90,6 +100,12 @@
   }
   drawHatch();
 
+  function fitFlat() {
+    const { width, height } = svg.node().getBoundingClientRect();
+    const land = { type: "FeatureCollection", features: shapes.filter(d => d.properties.part !== "ATA") };
+    const vw = height > width ? Math.min(height * 1.9, width * 2.6) : width;
+    flatProj.rotate([0, 0, 0]).fitExtent([[(width - vw) / 2 + 16, 16], [(width + vw) / 2 - 16, height - 16]], land);
+  }
   function layout() {
     const { width, height } = svg.node().getBoundingClientRect();
     // fit to the inhabited world (Antarctica would waste a third of the height)
@@ -99,12 +115,13 @@
     if (GLOBE) {
       globeBase = Math.min(width, height) / 2 - 18;
       globeProj.scale(globeBase * state.gk).translate([width / 2, height / 2]);
-    } else flatProj.fitExtent([[(width - vw) / 2 + 16, 16], [(width + vw) / 2 - 16, height - 16]], land);
+    } else fitFlat();
     sphere.attr("d", path);
     graticule.attr("d", path);
     countryPaths.attr("d", path);
     hatchPaths.attr("d", path);
     regionPaths.attr("d", path);
+    zonePaths.attr("d", path);
     buildDots();
     placeWonders();
   }
@@ -113,6 +130,7 @@
   function redraw() {
     sphere.attr("d", path); graticule.attr("d", path); countryPaths.attr("d", path); hatchPaths.attr("d", path);
     if (state.mode.id === "risk") regionPaths.attr("d", path);
+    if (state.mode.id === "timezone") zonePaths.attr("d", path);
     if (dots) dots.each(d => { d.xy = projection(d.c); }).attr("cx", d => d.xy[0]).attr("cy", d => d.xy[1]);
     WONDERS.forEach(w => { w.xy = projection([w.lon, w.lat]); });
     sizeDots();
@@ -221,10 +239,42 @@
   }
   function stopSpin() { if (spin) { spin.stop(); spin = null; } }
   svg.on("pointerdown.spin wheel.spin", stopSpin);
-  function setGlobe(on) {
+  // smooth globe -> flat: blend the two projections over ~1.2 s
+  let morphing = false;
+  function morphToFlat(done) {
+    stopSpin();
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { setGlobe(false, { remember: false }); done?.(); return; }
+    morphing = true;
+    fitFlat();
+    const r0 = globeProj.rotate(), s0 = globeProj.scale(), t0 = globeProj.translate();
+    const s1 = flatProj.scale(), t1 = flatProj.translate();
+    const lam0 = ((r0[0] + 180) % 360 + 360) % 360 - 180;
+    const O = d3.geoOrthographicRaw, E = d3.geoEqualEarthRaw;
+    let k = 0;
+    const raw = (x, y) => { const a = O(x, y), b = E(x, y); return [a[0] * s0 * (1 - k) + b[0] * s1 * k, a[1] * s0 * (1 - k) + b[1] * s1 * k]; };
+    const mp = d3.geoProjection(raw).scale(1);
+    if (dots) dots.attr("display", "none");
+    svg.property("__zoom", d3.zoomIdentity); g.attr("transform", null);
+    const tm = d3.timer(el => {
+      const u = Math.min(1, el / 1200); k = d3.easeCubicInOut(u);
+      mp.rotate([lam0 * (1 - k), r0[1] * (1 - k), 0]).translate([t0[0] + (t1[0] - t0[0]) * k, t0[1] + (t1[1] - t0[1]) * k])
+        .clipAngle(k > 0.98 ? null : 90 + 90 * k).precision(0.7);
+      path.projection(mp);
+      sphere.attr("d", k < 0.6 ? path : null).style("opacity", Math.max(0, 1 - k / 0.6)); graticule.attr("d", path); countryPaths.attr("d", path); hatchPaths.attr("d", path);
+      if (u >= 1) {
+        tm.stop(); morphing = false;
+        if (dots) dots.attr("display", null);
+        sphere.style("opacity", null);
+        setGlobe(false, { remember: false });
+        done?.();
+      }
+    });
+  }
+  function setGlobe(on, { remember = true } = {}) {
     stopSpin();
     GLOBE = on;
-    try { localStorage.setItem("explore2.view", on ? "globe" : "flat"); } catch { /* private mode */ }
+    introPending = false;
+    if (remember) try { localStorage.setItem("atlas.view", on ? "globe" : "flat"); } catch { /* private mode */ }
     projection = on ? globeProj : flatProj;
     path.projection(projection);
     state.k = 1; state.gk = 1; lastT = d3.zoomIdentity;
@@ -274,6 +324,8 @@
   function colorFor(id) {
     if (!id) return null;
     const key = state.mode.classify(COUNTRIES[id]);
+    if (state.mode.id === "timezone" && ZONED.has(id)) return "transparent";   // the zone layer below shows through
+    if (state.mode.shade && key != null) return state.mode.shade(COUNTRIES[id]) || "var(--cat-other)";
     if (key == null) return state.mode.greyNoData ? "var(--nodata-grey)" : "url(#hatch-nodata)";
     const item = state.mode.legend.find(l => l.key === key);
     return item ? item.color : "var(--cat-other)";
@@ -292,6 +344,9 @@
       .classed("dimmed", d => isDimmed(COUNTRIES[d.id]));
     hatchLayer.style("display", state.showVisited && state.mode.showVisitedToggle !== false ? null : "none");
     regionLayer.style("display", state.mode.id === "risk" && !window.X2_HIDE_REGIONS ? null : "none");
+    const tzOn = state.mode.id === "timezone";
+    zoneLayer.style("display", tzOn ? null : "none");
+    if (tzOn) zonePaths.attr("d", path).style("fill", d => state.mode.shade?.({ utc_jan: d.properties.jan }) || "var(--cat-other)");
     if (state.mode.id === "risk") regionPaths.attr("d", path);
     countryPaths.classed("selected", d => d.properties.id && d.properties.id === state.selected);
     if (dots) dots.classed("selected", d => d.id === state.selected);
@@ -367,6 +422,13 @@
   function select(id, { zoomIn = false } = {}) {
     state.selected = id;
     if (id) stopSpin();
+    if (id && GLOBE && introPending) {   // first country of the visit: globe turns into the flat map
+      introPending = false;
+      if (cardEl.hidden) { cardEl.hidden = false; }
+      Card.render(cardEl, COUNTRIES[id]); cardEl.scrollTop = 0; paint(); writeHash();
+      morphToFlat(() => { layout(); paint(); zoomTo(id); });
+      return;
+    }
     // the sidebar only shows while a country is selected; the map takes the full width otherwise
     if (cardEl.hidden !== !id) { cardEl.hidden = !id; layout(); }
     if (id) { Card.render(cardEl, COUNTRIES[id]); cardEl.scrollTop = 0; }
