@@ -326,7 +326,7 @@
     const key = state.mode.classify(COUNTRIES[id]);
     if (state.mode.id === "timezone" && ZONED.has(id)) return "transparent";   // the zone layer below shows through
     if (state.mode.shade && key != null) return state.mode.shade(COUNTRIES[id]) || "var(--cat-other)";
-    if (key == null) return state.mode.greyNoData ? "var(--nodata-grey)" : "url(#hatch-nodata)";
+    if (key == null) return state.mode.noDataFill || (state.mode.greyNoData ? "var(--nodata-grey)" : "url(#hatch-nodata)");
     const item = state.mode.legend.find(l => l.key === key);
     return item ? item.color : "var(--cat-other)";
   }
@@ -384,7 +384,7 @@
     }).join("");
     const nodata = counts.get(null) || counts.get(undefined) || 0;
     legendEl.innerHTML = `<h2>${Card.esc(m.title)}</h2><ul>${items}
-      ${nodata ? `<li><span class="sw" style="background:${state.mode.greyNoData ? "var(--nodata-grey)" : "repeating-linear-gradient(45deg,#a39a8e 0 1.1px,var(--panel) 1.1px 4px)"}"></span>No data<span class="count">${nodata}</span></li>` : ""}
+      ${nodata ? `<li><span class="sw" style="background:${state.mode.noDataFill || (state.mode.greyNoData ? "var(--nodata-grey)" : null) || "repeating-linear-gradient(45deg,#a39a8e 0 1.1px,var(--panel) 1.1px 4px)"}"></span>${Card.esc(state.mode.noDataLabel || "No data")}<span class="count">${nodata}</span></li>` : ""}
       </ul>${m.filterable ? `<p class="note">Click a row to highlight it.</p>` : ""}${m.footer || ""}${aboutMap(m)}`;
     legendEl.querySelectorAll("button.expand").forEach(b => b.onclick = ev => {
       ev.stopPropagation();

@@ -223,7 +223,7 @@ window.PROFILE = (() => {
     return (rec.length ? [["For you", rec], ...GROUPS] : GROUPS).map(([g, ids]) => {
       if (g === "For you") return [g, ids];
       const name = GROUP_NAMES[g] || g;
-      if (g === "Entry") return [name, MODES.filter(m => m.id.startsWith("visa-p")).map(m => m.id)];
+      if (g === "Entry") return [name, [...MODES.filter(m => m.id.startsWith("visa-p")).map(m => m.id), ...(window.X2_EXTRA_MODES?.Entry || [])]];
       return [name, [...ids.filter(i => i !== "moto" && !DROP_MODES.includes(i)), ...(window.X2_EXTRA_MODES?.[g] || [])]];
     });
   }
