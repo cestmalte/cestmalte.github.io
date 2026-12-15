@@ -367,7 +367,7 @@
         <span class="sw" style="background:${l.color}"></span>${Card.esc(l.label)}${toggle}
         <span class="count">${counts.get(l.key) || 0}</span></li>`;
       const sub = open ? kids.map(k => `
-      <li class="sub clickable ${state.highlight === k.key ? "active" : ""}" data-key="${Card.esc(k.key)}">${Card.esc(k.label)}<span class="count">${k.count}</span></li>`).join("") : "";
+      <li class="sub clickable ${state.highlight === k.key ? "active" : ""}" data-key="${Card.esc(k.key)}">${k.color ? `<span class="sw" style="background:${k.color}"></span>` : ""}${Card.esc(k.label)}<span class="count">${k.count}</span></li>`).join("") : "";
       return row + sub;
     }).join("");
     const nodata = counts.get(null) || counts.get(undefined) || 0;

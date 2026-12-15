@@ -82,6 +82,51 @@ window.X2 = (() => {
     lf.note = (lf.note || "") + " Click ▸ to split a family into its branches.";
   }
 
+  // ---- v0.7: big branches get a shade of their family's colour (religion, language family) --
+  function shadeBranches(m, branchOf) {
+    if (!m?.children) return;
+    const css = v => (v.startsWith("var(") ? getComputedStyle(document.documentElement).getPropertyValue(v.slice(4, -1)).trim() : v);
+    const STEP = [0, 0.16, -0.13, 0.3, -0.24];
+    const children = m.children;
+    const tone = (parentKey, sub) => {
+      const base = m.legend.find(l => l.key === parentKey)?.color;
+      if (!base || sub === "Not specified" || sub === "Mixed branches") return null;
+      const kids = children(parentKey).filter(k => !/Not specified|Mixed branches/.test(k.label));
+      const i = kids.findIndex(k => k.label === sub);
+      if (i < 0 || kids.length < 2 || kids[i].count < 2) return null;   // only big branches get their own shade
+      const h = d3.hsl(css(base)), st = STEP[i % STEP.length]; h.l = Math.max(0.15, Math.min(0.85, h.l + st)); if (st > 0) h.s *= 0.7; return h.formatHex();
+    };
+    m.children = parent => children(parent).map(k => ({ ...k, color: tone(parent, k.label) || undefined }));
+    m.shade = c => { const k = m.classify(c); if (k == null) return null; const b = branchOf(c); return (b && tone(k, b)) || m.legend.find(l => l.key === k)?.color; };
+  }
+  shadeBranches(MODES.find(m => m.id === "religion"), c => window.mainBranch?.(c));
+  shadeBranches(lf, c => (c.lang_branch && c.lang_branch !== c.lang_family ? c.lang_branch : null));
+
+  // ---- v0.7: religion as a small pie on the card -----------------------------------------
+  function piePaths(parts, r = 34) {
+    let a0 = -Math.PI / 2, out = "";
+    const tot = parts.reduce((s, p) => s + p[1], 0) || 1;
+    for (const [, v, col] of parts) {
+      const a1 = a0 + v / tot * 2 * Math.PI, big = a1 - a0 > Math.PI ? 1 : 0;
+      const p = (a) => `${(r + r * Math.cos(a)).toFixed(2)} ${(r + r * Math.sin(a)).toFixed(2)}`;
+      out += v / tot > 0.999 ? `<circle cx="${r}" cy="${r}" r="${r}" fill="${col}"/>` : `<path d="M${r} ${r} L${p(a0)} A${r} ${r} 0 ${big} 1 ${p(a1)} Z" fill="${col}"/>`;
+      a0 = a1;
+    }
+    return `<svg class="pie" viewBox="0 0 ${2 * r} ${2 * r}" width="${2 * r}" height="${2 * r}" aria-hidden="true">${out}<circle cx="${r}" cy="${r}" r="${r * 0.45}" fill="var(--panel, #fff)"/></svg>`;
+  }
+  wrapRows("People & culture", (c, rows) => {
+    const mix = c.religion_mix;
+    if (!mix?.length) return rows;
+    const rel = MODES.find(m => m.id === "religion");
+    const col = k => rel?.legend.find(l => l.key === k)?.color || "var(--cat-other)";
+    const rest = Math.max(0, 100 - mix.reduce((s, x) => s + x[1], 0));
+    const parts = [...mix.map(([k, v]) => [k, v, col(k)]), ...(rest >= 1 ? [["Other", rest, "#d8d2c8"]] : [])];
+    const b = window.mainBranch?.(c);
+    const html = `<div class="pie-row">${piePaths(parts)}<ul class="pie-key">${parts.map(([k, v, cl]) => `<li><span class="sw" style="background:${cl}"></span>${esc(k)} <span class="small">${Math.round(v)}%</span></li>`).join("")}</ul></div>` +
+      (b && b !== "Mixed branches" ? `<span class="small">Largest branch: ${esc(b)}</span>` : "");
+    return rows.map(r => (r && r[0] === "Religion" ? ["Religion", html] : r));
+  });
+
   // ---- politics: leaning of the party that leads the government (data/politics.json) -------
   const LEAN = [["far-left", "Far left", "#8e1b1b"], ["left", "Left", "#d0453a"], ["centre-left", "Centre-left", "#f0a08f"],
     ["centre", "Centre", "#e6d9b8"], ["centre-right", "Centre-right", "#93b5e1"], ["right", "Right", "#3b6fb6"], ["far-right", "Far right", "#1b356a"],
