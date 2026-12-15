@@ -1,9 +1,9 @@
 {
-  "name": "Travel Atlas 2",
-  "short_name": "Travel Atlas 2",
+  "name": "Travel Atlas",
+  "short_name": "Travel Atlas",
   "description": "Visa rules for your passport, safety, budget, weather, plugs and more, country by country.",
-  "start_url": "/explore2/",
-  "scope": "/explore2/",
+  "start_url": "/v0.4/",
+  "scope": "/v0.4/",
   "display": "standalone",
   "background_color": "#f7f4ed",
   "theme_color": "#f7f4ed",

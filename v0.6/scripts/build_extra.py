@@ -1,5 +1,5 @@
-"""Build explore2/data/extra.json from the hand-made inputs in explore2/data/input and scripts/*_data.py.
-Run: python3 explore2/scripts/build_extra.py  (needs the map repo's data/entities.json next door or via MAP_DATA)"""
+"""Build v0.6/data/extra.json from the hand-made inputs in explore2/data/input and scripts/*_data.py.
+Run: python3 v0.6/scripts/build_extra.py  (needs the map repo's data/entities.json next door or via MAP_DATA)"""
 import json, os, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from guides_data import G
