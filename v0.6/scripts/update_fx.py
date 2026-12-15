@@ -1,5 +1,5 @@
-"""Refresh explore2/data/fx.json: euro exchange rates for every currency used on the map.
-Source: fawazahmed0/exchange-api (CC0), daily. Run by .github/workflows/explore2-fx.yml every 3 days.
+"""Refresh v0.6/data/fx.json: euro exchange rates for every currency used on the map.
+Source: fawazahmed0/exchange-api (CC0), daily. Run by .github/workflows/v0.6-fx.yml every 3 days.
 Usage: python update_fx.py [path-to-eur.json]   (without an argument it downloads the latest file)"""
 import json, sys, urllib.request, pathlib
 
