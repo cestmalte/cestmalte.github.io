@@ -460,7 +460,9 @@ window.X2 = (() => {
       ${list.length ? "" : `<p class="small">Open a country and tap “☆ I'm going here” to add it. You'll get a checklist with visa, arrival forms, plugs, vaccines and reminders.</p>`}
       ${list.map(t => { const c = C(t.id); return `<section class="trip ${t.id === focus ? "focus" : ""}" data-id="${t.id}">
         <header><h3>${c.flag || ""} ${esc(c.name)}</h3>
-          <label class="small">Arrival <input type="date" value="${esc(t.date)}" data-date></label>
+          <div class="when"><label class="small">Arrival <input type="date" value="${esc(t.date)}" min="${new Date().toISOString().slice(0, 10)}" data-date></label>
+            ${t.date ? `<strong class="small">${esc(fmtDay(new Date(t.date + "T12:00:00")))}</strong>` : ""}
+            <span class="quick">${[[7, "In a week"], [14, "In 2 weeks"], [30, "In a month"], [90, "In 3 months"]].map(([d, l]) => `<button type="button" class="chip" data-in="${d}">${l}</button>`).join("")}</span></div>
           <button type="button" class="btn" data-ics ${t.date ? "" : "disabled title='Set a date first'"}>Add reminders to calendar</button>
           <button type="button" class="link" data-remove>Remove</button></header>
         <ul class="checklist">${checklist(c, t.date).map(([k, h, txt]) => `<li class="${k}"><span class="ci">${ICON[k]}</span><span><strong>${esc(h)}</strong> ${txt}</span></li>`).join("")}</ul>
@@ -470,6 +472,11 @@ window.X2 = (() => {
     dlg.querySelectorAll(".trip").forEach(sec => {
       const t = tripOf(sec.dataset.id);
       sec.querySelector("[data-date]").onchange = e => { t.date = e.target.value; PROFILE.save(); openTrips(t.id); };
+      sec.querySelectorAll("[data-in]").forEach(b => b.onclick = () => {
+        const d = new Date(Date.now() + b.dataset.in * 864e5);
+        t.date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        PROFILE.save(); openTrips(t.id);
+      });
       sec.querySelector("[data-ics]").onclick = () => t.date && ics(C(t.id), t.date);
       sec.querySelector("[data-remove]").onclick = () => { P().trips = trips().filter(x => x !== t); PROFILE.save(); updateTripsBtn(); APP.refresh(); openTrips(); };
     });
@@ -479,6 +486,65 @@ window.X2 = (() => {
   function updateTripsBtn() {
     const b = document.getElementById("trips-btn");
     if (b) b.innerHTML = `Next visits${trips().length ? ` <span class="count-pill">${trips().length}</span>` : ""}`;
+  }
+
+  // ---- Visited (v0.7): your travels as a page of its own -----------------------------------
+  const CONTINENTS = ["Europe", "Asia", "Africa", "Americas", "Oceania"];
+  function visitedSummary() {
+    const all = Object.values(window.COUNTRIES || {}), mine = new Set(P().visited || []);
+    const by = CONTINENTS.map(r => {
+      const cs = all.filter(c => c.region === r);
+      return { r, total: cs.length, seen: cs.filter(c => mine.has(c.id)).sort((a, b) => a.name.localeCompare(b.name)) };
+    });
+    return { total: all.length, n: [...mine].filter(id => C(id)).length, by };
+  }
+  function visitedText() {
+    const v = visitedSummary(), url = location.origin + location.pathname + "#visited=" + (P().visited || []).join(".");
+    return `I've visited ${v.n} of ${v.total} countries (${Math.round(v.n / v.total * 100)}%).\n\n` +
+      v.by.filter(b => b.seen.length).map(b => `${b.r} (${b.seen.length} of ${b.total}): ${b.seen.map(c => c.name).join(", ")}`).join("\n") +
+      `\n\nSee them on the map: ${url}`;
+  }
+  function visited() {
+    let dlg = document.getElementById("visited-dlg");
+    if (!dlg) { dlg = document.createElement("dialog"); dlg.id = "visited-dlg"; dlg.className = "x2-dialog wide"; document.body.appendChild(dlg); }
+    const v = visitedSummary(), pct = Math.round(v.n / v.total * 100);
+    dlg.innerHTML = `<div class="settings visited-page">
+      <button type="button" class="card-close" data-close aria-label="Close">×</button>
+      <div class="vp-head">
+        <svg class="vp-ring" viewBox="0 0 120 120" width="120" height="120" aria-hidden="true">
+          <circle cx="60" cy="60" r="50" fill="none" stroke="var(--line, #e3ddd2)" stroke-width="12"/>
+          <circle cx="60" cy="60" r="50" fill="none" stroke="var(--red, #b8322a)" stroke-width="12" stroke-linecap="round"
+            stroke-dasharray="${(pct / 100 * 314.2).toFixed(1)} 314.2" transform="rotate(-90 60 60)"/>
+          <text x="60" y="58" text-anchor="middle" font-size="26" font-weight="700">${v.n}</text>
+          <text x="60" y="80" text-anchor="middle" font-size="12">of ${v.total}</text></svg>
+        <div><h2>You've been to ${v.n} ${v.n === 1 ? "country" : "countries"}</h2>
+          <p class="small">${pct}% of the world's ${v.total} countries. ${v.n ? "Tap a country to open it on the map." : "Open any country on the map and tap “Mark as visited”."}</p>
+          <div class="vp-actions">
+            <button type="button" class="btn primary" data-vshare ${v.n ? "" : "disabled"}>Share my list</button>
+            <button type="button" class="btn" data-vdown ${v.n ? "" : "disabled"}>Download as text</button>
+            <button type="button" class="btn" data-vmap>Show on the map</button>
+            <span class="small" data-vmsg></span></div></div>
+      </div>
+      ${v.by.map(b => `<section class="vp-cont"><h3>${b.r} <span class="small">${b.seen.length} of ${b.total}</span></h3>
+        <div class="vp-bar"><span style="width:${(b.seen.length / b.total * 100).toFixed(1)}%"></span></div>
+        <div class="vp-chips">${b.seen.map(c => `<button type="button" class="chip" data-go="${c.id}">${c.flag || ""} ${esc(c.name)}</button>`).join("") || `<span class="small">None yet</span>`}</div></section>`).join("")}
+      <p class="small">Saved only on this device. <button type="button" class="link" data-vclear ${v.n ? "" : "hidden"}>Clear my list</button></p></div>`;
+    const msg = dlg.querySelector("[data-vmsg]");
+    dlg.querySelector("[data-close]").onclick = () => dlg.close();
+    dlg.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { dlg.close(); APP.select(b.dataset.go, { zoomIn: true }); });
+    dlg.querySelector("[data-vshare]").onclick = async () => {
+      const text = visitedText();
+      if (navigator.share && matchMedia("(pointer: coarse)").matches) { try { await navigator.share({ title: "My travels", text }); return; } catch (e) { if (e.name === "AbortError") return; } }
+      try { await navigator.clipboard.writeText(text); msg.textContent = "Copied: your list, the count and a link."; } catch { msg.textContent = "Copy failed. Use Download instead."; }
+    };
+    dlg.querySelector("[data-vdown]").onclick = () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([visitedText()], { type: "text/plain" }));
+      a.download = "my-countries.txt"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+    dlg.querySelector("[data-vmap]").onclick = () => { dlg.close(); APP.setMode("visited"); };
+    dlg.querySelector("[data-vclear]").onclick = () => { if (confirm("Clear your visited list on this device?")) { PROFILE.setVisited([]); visited(); } };
+    if (!dlg.open) dlg.showModal();
   }
 
   // ---- About / Privacy / Sources ---------------------------------------------------------
@@ -578,5 +644,5 @@ window.X2 = (() => {
     }
   }
 
-  return { ready, dualWarning, survey, recommended, actions, about, openTrips, start, get extra() { return EXTRA; } };
+  return { visited, ready, dualWarning, survey, recommended, actions, about, openTrips, start, get extra() { return EXTRA; } };
 })();

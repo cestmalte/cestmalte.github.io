@@ -329,8 +329,9 @@ window.PROFILE = (() => {
     const b = document.getElementById("you");
     if (!b) return;
     const pp = p.passports[0];
-    b.innerHTML = pp ? `${flagOf(pp)} <span>${p.visited.length} visited</span>` : "Set up";
-    b.title = "Your passport, home country and visited list";
+    // v0.7: the button is about where you've been, not your passport
+    b.innerHTML = pp ? `<span class="you-count"><strong>${p.visited.length}</strong> of ${Object.keys(C).length}</span> <span>visited</span>` : "Set up";
+    b.title = "Countries you've visited";
   }
 
   // a shared visited list arrives as #visited=AAA.BBB
@@ -342,7 +343,9 @@ window.PROFILE = (() => {
     if (!ids.length) return;
     const bar = document.createElement("div");
     bar.className = "import-bar";
-    bar.innerHTML = `<span>Someone shared a list of <strong>${ids.length}</strong> visited countries.</span>
+    const names = ids.map(id => C[id].name).sort();
+    bar.innerHTML = `<span>Someone shared their travels: <strong>${ids.length} of ${Object.keys(C).length}</strong> countries.
+      <span class="small">${esc(names.slice(0, 12).join(", "))}${names.length > 12 ? ` and ${names.length - 12} more` : ""}.</span></span>
       <button class="btn primary" data-a="add">Add to mine</button><button class="btn" data-a="replace">Replace mine</button><button class="btn" data-a="no">Ignore</button>`;
     document.body.appendChild(bar);
     bar.onclick = ev => {
@@ -391,7 +394,7 @@ window.PROFILE = (() => {
       src.source = src.source.split("; ").filter(x => !/^(EF EPI|Global Peace Index|Equaldex|IQAir)/.test(x)).join("; ");
     });
     updateYou();
-    document.getElementById("you")?.addEventListener("click", () => openSettings());
+    document.getElementById("you")?.addEventListener("click", () => (p.passports?.length && window.X2?.visited ? X2.visited() : openSettings()));
     checkImport();
     if (!p.passports.length) openSettings(true);
   }
@@ -399,6 +402,6 @@ window.PROFILE = (() => {
   return {
     visited: () => p.visited.slice(),
     get data() { return p; }, save, nameOf, ppName, flagOf, visaFor, plugFit, PLUG_TYPES,
-    apply, groups, badge, toggleWonder, ready, openSettings,
+    apply, groups, badge, toggleWonder, ready, openSettings, setVisited,
   };
 })();

@@ -582,6 +582,13 @@
     groups: () => GROUPS,
     modeById: id => byId.get(id),
     setGlobe, startSpin, stopSpin,
+    // screen point (inside the map svg) -> [lon, lat]
+    invert(x, y) {
+      if (GLOBE) return projection.invert([x, y]);
+      const t = d3.zoomTransform(svg.node());
+      return projection.invert(t.invert([x, y]));
+    },
+    project: ll => { const p = projection(ll); if (!p || !onFront(ll)) return null; return GLOBE ? p : d3.zoomTransform(svg.node()).apply(p); },
   };
 
   window.addEventListener("hashchange", readHash);
