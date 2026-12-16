@@ -1,0 +1,75 @@
+// Travel Atlas Android app: a Trusted Web Activity (TWA) that opens the website full screen in Chrome.
+// All the content is the website; this project only holds the app shell, icon and settings.
+plugins { id "com.android.application" }
+
+def twa = [
+    host:        "cestmalte.eu",
+    startPath:   "/v0.8/",          // change here when a new version goes live
+    name:        "Travel Atlas",
+    themeLight:  "#fffdf8",          // status bar in light mode (--panel)
+    themeDark:   "#211e1b",          // status bar in dark mode (--panel, dark)
+    background:  "#f7f4ed",          // splash background (--paper)
+]
+
+android {
+    namespace "eu.cestmalte.travelatlas"
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "eu.cestmalte.travelatlas"
+        minSdk 23
+        targetSdk 36
+        versionCode 8                // must go up for every Play upload
+        versionName "0.8.0"
+
+        manifestPlaceholders = [
+            hostName: twa.host,
+            launchUrl: "https://" + twa.host + twa.startPath,
+            appName: twa.name,
+        ]
+        resValue "string", "app_name", twa.name
+        resValue "string", "launch_url", "https://" + twa.host + twa.startPath
+        resValue "color", "theme_light", twa.themeLight
+        resValue "color", "theme_dark", twa.themeDark
+        resValue "color", "splash_bg", twa.background
+        resValue "string", "asset_statements",
+            "[{ \\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": {\\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"https://" + twa.host + "\\\"}}]"
+    }
+
+    signingConfigs {
+        // Test key, committed on purpose: only for installing test builds by hand. Never upload it to Google Play.
+        test {
+            storeFile file("../test-keystore.jks")
+            storePassword "travelatlas-test"
+            keyAlias "test"
+            keyPassword "travelatlas-test"
+        }
+        // Real upload key: comes from GitHub secrets (see android/README.md). Missing = release build stays unsigned.
+        if (System.getenv("UPLOAD_KEYSTORE_PATH")) {
+            upload {
+                storeFile file(System.getenv("UPLOAD_KEYSTORE_PATH"))
+                storePassword System.getenv("UPLOAD_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("UPLOAD_KEY_ALIAS")
+                keyPassword System.getenv("UPLOAD_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.test
+        }
+        release {
+            minifyEnabled false
+            if (System.getenv("UPLOAD_KEYSTORE_PATH")) signingConfig signingConfigs.upload
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.5.0"
+}
