@@ -510,7 +510,7 @@ window.X2 = (() => {
             <span class="quick">${[[7, "In a week"], [14, "In 2 weeks"], [30, "In a month"], [90, "In 3 months"]].map(([d, l]) => `<button type="button" class="chip" data-in="${d}">${l}</button>`).join("")}</span></div>
           <button type="button" class="btn" data-ics ${t.date ? "" : "disabled title='Set a date first'"}>Add reminders to calendar</button>
           <button type="button" class="link" data-remove>Remove</button></header>
-        <ul class="checklist">${checklist(c, t.date).map(([k, h, txt]) => `<li class="${k}"><span class="ci">${ICON[k]}</span><span><strong>${esc(h)}</strong> ${txt}</span></li>`).join("")}</ul>
+        <div class="visit-tiles">${checklist(c, t.date).map(([k, h, txt]) => `<div class="vt ${k}"><b>${esc(h)}</b><div>${txt}</div></div>`).join("")}</div>
       </section>`; }).join("")}
       <p class="small">Saved only on this device. The calendar file goes straight to your calendar app; nothing is sent to us.</p></div>`;
     dlg.querySelector("[data-close]").onclick = () => dlg.close();

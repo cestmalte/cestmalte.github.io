@@ -124,6 +124,20 @@ for lst, k in [(USD_OK, "usd_ok"), (EUR_OK, "eur_ok")]:
         sure = not i.endswith("?"); i = i.rstrip("?")
         if i in IDS: out[i][k] = "widely" if sure else "tourist areas"
 
+# ---- friendliness re-rated on the full 1-5 scale (Malte, 2026-12-16: use levels 1 and 2 too) ----------
+# Our estimate of how warmly locals treat foreign visitors (expat surveys such as "friendliness of locals",
+# traveller reports). Not safety, not service quality. Countries not listed keep their earlier score.
+F1 = "PRK TKM ERI KWT GNQ AFG".split()
+F2 = ("AUT CHE DEU DNK FIN NOR SWE LIE LUX MCO AND CZE SVK HUN EST LVA LTU RUS SOM SSD CAF COD DJI PNG BLR "
+      "SAU QAT BHR TCD MRT LBY").split()
+F3 = ("BEL FRA NLD GBR ISL ISR CHN KOR JPN SGP KAZ AZE BGR POL SVN MDA DZA EGY MAR GAB CMR COG BDI GIN GNB "
+      "ARE CYN MLT SMR VAT HTI VEN NRU").split()
+for lv, ids in [(1, F1), (2, F2), (3, F3)]:
+    for i in ids:
+        if i in IDS: out[i]["friendly"] = lv
+for i in IDS:
+    f = cdata.get(i, {}).get("friendly")
+    if f and "friendly" not in out[i]: out[i]["friendly"] = f
 out = {k: v for k, v in out.items() if v}
 json.dump(out, open(ROOT / "data" / "v07.json", "w"), separators=(",", ":"), ensure_ascii=False)
 print(len(out), "countries; ride", sum("ride" in v for v in out.values()), "pay", sum("pay" in v for v in out.values()),

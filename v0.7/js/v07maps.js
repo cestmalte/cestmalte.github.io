@@ -85,6 +85,12 @@
     value: c => { const x = v(c); return [x.usd_ok && `US dollars: ${x.usd_ok}`, x.eur_ok && `euros: ${x.eur_ok}`].filter(Boolean).join(" · ") || null; },
     note: "Where shops, hotels or tours take dollars or euros. You usually get a poor rate; local money is cheaper. Our research." });
 
+  const fr = MODES.find(m => m.id === "friendly");
+  if (fr) {
+    const L = ["1 · Cold or wary of visitors", "2 · Reserved", "3 · Polite", "4 · Friendly", "5 · Very warm"];
+    fr.legend = fr.legend.map((l, i) => ({ ...l, label: L[i] || l.label }));
+    fr.note = "Our estimate of how warmly locals treat foreign visitors, from expat surveys (friendliness of locals) and traveller reports. Not about safety.";
+  }
   window.X2_EXTRA_MODES = { ...(window.X2_EXTRA_MODES || {}), Economy: ["gdpppp"], Population: ["capital"], Safety: ["safety"], Health: ["water"],
     "On the ground": ["rides"], Money: ["pay", "currency", "usdeur"], Entry: ["unions"] };
 
@@ -106,6 +112,9 @@
 
   fetch("data/v07.json").then(r => r.json()).then(d => {
     Object.assign(V, d);
+    // friendliness re-rated on the full 1-5 scale (v0.7)
+    const go1 = () => { if (!window.COUNTRIES) return setTimeout(go1, 100); for (const [id, x] of Object.entries(d)) if (x.friendly && COUNTRIES[id]) COUNTRIES[id].friendly = x.friendly; };
+    go1();
     const go = () => (window.APP ? APP.refresh() : setTimeout(go, 200));
     go();
   }).catch(() => {});

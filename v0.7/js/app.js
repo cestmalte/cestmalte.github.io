@@ -221,6 +221,7 @@
     }
     state.k = ev.transform.k;
     g.attr("transform", ev.transform);
+    svg.style("--zk", ev.transform.k);   // keeps the selection glow the same size at any zoom
     sizeDots();
     // keep hatch stripes the same on-screen size at any zoom
     const inv = 1 / ev.transform.k;
@@ -277,7 +278,7 @@
     if (remember) try { localStorage.setItem("atlas.view", on ? "globe" : "flat"); } catch { /* private mode */ }
     projection = on ? globeProj : flatProj;
     path.projection(projection);
-    state.k = 1; state.gk = 1; lastT = d3.zoomIdentity;
+    state.k = 1; state.gk = 1; lastT = d3.zoomIdentity; svg.style("--zk", 1);
     svg.property("__zoom", d3.zoomIdentity);
     g.attr("transform", null);
     defs.selectAll("pattern").attr("patternTransform", "rotate(45)");

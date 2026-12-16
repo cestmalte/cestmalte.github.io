@@ -5,7 +5,7 @@ const CORE = [
   "/v0.7/", "/v0.7/explore.css", "/v0.7/manifest.webmanifest", "/v0.7/icon.svg",
   "/v0.7/css/tokens.css", "/v0.7/css/app.css",
   "/map/vendor/d3.min.js", "/map/vendor/topojson-client.min.js",
-  "/v0.7/js/modes.js", "/v0.7/js/card.js", "/v0.7/js/profile.js", "/v0.7/js/x2.js", "/v0.7/js/v07maps.js", "/v0.7/js/mapinfo.js", "/v0.7/js/moai.js", "/v0.7/js/app.js",
+  "/v0.7/js/modes.js", "/v0.7/js/card.js", "/v0.7/js/profile.js", "/v0.7/js/x2.js", "/v0.7/js/flags.js", "/v0.7/js/v07maps.js", "/v0.7/js/mapinfo.js", "/v0.7/js/moai.js", "/v0.7/js/app.js",
   "/v0.7/data/world.topo.json", "/v0.7/data/extra.json", "/v0.7/data/fx.json", "/v0.7/data/risk.json", "/v0.7/data/regions.json", "/v0.7/data/regions.topo.json", "/v0.7/data/politics.json", "/v0.7/data/tz.json", "/v0.7/data/v07.json", "/v0.7/data/tz.topo.json",
   "/map/data/entities.json", "/map/data/countries.json",
   "/map/data/visa-all.json", "/map/data/demonyms.json", "/map/data/wonders.json", "/map/data/history.json",
