@@ -1,0 +1,198 @@
+Algeria|1548|14||Gendarmerie 1055
+Angola|113|112/116|115|
+Benin|117|112|118|
+Burundi|117|112|118|
+Botswana|999|997|998|Mobile 112
+Burkina Faso|17|112|18|
+Cameroon|117|119|118|
+Cape Verde|132|130|131|
+Central African Republic|117|1220|118|
+Chad|17|2251-4242|18|
+Comoros|17|772-03-73|18|
+Republic of Congo|117||118|
+Democratic Republic of Congo|112||118|
+Djibouti|17|19|18|
+Egypt|122|123|180|Tourist police 126; mobile 112
+Equatorial Guinea|114|115|112|
+Eritrea|113|114|116|
+Eswatini|999|977|933|
+Ethiopia|991|907|939|
+Gabon|1730|1300|18|
+Gambia|117|116|118|
+Ghana|191|193|192|General 112
+Guinea|117|18|442-020|
+Guinea-Bissau|117|119|118|General 112
+Ivory Coast|110|185|180|
+Liberia|911|||
+Kenya|999|||Also 112 and 911
+Libya|1515|193||
+Lesotho|123|121|122|
+Madagascar|117|124|118|
+Malawi|997|998|999|
+Mali|17|15|18|
+Mauritania|117|101|118|
+Mauritius|999|114|995|General 112
+Morocco|19|15|15|Gendarmerie 177; mobile 112
+Mozambique|119|117|198|
+Namibia|10111|||Ambulance and fire depend on the town
+Niger|17|15|18|
+Nigeria|112|||
+Rwanda|112|912|112|
+Sao Tome and Principe|112|||
+Senegal|17|1515|18|
+Seychelles|999|||Also 112
+Sierra Leone|019|999||
+Somalia|888|999|555|
+South Africa|10111|10177||Mobile 112
+Sudan|999|||
+South Sudan|999|||
+Tanzania|112|114|115|
+Togo|117|8200|118|
+Tunisia|197|190|198|
+Uganda|999|911|999|General 112
+Zambia|999|||Police 911; ambulance 992; fire 993; mobile 112
+Zimbabwe|999|||Police 995; ambulance 994; fire 993; mobile 112
+Antigua and Barbuda|911|||Also 999
+The Bahamas|911|||Also 919; mobile 112
+Barbados|211|511|311|
+Cuba|106|104|105|
+Dominica|999|||
+Dominican Republic|911|||
+Grenada|911|||
+Haiti|114|116|115|
+Jamaica|119|110|110|
+Saint Kitts and Nevis|911|||
+Saint Lucia|911|||Also 999
+Saint Vincent and the Grenadines|911|||Also 999 and 112
+Trinidad and Tobago|999|811|990|
+Belize|911|||
+Costa Rica|911|||
+El Salvador|911|132|913|
+Guatemala|110|122|123|Red Cross 125
+Honduras|911|195|198|
+Nicaragua|118|128|115|
+Panama|911|||
+Canada|911|||
+Mexico|911|||
+United States of America|911|||
+Argentina|911|107|100|Police 101
+Bolivia|110|118|119|General 911
+Brazil|190|192|193|
+Chile|133|131|132|
+Colombia|123|125|119|General 123
+Ecuador|911|||
+Guyana|911|913|912|
+Paraguay|911|141|132|
+Peru|105|106|116|General 911
+Suriname|115|113|110|
+Uruguay|911|||
+Venezuela|911|||
+Afghanistan|119|112|119|
+Bahrain|999|||
+Bangladesh|999|||
+Bhutan|113|112|110|
+Brunei|993|991|995|
+Cambodia|117|119|118|
+China|110|120|119|
+East Timor|112|||
+India|112|||Police 100; ambulance 108; fire 101
+Indonesia|110|118|113|General 112
+Iran|110|115|125|
+Iraq|104|122|115|General 112 or 911
+Israel|100|101|102|
+Japan|110|119|119|
+Jordan|911|||
+Kazakhstan|102|103|101|General 112
+North Korea||||Local numbers only
+South Korea|112|119|119|
+Kuwait|112|||
+Kyrgyzstan|112|||
+Laos|191|195|190|
+Lebanon|112|140|175|
+Malaysia|999|||Mobile 112
+Maldives|119|102|118|
+Mongolia|102|103|101|General 105
+Myanmar|199|192|191|General 999
+Nepal|100|102|101|
+Oman|9999|||
+Pakistan|15|1122|16|
+Palestine|100|101|102|
+Philippines|911|||
+Qatar|999|||
+Saudi Arabia|999|997|998|General 911
+Singapore|999|995|995|
+Sri Lanka|119|1990|110|
+Syria|112|110|113|
+Taiwan|110|119|119|
+Tajikistan|102|103|101|General 112
+Thailand|191|1669|199|Tourist police 1155
+Turkey|112|112|112|
+Turkmenistan|02|03|01|
+United Arab Emirates|999|998|997|
+Uzbekistan|102|103|101|
+Vietnam|113|115|114|
+Yemen|194|191||
+Albania|129|127|128|
+Andorra|110|116|118|
+Armenia|112|||
+Austria|133|144|122|General 112
+Azerbaijan|102|103|101|General 112
+Belarus|102|103|101|
+Belgium|101|112|112|
+Bosnia and Herzegovina|122|124|123|
+Bulgaria|112|||
+Croatia|112|||
+Cyprus|112|||
+Czech Republic|112|||Police 158; ambulance 155; fire 150
+Denmark|112|||
+Estonia|112|||
+Finland|112|||
+France|17|15|18|General 112
+Georgia|112|||
+Germany|110|112|112|
+Greece|100|166|199|General 112
+Hungary|112|||
+Iceland|112|||
+Ireland|112|||Also 999
+Italy|112|||
+Kosovo|192|194|193|
+Latvia|112|||
+Lithuania|112|||
+Liechtenstein|117|144|118|
+Luxembourg|113|112|112|
+Malta|112|||
+Moldova|112|||
+Monaco|17|18|18|General 112
+Montenegro|122|124|123|General 112
+Netherlands|112|||
+North Macedonia|192|194|193|General 112
+Northern Cyprus|155|112|199|
+Norway|112|113|110|
+Poland|112|||Police 997; ambulance 999; fire 998
+Portugal|112|||
+Romania|112|||
+Russia|112|||Police 102; ambulance 103; fire 101
+San Marino|113|118|115|General 112
+Serbia|192|194|193|
+Slovakia|112|||
+Slovenia|113|112|112|
+Spain|112|||
+Sweden|112|||
+Switzerland|117|144|118|General 112
+Ukraine|112|||Police 102; ambulance 103; fire 101
+United Kingdom|999|||Also 112
+Vatican City|112|||
+Australia|000|||Mobile also 112
+Fiji|917|911|910|
+Kiribati|192|194|193|
+Marshall Islands|911|||
+Micronesia|911|||
+Nauru|110|111|112|
+New Zealand|111|||
+Palau|911|||
+Papua New Guinea|112|111|110|
+Samoa|995|996|994|
+Solomon Islands|999|111|988|
+Tonga|922|933|999|
+Tuvalu|911|999|000|
+Vanuatu|111|112|113|
