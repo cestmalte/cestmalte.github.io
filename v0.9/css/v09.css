@@ -55,3 +55,6 @@
 @media (min-width: 761px) { .card { margin-top: 100px; height: calc(100% - 100px); } }
 @media (max-width: 760px) { .foryou { order: 5; } }
 @media (min-width: 761px) { .mode-panel { grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(820px, calc(100vw - 16px)); gap: 22px 20px; padding: 22px 24px; } }
+/* v0.9.1: Easter Island dot (shows from zoom 3; clicking it wakes the moai) */
+.rapa-nui { fill: #8a8073; stroke: var(--paper); stroke-width: 1px; vector-effect: non-scaling-stroke; cursor: pointer; }
+.rapa-nui:hover { fill: #9c3b22; }
