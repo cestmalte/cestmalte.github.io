@@ -219,6 +219,8 @@ window.PROFILE = (() => {
     Money: "Money", "On the ground": "Getting around", "People & culture": "People & culture", Politics: "Politics & society",
     Economy: "Economy", Population: "Population" };
   function groups(GROUPS) {
+    // v0.9 (layout A): nine even groups; the "For you" picks live in a chip row under the top bar instead
+    if (window.V09_GROUPS) return V09_GROUPS();
     const rec = window.X2?.recommended?.() || [];
     return (rec.length ? [["For you", rec], ...GROUPS] : GROUPS).map(([g, ids]) => {
       if (g === "For you") return [g, ids];

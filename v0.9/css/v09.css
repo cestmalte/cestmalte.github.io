@@ -39,3 +39,19 @@
 .legend .seg button.on { background: var(--ink); color: var(--panel); font-weight: 600; }
 @media (max-width: 760px) { .legend .seg { display: none; } .legend.open .seg { display: inline-flex; } }
 .pride-note { font-weight: 600; }
+
+/* v0.9 layout A: "For you" chips as a second row of the see-through bar */
+.topbar { flex-wrap: wrap; height: auto; min-height: 56px; padding-top: 10px; padding-bottom: 14px; row-gap: 8px; }
+.foryou { flex: 1 1 100%; order: 20; display: flex; align-items: center; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -4px; padding: 2px 4px; }
+.foryou::-webkit-scrollbar { display: none; }
+.fy-label { flex: none; font: 600 11px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 0 4px; }
+.fy-empty { font-size: 13px; color: var(--muted); }
+.fy-chip { flex: none; height: 30px; padding: 0 13px; border-radius: 999px; font: 500 13px var(--sans); color: var(--ink); cursor: pointer;
+  background: color-mix(in srgb, var(--panel) 80%, transparent); border: 1px solid color-mix(in srgb, var(--rule) 80%, transparent);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 2px 8px rgba(0, 0, 0, .06); }
+.fy-chip:hover { border-color: var(--ink); }
+.fy-chip.on { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+.fy-edit { border-style: dashed; color: var(--muted); box-shadow: none; }
+@media (min-width: 761px) { .card { margin-top: 100px; height: calc(100% - 100px); } }
+@media (max-width: 760px) { .foryou { order: 5; } }
+@media (min-width: 761px) { .mode-panel { grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(820px, calc(100vw - 16px)); gap: 22px 20px; padding: 22px 24px; } }

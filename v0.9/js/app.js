@@ -565,6 +565,7 @@
     updatePicker();
     paint();
     writeHash();
+    document.dispatchEvent(new CustomEvent("atlas:mode", { detail: state.mode.id }));
   }
   // Month picker for the weather modes
   const monthWrap = document.getElementById("month-wrap");

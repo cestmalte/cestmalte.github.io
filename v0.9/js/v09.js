@@ -175,6 +175,42 @@
     "lgbt-att": { what: "How accepting people are of LGBTQ+ people, measured by support for same-sex marriage.", src: "National polls as listed on Wikipedia, “Public opinion of same-sex marriage” (CC BY-SA 4.0)", url: "https://en.wikipedia.org/wiki/Public_opinion_of_same-sex_marriage", ed: "Latest poll per country, 2006–2025; estimates for the rest", taken: "2026-12-17" },
   });
 
+  // ---- Map list (layout A, Malte 2026-12-17): nine groups of 4-6 maps ------------------------------
+  window.V09_GROUPS = () => {
+    const have = new Set(MODES.map(m => m.id));
+    return [
+      ["Getting in", [...MODES.filter(m => m.id.startsWith("visa-p")).map(m => m.id), "unions", "risk"]],
+      ["Staying safe", ["safety", "lgbt", "lgbt-att", "air"]],
+      ["Health & weather", ["vaccines", "malaria", "water", "weather", "sun"]],
+      ["Money", ["budget", "tipping", "fx", "usdeur", "pay"]],
+      ["Getting around", ["plugs", "drive", "rides", "timezone", "english"]],
+      ["People & culture", ["langfamily", "religion", "friendly", "urban"]],
+      ["Politics & society", ["democracy", "corruption", "politics", "gini"]],
+      ["Economy", ["gdp", "growth", "hdi", "inflation", "currency"]],
+      ["Population", ["population", "age", "life", "capital"]],
+    ].map(([g, ids]) => [g, ids.filter(i => have.has(i))]);
+  };
+  // "For you": the maps that match your interests, one tap away under the top bar
+  function forYou() {
+    const bar = document.querySelector(".topbar");
+    if (!bar || !window.APP) return setTimeout(forYou, 200);
+    let row = document.getElementById("foryou");
+    if (!row) { row = document.createElement("nav"); row.id = "foryou"; row.className = "foryou"; row.setAttribute("aria-label", "Maps for you"); bar.appendChild(row); }
+    const rec = (window.X2?.recommended?.() || []).filter(id => APP.modeById(id));
+    const cur = APP.state.mode.id;
+    row.innerHTML = `<span class="fy-label">For you</span>` +
+      (rec.length ? rec.map(id => `<button type="button" class="fy-chip ${id === cur ? "on" : ""}" data-fy="${id}">${esc(APP.modeById(id).label)}</button>`).join("")
+        : `<span class="fy-empty">Pick your interests to see your maps here</span>`) +
+      `<button type="button" class="fy-chip fy-edit" data-fy-edit>${rec.length ? "Edit" : "Pick interests"}</button>`;
+  }
+  document.addEventListener("click", ev => {
+    const b = ev.target.closest?.("[data-fy], [data-fy-edit]");
+    if (!b) return;
+    if (b.dataset.fy) APP.setMode(b.dataset.fy); else window.X2?.survey();
+  });
+  document.addEventListener("atlas:mode", () => forYou());
+  forYou();
+
   fetch("data/v09.json").then(r => r.json()).then(x => {
     Object.assign(D, x);
     const go = () => (window.APP ? APP.refresh() : setTimeout(go, 200));
