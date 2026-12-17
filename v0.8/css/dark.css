@@ -1,0 +1,40 @@
+/* v0.8 dark mode. js/theme.js (and the inline script in index.html) set <html data-theme="dark|light">.
+   Only the page colours change; map data colours stay the same so a colour means the same thing in both modes. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #161412;
+  --panel: #211e1b;
+  --land-empty: #3b3631;
+  --ink: #ece6dc;
+  --muted: #a99f94;
+  --rule: #3e3933;
+  --red: #ec7a6e;
+  --hatch: #6e665c;
+  --nodata-grey: #4b4640;
+  --line: #3e3933;
+  --accent: #8fb4ea;
+}
+:root[data-theme="dark"] #map.globe .sphere { fill: #1b2530; }
+:root[data-theme="dark"] .country { stroke: #161412; }
+/* fields and boxes that were plain white */
+:root[data-theme="dark"] dialog#settings input,
+:root[data-theme="dark"] dialog#settings select,
+:root[data-theme="dark"] .settings select,
+:root[data-theme="dark"] .calc input,
+:root[data-theme="dark"] .risk-src select { background: var(--paper); color: var(--ink); }
+:root[data-theme="dark"] dialog#settings::backdrop,
+:root[data-theme="dark"] dialog.x2-dialog::backdrop { background: rgba(0, 0, 0, .6); }
+:root[data-theme="dark"] .card-actions .btn.on { border-color: #c98a00; color: #ffd36b; background: #3a2e12; }
+:root[data-theme="dark"] .trip.focus { background: linear-gradient(90deg, #3a2e12, transparent 60%); }
+:root[data-theme="dark"] .checklist .ok .ci { color: #5fd0a6; }
+:root[data-theme="dark"] .checklist .todo .ci { color: #f2c14e; }
+:root[data-theme="dark"] .lv2 { color: #25211f; }
+:root[data-theme="dark"] .vt { background: var(--paper); border-color: var(--rule); }
+:root[data-theme="dark"] .vt b { color: var(--muted); }
+:root[data-theme="dark"] .vt.ok { background: #13271f; border-color: #2c5a47; }
+:root[data-theme="dark"] .vt.todo { background: #2c2213; border-color: #6b5023; }
+:root[data-theme="dark"] .vt.warn { background: #2e1714; border-color: #6e3229; }
+:root[data-theme="dark"] .moai-x { color: var(--ink); }
+:root[data-theme="dark"] img.flag { box-shadow: 0 0 0 1px rgba(255, 255, 255, .18); }
+:root[data-theme="dark"] .legend .sw { border-color: rgba(255, 255, 255, .1); }
+:root[data-theme="dark"] .tooltip, :root[data-theme="dark"] .legend, :root[data-theme="dark"] .card { box-shadow: 0 6px 24px rgba(0, 0, 0, .5); }

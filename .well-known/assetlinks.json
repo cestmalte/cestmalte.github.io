@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "eu.cestmalte.travelatlas",
+      "sha256_cert_fingerprints": [
+        "8C:67:DB:E1:D0:23:2A:58:84:7D:DB:A8:17:FA:B7:5A:14:DB:7B:D2:FD:5B:85:51:BD:C1:56:48:D5:EF:13:F3"
+      ]
+    }
+  }
+]
