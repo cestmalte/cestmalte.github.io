@@ -195,12 +195,13 @@ window.X2 = (() => {
     const cur = new Set(P().interests || []);
     const next = trips().find(t => t.next)?.id || "";
     dlg.innerHTML = `<form method="dialog" class="settings survey">
-      <h2>Where are you going next?</h2>
-      <select name="next" class="next-pick"><option value="">Not sure yet, just looking</option>${countryOptions(next)}</select>
-      <h2>What do you want to see?</h2>
+      ${TRIPS_ON ? `<h2>Where are you going next?</h2>
+      <select name="next" class="next-pick"><option value="">Not sure yet, just looking</option>${countryOptions(next)}</select>` : ""}
+      <h2>What interests you?</h2>
+      <p class="small">We put the matching maps first in the map list. You can change this any time.</p>
       <div class="tiles">${TILES.map(([l, sub, keys], i) => `<label class="tile"><input type="checkbox" name="t" value="${i}" ${keys.some(k => cur.has(k)) ? "checked" : ""}>
         <span><strong>${esc(l)}</strong><small>${esc(sub)}</small></span></label>`).join("")}</div>
-      <div class="settings-actions"><button type="button" class="btn" data-skip>Skip</button><button class="btn primary">Show my map</button></div>
+      <div class="settings-actions"><button type="button" class="btn" data-skip>Cancel</button><button class="btn primary">Save</button></div>
     </form>`;
     const f = dlg.querySelector("form");
     const finish = (list, dest) => {
@@ -213,9 +214,9 @@ window.X2 = (() => {
     f.onsubmit = ev => {
       ev.preventDefault();
       const keys = [...f.querySelectorAll("input:checked")].flatMap(i => TILES[+i.value][2]);
-      finish([...new Set([...keys, "travels"])], f.next.value);
+      finish([...new Set([...keys, "travels"])], f.next?.value);
     };
-    dlg.querySelector("[data-skip]").onclick = () => finish(P().interests || [], f.next.value);
+    dlg.querySelector("[data-skip]").onclick = () => finish(P().interests || [], f.next?.value);
     if (!dlg.open) dlg.showModal();
   }
   // after the survey: open the visa map on the next destination
@@ -327,19 +328,44 @@ window.X2 = (() => {
     const m = MODES.find(x => x.id === "timezone");
     if (!m || m._x2) return;
     m._x2 = true;
-    const val = m.value;
-    m.value = c => { const v = val(c), z = zonesOf(c); return v && z ? `${v} (capital) · ${new Set(z.map(r => r[0])).size} time zones` : v; };
-    // one shade per hour, so neighbouring zones stay apart (legend rows are still the groups)
-    const ramp = d3.scaleLinear().domain([-12, -6, -1, 0, 1, 5, 9, 14]).range(["#24174a", "#7c5cc6", "#cbbdf0", "#f1d77e", "#f4c08e", "#d9692a", "#8a3412", "#3e1607"]).clamp(true);
-    m.shade = c => { const r = (window.TZ_REFS || [[1]])[0][0]; return c.utc_jan == null ? null : ramp(c.utc_jan - r); };
-    m.note = "Every time zone in use, in January. Countries with several zones are split along the real zone borders. Summer time shifts some by an hour (see the card). Zone borders: timezone-boundary-builder (ODbL).";
+    const ref = () => (window.TZ_REFS || [[1, "Germany"]])[0];
+    // v0.9: multi-zone countries show their whole range ("2–11 h ahead"), not only the capital
+    const offs = c => { const z = zonesOf(c); return z ? [...new Set(z.map(r => r[0]))].sort((a, b) => a - b) : null; };
+    const span = (a, b, name) => {
+      const f = h => TZ.fmt(Math.abs(h)).slice(1), side = h => (h > 0 ? `${f(h)} h ahead of` : h < 0 ? `${f(h)} h behind` : "same time as");
+      if (a > 0) return `${f(a)}–${f(b)} h ahead of ${name}`;
+      if (b < 0) return `${f(b)}–${f(a)} h behind ${name}`;
+      return `from ${side(a)} to ${side(b)} ${name}`.replace(" as to ", " to ").replace(/ (ahead of|behind) to /, " $1 to ");
+    };
+    m.rangeText = c => { const o = offs(c), [h, n] = ref(); return o ? `UTC${TZ.fmt(o[0])} to UTC${TZ.fmt(o[o.length - 1])} · ${span(o[0] - h, o[o.length - 1] - h, n)}` : null; };
+    // a getter/setter, so the wrapper survives when profile.js later swaps in its own value() for the home country
+    let val = m.value;
+    const wrapped = c => { const o = offs(c); return o ? `${m.rangeText(c)} · ${o.length} time zones` : val(c); };
+    Object.defineProperty(m, "value", { configurable: true, get: () => wrapped, set: f => { val = f; } });
+    // v0.9: clearly different colours. Cool hues behind, warm hues ahead, and every second hour
+    // light/dark so two neighbouring zones never look alike.
+    const shadeOf = d => {
+      if (d === 0) return "#52a86b";   // same time: green, unlike both sides
+      const a = Math.abs(d), odd = Math.floor(a) % 2 === 1;
+      const hue = d < 0 ? 185 + (a - 1) * 9.5 : 42 - (d - 1) * 6.5;
+      return d3.hsl((hue + 360) % 360, d < 0 ? 0.55 : 0.75, odd ? 0.66 : 0.42).formatHex();
+    };
+    m.shadeOf = shadeOf;
+    m.shade = c => (c.utc_jan == null ? null : shadeOf(c.utc_jan - ref()[0]));
+    // legend rows keep the groups; each swatch shows the hours inside the group as stripes
+    const GROUP_H = { 0: [-12, -9], 1: [-8, -4], 2: [-3, -1], 3: [0, 0], 4: [1, 4], 5: [5, 7], 6: [8, 14] };
+    for (const l of m.legend) {
+      const [a, b] = GROUP_H[l.key] || [0, 0], hs = d3.range(a, b + 1), w = 100 / hs.length;
+      l.color = hs.length === 1 ? shadeOf(a) : `linear-gradient(90deg,${hs.map((h, i) => `${shadeOf(h)} ${i * w}% ${(i + 1) * w}%`).join(",")})`;
+    }
+    m.note = "Every time zone in use, in January. Countries with several zones are split along the real zone borders; hover an area to see its own time. Summer time shifts some by an hour (see the card). Zone borders: timezone-boundary-builder (ODbL).";
   }
   wrapRows("Practical", (c, rows) => {
     const z = zonesOf(c);
     if (!z) return rows;
     const ref = (window.TZ_REFS || [[1, "Germany"]])[0];
     const list = z.map(([j, jl, , share]) => `<li>${TZ.utc(j)}${jl !== j ? ` <span class="small">(summer ${TZ.utc(jl)})</span>` : ""} · ${TZ.diff(j, ref[0], ref[1])}${share >= 0.01 ? ` <span class="small">${Math.round(share * 100)}% of the land</span>` : ""}</li>`).join("");
-    return rows.map(r => (r && r[0] === "Time zone" ? ["Time zones", `${new Set(z.map(r => r[0])).size} zones, capital ${TZ.utc(c.utc_jan)}<ul class="areas">${list}</ul>`] : r));
+    return rows.map(r => (r && r[0] === "Time zone" ? ["Time zones", `${new Set(z.map(r => r[0])).size} zones · ${esc(MODES.find(x => x.id === "timezone").rangeText?.(c) || "")}<br><span class="small">Capital ${TZ.utc(c.utc_jan)}</span><ul class="areas">${list}</ul>`] : r));
   });
 
   // ---- travel advice by nationality ------------------------------------------------------
@@ -407,13 +433,15 @@ window.X2 = (() => {
   });
 
   // ---- card actions: plan a trip, share this country -----------------------------------
+  // v0.9: the "Next visits" feature is hidden for now (Malte); the code stays for a later version
+  const TRIPS_ON = false;
   const trips = () => (P().trips ||= []);
   const tripOf = id => trips().find(t => t.id === id);
   function actions(c) {
     const t = tripOf(c.id);
     return `<div class="card-actions">
-      <button type="button" class="btn ${t ? "on" : ""}" data-x2="trip" data-id="${c.id}">${t ? "★ On your list" : "☆ I'm going here"}</button>
-      ${t ? `<button type="button" class="btn" data-x2="trips">What to know</button>` : ""}
+      ${TRIPS_ON ? `<button type="button" class="btn ${t ? "on" : ""}" data-x2="trip" data-id="${c.id}">${t ? "★ On your list" : "☆ I'm going here"}</button>
+      ${t ? `<button type="button" class="btn" data-x2="trips">What to know</button>` : ""}` : ""}
       <button type="button" class="btn icon-btn" data-x2="share" data-id="${c.id}" title="Share this country" aria-label="Share this country"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></button></div>`;
   }
   document.addEventListener("click", async ev => {
@@ -603,7 +631,7 @@ window.X2 = (() => {
       <nav class="tabs">${["about", "privacy", "sources"].map(t => `<button type="button" data-tab="${t}" class="${t === tab ? "on" : ""}">${{ about: "About", privacy: "Privacy", sources: "Sources" }[t]}</button>`).join("")}</nav>
       <section data-pane="about" ${tab === "about" ? "" : "hidden"}>
         <h2>Travel Atlas</h2>
-        <p>Colour the world by what matters for your next visit: visa rules for your passport, safety, budget, weather, plugs and more. Tap any country for its card, and tap “I'm going here” to get what you need to know, with reminders.</p>
+        <p>Colour the world by what matters for your next visit: visa rules for your passport, safety, budget, weather, plugs and more. Tap any country for its card.</p>
         <p class="small">Values marked <span class="estimate">Estimate</span> are researched, not official. Always check official sources before you travel.</p>
       </section>
       <section data-pane="privacy" ${tab === "privacy" ? "" : "hidden"}>
@@ -637,16 +665,18 @@ window.X2 = (() => {
   function header() {
     const bar = document.querySelector(".topbar");
     const you = document.getElementById("you");
-    const tb = document.createElement("button");
-    tb.id = "trips-btn"; tb.type = "button"; tb.className = "btn"; tb.onclick = () => openTrips();
-    you.before(tb);
-    updateTripsBtn();
+    if (TRIPS_ON) {
+      const tb = document.createElement("button");
+      tb.id = "trips-btn"; tb.type = "button"; tb.className = "btn"; tb.onclick = () => openTrips();
+      you.before(tb);
+      updateTripsBtn();
+    }
     const more = document.createElement("div");
     more.className = "more";
     more.innerHTML = `<button type="button" class="btn more-btn" aria-haspopup="true" aria-expanded="false" title="More">⋯</button>
       <div class="more-menu" hidden>
         <div class="more-slot"></div>
-        <button type="button" data-m="survey">Quick survey: what matters to you</button>
+        <button type="button" data-m="survey">Your interests: maps picked for you</button>
         <button type="button" data-m="settings">Settings (passport, home, plug)</button>
         <button type="button" data-m="about">About Travel Atlas</button>
         <button type="button" data-m="privacy">Privacy</button>
@@ -677,8 +707,7 @@ window.X2 = (() => {
     if (RISKS) setupRisk();
     APP.refresh();
     const p = P();
-    if (p.passports?.length && !p.interests) survey(() => location.reload());   // visitors coming from /explore
-    else gotoNext();
+    gotoNext();   // v0.9: no survey at the start any more; interests live in the ⋯ menu
     const warn = dualWarning(p.passports?.[0], p.passports?.[1]);
     if (warn && !sessionStorage.getItem("x2.dualseen")) {
       const bar = document.createElement("div");

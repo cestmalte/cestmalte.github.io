@@ -72,7 +72,9 @@
   const zoneLayer = g.append("g").attr("class", "tz-zones").style("pointer-events", "none").style("display", "none");
   const zoneShapes = await zoneShapesP;
   const ZONED = new Set(zoneShapes.map(d => d.properties.id));
-  const zonePaths = zoneLayer.selectAll("path").data(zoneShapes).join("path");
+  // v0.9: under the zone pieces, the whole country in its capital's colour, so no gap shows where a piece was dropped
+  const zoneBasePaths = zoneLayer.append("g").selectAll("path").data(shapes.filter(d => d.properties.id && ZONED.has(d.properties.id))).join("path");
+  const zonePaths = zoneLayer.append("g").selectAll("path").data(zoneShapes).join("path");
   const countryLayer = g.append("g");
   const hatchLayer = g.append("g").attr("class", "visited-hatch");
   for (const [lv, col] of [[4, "#a8261c"], [3, "#d0661c"]]) {
@@ -121,7 +123,7 @@
     countryPaths.attr("d", path);
     hatchPaths.attr("d", path);
     regionPaths.attr("d", path);
-    zonePaths.attr("d", path);
+    zonePaths.attr("d", path); zoneBasePaths.attr("d", path);
     buildDots();
     placeWonders();
   }
@@ -130,7 +132,7 @@
   function redraw() {
     sphere.attr("d", path); graticule.attr("d", path); countryPaths.attr("d", path); hatchPaths.attr("d", path);
     if (state.mode.id === "risk") regionPaths.attr("d", path);
-    if (state.mode.id === "timezone") zonePaths.attr("d", path);
+    if (state.mode.id === "timezone") { zonePaths.attr("d", path); zoneBasePaths.attr("d", path); }
     if (dots) dots.each(d => { d.xy = projection(d.c); }).attr("cx", d => d.xy[0]).attr("cy", d => d.xy[1]);
     WONDERS.forEach(w => { w.xy = projection([w.lon, w.lat]); });
     sizeDots();
@@ -162,10 +164,19 @@
     bindEvents(dots);
     paint();
   }
+  // v0.9: one rule for showing a dot. Before, zooming or turning the globe brought back every dot,
+  // including ones outside the highlighted legend row, so they looked highlighted.
+  function dotShown(d) {
+    const z = GLOBE ? state.gk : state.k;
+    if (d.area * z * z > 60 || !onFront(d.c)) return false;
+    if (d.id === state.selected) return true;
+    const c = COUNTRIES[d.id];
+    return state.mode.classify(c) != null && !isDimmed(c);
+  }
   // dots shrink with zoom and disappear once the real shape is big enough to click
   function sizeDots() {
     const z = GLOBE ? state.gk : state.k, inv = GLOBE ? 1 : 1 / state.k;
-    if (dots) dots.attr("r", 3.5 * inv).style("display", d => d.area * z * z > 60 || !onFront(d.c) ? "none" : null);
+    if (dots) dots.attr("r", 3.5 * inv).style("display", d => (dotShown(d) ? null : "none"));
     if (stars) stars.attr("transform", d => `translate(${d.xy}) scale(${inv})`).style("display", d => onFront([d.lon, d.lat]) ? null : "none");
   }
 
@@ -314,11 +325,16 @@
     }
     const { width, height: fullH } = svg.node().getBoundingClientRect();
     // on phones the card covers the lower part of the map: centre in the visible top part
-    const height = isMobile() && !cardEl.hidden ? fullH * 0.42 : fullH;
+    // v0.9: the see-through top bar floats over the map, so centre between its bottom edge and the card / screen bottom
+    const top = Math.max(0, document.querySelector(".topbar").getBoundingClientRect().bottom - svg.node().getBoundingClientRect().top);
+    const bottom = isMobile() && !cardEl.hidden ? fullH * 0.42 : fullH;
+    const height = bottom - top;
     const [[x0, y0], [x1, y1]] = path.bounds({ type: "FeatureCollection", features: fs });
     const k = Math.min(8, 0.5 / Math.max((x1 - x0) / width, (y1 - y0) / height));
+    // v0.9: countries as wide as the map (Russia, across the date line) can't be zoomed into: show the whole map
+    if (k <= 1.05) { svg.transition().duration(600).call(zoom.transform, d3.zoomIdentity); return; }
     svg.transition().duration(600).call(zoom.transform,
-      d3.zoomIdentity.translate(width / 2, height / 2).scale(Math.max(1, k)).translate(-(x0 + x1) / 2, -(y0 + y1) / 2));
+      d3.zoomIdentity.translate(width / 2, top + height / 2).scale(Math.max(1, k)).translate(-(x0 + x1) / 2, -(y0 + y1) / 2));
   }
 
   // ---- colouring --------------------------------------------------------
@@ -344,12 +360,17 @@
     // v0.7: tiny-country dots only where they say something (a value on this map, matching the highlight, or selected)
     if (dots) dots.style("fill", d => colorFor(d.id))
       .classed("dimmed", d => isDimmed(COUNTRIES[d.id]))
-      .style("display", d => (d.id === state.selected || (state.mode.classify(COUNTRIES[d.id]) != null && !isDimmed(COUNTRIES[d.id])) ? null : "none"));
+      .style("display", d => (dotShown(d) ? null : "none"));
     hatchLayer.style("display", state.showVisited && state.mode.showVisitedToggle !== false ? null : "none");
     regionLayer.style("display", state.mode.id === "risk" && !window.X2_HIDE_REGIONS ? null : "none");
     const tzOn = state.mode.id === "timezone";
     zoneLayer.style("display", tzOn ? null : "none");
-    if (tzOn) zonePaths.attr("d", path).style("fill", d => state.mode.shade?.({ utc_jan: d.properties.jan }) || "var(--cat-other)");
+    if (tzOn) {
+      zonePaths.attr("d", path).style("fill", d => state.mode.shade?.({ utc_jan: d.properties.jan }) || "var(--cat-other)")
+        .style("opacity", d => (state.highlight != null && state.mode.classify({ utc_jan: d.properties.jan }) !== state.highlight ? 0.25 : null));
+      zoneBasePaths.attr("d", path).style("fill", d => state.mode.shade?.(COUNTRIES[d.properties.id]) || "var(--cat-other)")
+        .style("opacity", d => (isDimmed(COUNTRIES[d.properties.id]) ? 0.25 : null));
+    }
     if (state.mode.id === "risk") regionPaths.attr("d", path);
     countryPaths.classed("selected", d => d.properties.id && d.properties.id === state.selected);
     if (dots) dots.classed("selected", d => d.id === state.selected);
@@ -384,7 +405,7 @@
       return row + sub;
     }).join("");
     const nodata = counts.get(null) || counts.get(undefined) || 0;
-    legendEl.innerHTML = `<h2>${Card.esc(m.title)}</h2><ul>${items}
+    legendEl.innerHTML = `<h2>${Card.esc(m.title)}</h2>${m.header || ""}<ul>${items}
       ${nodata ? `<li><span class="sw" style="background:${state.mode.noDataFill || (state.mode.greyNoData ? "var(--nodata-grey)" : null) || "repeating-linear-gradient(45deg,var(--hatch) 0 1.1px,var(--panel) 1.1px 4px)"}"></span>${Card.esc(state.mode.noDataLabel || "No data")}<span class="count">${nodata}</span></li>` : ""}
       </ul>${m.filterable ? `<p class="note">Click a row to highlight it.</p>` : ""}${m.footer || ""}${aboutMap(m)}`;
     legendEl.querySelectorAll("button.expand").forEach(b => b.onclick = ev => {
@@ -406,6 +427,16 @@
     countryPaths.classed("hover", d => id && d.properties.id === id);
     if (dots) dots.classed("hover", d => d.id === id);
   }
+  // v0.9: on the time-zone map, name the zone under the pointer inside countries with several zones
+  function zoneHere(id, ev) {
+    if (state.mode.id !== "timezone" || !ZONED.has(id)) return "";
+    const box = svg.node().getBoundingClientRect();
+    const ll = window.APP.invert(ev.clientX - box.left, ev.clientY - box.top);
+    const z = ll && zoneShapes.find(d => d.properties.id === id && d3.geoContains(d, ll));
+    if (!z) return "";
+    const [h, n] = (window.TZ_REFS || [[1, "Germany"]])[0];
+    return `<br><span class="tt-value">Here: <strong>${TZ.utc(z.properties.jan)}</strong> · ${Card.esc(TZ.diff(z.properties.jan, h, n))}</span>`;
+  }
   function bindEvents(sel) {
     sel.on("mousemove", (ev, d) => {
       const id = idOf(d);
@@ -421,7 +452,7 @@
       const c = COUNTRIES[id];
       const part = d.properties && d.properties.part !== id ? ` <span class="tt-value">(${Card.esc(d.properties.partName)})</span>` : "";
       tooltip.innerHTML = `<strong>${Card.esc(c.name)}</strong>${part}<br><span class="tt-value">${Card.esc(state.mode.value(c) ?? "No data")}</span>` +
-        Card.trendTooltip(state.mode.trend, c);
+        Card.trendTooltip(state.mode.trend, c) + zoneHere(id, ev);
       const box = svg.node().getBoundingClientRect();
       tooltip.style.left = (ev.clientX - box.left + 14) + "px";
       tooltip.style.top = (ev.clientY - box.top + 14) + "px";
@@ -432,6 +463,18 @@
   }
   bindEvents(countryPaths);
 
+  // v0.9: opening or closing the card changes the map's width and refits the projection. Keep the
+  // place in the middle of the screen and the zoom level, instead of jumping somewhere far away.
+  function keepView(change) {
+    if (GLOBE || state.k <= 1.01) { change(); return; }
+    const b0 = svg.node().getBoundingClientRect(), t0 = d3.zoomTransform(svg.node());
+    const ll = projection.invert(t0.invert([b0.width / 2, b0.height / 2]));
+    change();
+    const b1 = svg.node().getBoundingClientRect(), p = projection(ll);
+    if (!p) return;
+    const t1 = d3.zoomIdentity.translate(b1.width / 2 - p[0] * t0.k, b1.height / 2 - p[1] * t0.k).scale(t0.k);
+    svg.call(zoom.transform, t1);
+  }
   function select(id, { zoomIn = false } = {}) {
     state.selected = id;
     if (id) stopSpin();
@@ -443,7 +486,7 @@
       return;
     }
     // the sidebar only shows while a country is selected; the map takes the full width otherwise
-    if (cardEl.hidden !== !id) { cardEl.hidden = !id; layout(); }
+    if (cardEl.hidden !== !id) keepView(() => { cardEl.hidden = !id; layout(); });
     if (id) { Card.render(cardEl, COUNTRIES[id]); cardEl.scrollTop = 0; }
     paint();
     if (zoomIn && id) zoomTo(id);

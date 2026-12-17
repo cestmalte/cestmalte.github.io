@@ -282,7 +282,7 @@ window.PROFILE = (() => {
           <p class="small" data-msg></p>
         </div>
         <div class="settings-actions">
-          ${first ? "" : `<button type="button" class="btn" data-act="survey">Redo the quick survey</button><button type="button" class="btn" data-act="cancel">Cancel</button>`}
+          ${first ? "" : `<button type="button" class="btn" data-act="survey">Your interests</button><button type="button" class="btn" data-act="cancel">Cancel</button>`}
           <button type="submit" class="btn primary" value="save">Save</button>
         </div>
       </form>`;
@@ -297,7 +297,6 @@ window.PROFILE = (() => {
       Object.assign(p, next);
       save();
       dlg.close();
-      if (first && !p.interests) { window.X2?.survey(() => location.reload()); return; }
       if (changed) location.reload();
     };
     dlg.querySelectorAll("[data-act]").forEach(b => b.onclick = async () => {

@@ -166,7 +166,7 @@ window.Card = (() => {
     const m = window.ACTIVE_MODE;
     if (!m) return "";
     const key = m.classify(c), item = m.legend.find(l => l.key === key);
-    const color = key == null ? "var(--land-empty)" : item ? item.color : "var(--cat-other)";
+    const color = key == null ? "var(--land-empty)" : (m.shade && m.shade(c)) || (item ? item.color : "var(--cat-other)");
     const v = m.value(c);
     return `<div class="active-mode" style="--mc:${color}"><span class="am-title">${esc(m.title)}</span>` +
       `<span class="am-value"><span class="sw" style="background:${color}"></span>${esc(v ?? "No data")}</span></div>`;

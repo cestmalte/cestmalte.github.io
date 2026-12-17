@@ -1,0 +1,41 @@
+/* v0.9: see-through top bar floating over the map, and the GDP switch. Loaded last. */
+
+/* the bar no longer takes its own strip: the map runs underneath, the controls float on frosted pills */
+.topbar {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 30;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--paper) 78%, transparent) 0%, color-mix(in srgb, var(--paper) 35%, transparent) 70%, transparent 100%);
+  border-bottom: 0; pointer-events: none;
+}
+.topbar > * { pointer-events: auto; }
+.topbar > .spacer { pointer-events: none; }
+.layout { height: 100%; }
+.topbar .logo { padding: 4px 12px 4px 4px; border-radius: 999px; }
+.topbar .mode-btn, .topbar input[type="search"], .topbar .btn, .topbar .logo, .topbar .toggle.pill {
+  background: color-mix(in srgb, var(--panel) 70%, transparent);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4);
+  border: 1px solid color-mix(in srgb, var(--rule) 70%, transparent);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .07);
+}
+.topbar .mode-btn, .topbar .btn, .topbar input[type="search"] { border-radius: 999px; height: 36px; }
+.topbar .btn.icon-btn, .topbar .more-btn { width: 36px; padding: 0; }
+.topbar input[type="search"] { padding: 0 14px; }
+.topbar .mode-btn:hover, .topbar .btn:hover { border-color: var(--ink); }
+/* the card starts below the bar on wide screens */
+@media (min-width: 761px) {
+  .card { margin-top: 60px; height: calc(100% - 60px); border-top: 1px solid var(--rule); border-top-left-radius: 14px; }
+  .mode-panel { border-radius: 16px; }
+}
+@media (max-width: 760px) {
+  .topbar > .more { order: 3; }   /* ⋯ sits next to the search field instead of on a row of its own */
+  .topbar { gap: 8px; padding: 8px 10px 18px; background: linear-gradient(to bottom, color-mix(in srgb, var(--paper) 88%, transparent) 0%, color-mix(in srgb, var(--paper) 55%, transparent) 75%, transparent 100%); }
+}
+:root[data-theme="dark"] .topbar .mode-btn, :root[data-theme="dark"] .topbar input[type="search"], :root[data-theme="dark"] .topbar .btn,
+:root[data-theme="dark"] .topbar .logo { box-shadow: 0 2px 12px rgba(0, 0, 0, .45); }
+
+/* GDP per capita: market rates / PPP switch at the top of the legend */
+.legend .seg { display: inline-flex; margin: 4px 0 8px; padding: 3px; gap: 2px; border-radius: 999px; background: var(--paper); border: 1px solid var(--rule); }
+.legend .seg button { font: 12px/1 var(--sans); color: var(--muted); background: none; border: 0; border-radius: 999px; padding: 6px 10px; cursor: pointer; white-space: nowrap; }
+.legend .seg button:hover { color: var(--ink); }
+.legend .seg button.on { background: var(--ink); color: var(--panel); font-weight: 600; }
+@media (max-width: 760px) { .legend .seg { display: none; } .legend.open .seg { display: inline-flex; } }
+.pride-note { font-weight: 600; }

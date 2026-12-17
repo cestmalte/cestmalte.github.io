@@ -38,7 +38,7 @@
     note: "Our summary of travel health advice. Even where water is safe, old pipes in some buildings can make it taste of chlorine or metal." });
 
   // ---- Getting around: ride apps ----
-  const RIDE_COL = { Grab: "#00b14f", Uber: "#1f1f1f", Bolt: "#34d186", DiDi: "#ff7a2f", Careem: "#1b9aaa", "Yandex Go": "#f5c400", Yango: "#e8a800",
+  const RIDE_COL = { Grab: "#00b14f", Uber: "var(--uber)", Bolt: "#34d186", DiDi: "#ff7a2f", Careem: "#1b9aaa", "Yandex Go": "#f5c400", Yango: "#e8a800",
     inDrive: "#a4d65e", Gojek: "#5b3f8f", "Kakao T": "#f7e600", Pathao: "#e02b2b" };
   mode({ id: "rides", label: "Ride apps", title: "Main ride-hailing app", filterable: true,
     legend: [...Object.entries(RIDE_COL).map(([key, color]) => ({ key, label: key, color })), { key: "other", label: "Other local app", color: "#9a8f80" }, { key: "none", label: "No app, use taxis", color: "var(--land-empty)" }],
