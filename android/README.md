@@ -1,6 +1,6 @@
 # Travel Atlas Android app
 
-A Trusted Web Activity (TWA): the app opens https://cestmalte.eu/v0.8/ full screen in Chrome,
+A Trusted Web Activity (TWA): the app opens https://cestmalte.eu/explore/ full screen; that page redirects to the newest version in Chrome,
 so every website update reaches the app at once. No app store update is needed for content changes.
 
 ## Builds
@@ -23,6 +23,6 @@ Keep `upload.jks` and its passwords somewhere safe (password manager). Then add 
 `UPLOAD_KEYSTORE_PASSWORD`, `UPLOAD_KEY_ALIAS` (`upload`), `UPLOAD_KEY_PASSWORD`.
 With Play App Signing, Google keeps the real signing key; a lost upload key can be reset in Play Console.
 
-## New version
-In `app/build.gradle`: change `startPath`, raise `versionCode` by 1 and set `versionName`. Also change the
-`pathPrefix` in `AndroidManifest.xml`.
+## New website version
+Change `/v0.X/` in `explore/index.html` (3 places). The app follows on its own; no app update needed.
+Only for changes to the app shell itself: raise `versionCode` by 1 and set `versionName` in `app/build.gradle`.
