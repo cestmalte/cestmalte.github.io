@@ -89,6 +89,10 @@
     .attr("vector-effect", "non-scaling-stroke");
   const dotLayer = g.append("g");
   const wonderLayer = g.append("g").attr("class", "wonders").style("display", "none");
+  // v0.9.1: Easter Island is too small for the map shapes, so a little dot marks it once you zoom in (click it: moai easter egg)
+  const RAPA_NUI = [-109.35, -27.12];
+  const islandDot = g.append("circle").attr("class", "rapa-nui").attr("r", 3);
+  islandDot.append("title").text("Rapa Nui (Easter Island)");
 
   const countryPaths = countryLayer.selectAll("path").data(shapes).join("path")
     .attr("class", d => "country" + (d.properties.id ? " clickable" : " inactive") + (d.properties.disputed ? " disputed" : ""))
@@ -177,6 +181,9 @@
   function sizeDots() {
     const z = GLOBE ? state.gk : state.k, inv = GLOBE ? 1 : 1 / state.k;
     if (dots) dots.attr("r", 3.5 * inv).style("display", d => (dotShown(d) ? null : "none"));
+    const ip = projection(RAPA_NUI);
+    islandDot.attr("cx", ip ? ip[0] : -99).attr("cy", ip ? ip[1] : -99).attr("r", 3 * inv)
+      .style("display", ip && z >= 3 && onFront(RAPA_NUI) ? null : "none");
     if (stars) stars.attr("transform", d => `translate(${d.xy}) scale(${inv})`).style("display", d => onFront([d.lon, d.lat]) ? null : "none");
   }
 
