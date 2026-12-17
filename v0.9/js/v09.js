@@ -200,8 +200,8 @@
     const cur = APP.state.mode.id;
     row.innerHTML = `<span class="fy-label">For you</span>` +
       (rec.length ? rec.map(id => `<button type="button" class="fy-chip ${id === cur ? "on" : ""}" data-fy="${id}">${esc(APP.modeById(id).label)}</button>`).join("")
-        : `<span class="fy-empty">Pick your interests to see your maps here</span>`) +
-      `<button type="button" class="fy-chip fy-edit" data-fy-edit>${rec.length ? "Edit" : "Pick interests"}</button>`;
+        : "") +
+      `<button type="button" class="fy-chip fy-edit" data-fy-edit>${rec.length ? "Edit" : "Pick your interests to see your maps here"}</button>`;
   }
   document.addEventListener("click", ev => {
     const b = ev.target.closest?.("[data-fy], [data-fy-edit]");
