@@ -33,12 +33,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- links to cestmalte.eu/v0.8/ open in the app -->
+            <!-- links to cestmalte.eu/explore/ and version addresses open in the app -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="${hostName}" android:pathPrefix="/v0.8/" />
+                <data android:scheme="https" android:host="${hostName}" android:pathPrefix="/explore" />
+                <data android:pathPattern="/v0\\..*" />
             </intent-filter>
         </activity>
 
