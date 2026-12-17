@@ -344,20 +344,40 @@ window.X2 = (() => {
     Object.defineProperty(m, "value", { configurable: true, get: () => wrapped, set: f => { val = f; } });
     // v0.9: clearly different colours. Cool hues behind, warm hues ahead, and every second hour
     // light/dark so two neighbouring zones never look alike.
-    const shadeOf = d => {
-      if (d === 0) return "#52a86b";   // same time: green, unlike both sides
-      const a = Math.abs(d), odd = Math.floor(a) % 2 === 1;
-      const hue = d < 0 ? 185 + (a - 1) * 9.5 : 42 - (d - 1) * 6.5;
-      return d3.hsl((hue + 360) % 360, d < 0 ? 0.55 : 0.75, odd ? 0.66 : 0.42).formatHex();
+    // v0.9 (Malte picked): "Calm" = light-to-dark ramp, blue behind and yellow-red ahead (default);
+    // "Clearer zones" = wider warm range with every other hour light/dark, so neighbouring zones stand apart.
+    const PAL = {
+      calm: d => (d === 0 ? "#f2efe6" : d < 0 ? d3.interpolateBlues(0.2 + 0.8 * Math.min(1, -d / 12)) : d3.interpolateYlOrRd(0.15 + 0.85 * Math.min(1, d / 12))),
+      clear: d => {
+        if (d === 0) return "#52a86b";
+        const a = Math.abs(d), odd = Math.floor(a) % 2 === 1;
+        const hue = d < 0 ? 185 + (a - 1) * 9.5 : 50 - (d - 1) * 13;
+        return d3.hsl((hue + 360) % 360, d < 0 ? 0.55 : 0.72, odd ? 0.68 : 0.45).formatHex();
+      },
     };
+    let pal = (() => { try { return localStorage.getItem("atlas.tzpal") === "clear" ? "clear" : "calm"; } catch { return "calm"; } })();
+    const shadeOf = d => PAL[pal](d);
     m.shadeOf = shadeOf;
     m.shade = c => (c.utc_jan == null ? null : shadeOf(c.utc_jan - ref()[0]));
     // legend rows keep the groups; each swatch shows the hours inside the group as stripes
     const GROUP_H = { 0: [-12, -9], 1: [-8, -4], 2: [-3, -1], 3: [0, 0], 4: [1, 4], 5: [5, 7], 6: [8, 14] };
-    for (const l of m.legend) {
-      const [a, b] = GROUP_H[l.key] || [0, 0], hs = d3.range(a, b + 1), w = 100 / hs.length;
-      l.color = hs.length === 1 ? shadeOf(a) : `linear-gradient(90deg,${hs.map((h, i) => `${shadeOf(h)} ${i * w}% ${(i + 1) * w}%`).join(",")})`;
-    }
+    const paintLegend = () => {
+      for (const l of m.legend) {
+        const [a, b] = GROUP_H[l.key] || [0, 0], hs = d3.range(a, b + 1), w = 100 / hs.length;
+        l.color = hs.length === 1 ? shadeOf(a) : `linear-gradient(90deg,${hs.map((h, i) => `${shadeOf(h)} ${i * w}% ${(i + 1) * w}%`).join(",")})`;
+      }
+      m.header = `<div class="seg" role="group" aria-label="Colours">${[["calm", "Calm"], ["clear", "Clearer zones"]].map(([k, t]) =>
+        `<button type="button" data-tzpal="${k}" class="${k === pal ? "on" : ""}" aria-pressed="${k === pal}">${t}</button>`).join("")}</div>`;
+    };
+    paintLegend();
+    document.addEventListener("click", ev => {
+      const b = ev.target.closest?.("[data-tzpal]");
+      if (!b || b.dataset.tzpal === pal) return;
+      pal = b.dataset.tzpal;
+      try { localStorage.setItem("atlas.tzpal", pal); } catch { /* private mode */ }
+      paintLegend();
+      window.APP?.refresh();
+    });
     m.note = "Every time zone in use, in January. Countries with several zones are split along the real zone borders; hover an area to see its own time. Summer time shifts some by an hour (see the card). Zone borders: timezone-boundary-builder (ODbL).";
   }
   wrapRows("Practical", (c, rows) => {
