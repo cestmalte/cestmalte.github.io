@@ -1,0 +1,146 @@
+ITA | Brothers of Italy | right-wing/right-wing extremism
+JPN | Liberal Democratic Party | right-wing
+HRV | Croatian Democratic Union | right-wing/centre-right
+HND | National Party of Honduras | right-wing
+TGO | Rally of the Togolese People | right-wing/right-wing extremism
+SVN | Slovenian Democratic Party | right-wing
+FJI | Soqosoqo ni Vakavulewa ni Taukei | right-wing
+IDN | Great Indonesia Movement Party | right-wing
+ARG | Freedom Advances | right-wing/right-libertarianism/alt-right
+KAZ | Amanat | right-wing/big tent/centrism
+IND | Bharatiya Janata Party | right-wing
+USA | Republican Party | right-wing
+TUR | Justice and Development Party | right-wing/centre-left/centre-right
+MEX | Morena | left-wing/centre-left
+VUT | Vanua'aku Pati | left-wing
+AGO | People's Movement for the Liberation of Angola | left-wing/centre-left
+NIC | Sandinista National Liberation Front | left-wing
+ALB | Socialist Party of Albania | left-wing
+SUR | National Democratic Party | left-wing/centre-left
+ZWE | Zimbabwe African National Union – Patriotic Front | left-wing
+NAM | SWAPO Party | left-wing/centre-left
+VNM | Communist Party of Vietnam | left-wing
+SYC | United Seychelles Party | left-wing/centre-left
+CUB | Communist Party of Cuba | left-wing/far-left
+GUY | People's Progressive Party | left-wing/far-left
+SVK | Direction – Social Democracy | left-wing
+MMR | Union Solidarity and Development Party | right-wing extremism
+AFG | Taliban | right-wing extremism
+GBR | Labour Party | centre-left
+XKX | Vetëvendosje! | centre-left
+COM | Convention for the Renewal of the Comoros | centre-left
+LTU | Social Democratic Party of Lithuania | centre-left
+NGA | All Progressives Congress | centre-left
+DOM | Modern Revolutionary Party | centre-left/centrism
+FRA | Renaissance | centre-left/centre-right/centrism
+GTM | Semilla Movement | centre-left
+ECU | National Democratic Action | centre-left
+BEL | New Flemish Alliance | centre-right
+TWN | Kuomintang | centre-right/centre-left/centrism
+DEU | Christian Democratic Union | centre-right/big tent/centrism
+CZE | ANO 2011 | centre-right/centrism
+SLV | Nuevas Ideas | centre-right/centrism
+AND | Democrats for Andorra | centre-right
+MNE | Europe Now | centre-right/centrism
+PAN | Realizing Goals | centre-right
+SOM | Union for Peace and Development Party | centre-right
+HUN | Respect and Freedom Party | centre-right
+LIE | Fatherland Union | centre-right
+CAN | Liberal Party of Canada | centre-left/centrism
+MYS | People's Justice Party | centre-left/big tent/centrism
+AUS | Australian Labor Party | centre-left
+NOR | Norwegian Labour Party | centre-left
+ZAF | African National Congress | centre-left
+MAR | Authenticity and Modernity Party | centre-left/centrism
+COG | Congolese Party of Labour | centre-left
+ESP | Spanish Socialist Workers' Party | centre-left
+PNG | Pangu Party | centre-left
+BLZ | People's United Party | centre-left
+BRB | Barbados Labour Party | centre-left
+LCA | Saint Lucia Labour Party | centre-left
+TJK | People's Democratic Party of Tajikistan | centre-left
+PSE | Fatah | centre-left
+TZA | Party of the Revolution | centre-left
+ZMB | Patriotic Front | centre-left
+URY | Broad Front | centre-left/far-left
+MLT | Labour Party | centre-left
+ISL | Social Democratic Alliance | centre-left
+KNA | Saint Kitts and Nevis Labour Party | centre-left
+CPV | African Party for the Independence of Cape Verde | centre-left
+TLS | National Congress for Timorese Reconstruction | centre-left
+TTO | United National Congress | centre-left
+GEO | Georgian Dream | big tent/centrism
+PRK | Workers' Party of Korea | far-left
+ISR | Yashar | centrism
+ARM | Civil Contract | centrism
+BTN | People's Democratic Party | centrism
+KOR | Democratic Party of Korea | centrism
+ETH | Prosperity Party | centrism
+BGR | We Continue the Change | centrism
+LVA | United List | centrism
+LUX | Christian Social People's Party | centre-right
+JAM | Jamaica Labour Party | centre-right
+GRC | New Democracy | centre-right
+GHA | New Patriotic Party | centre-right
+IRL | Fianna Fáil | centre-right/centrism
+SWE | Moderate Party | centre-right
+EST | Estonian Reform Party | centre-right
+FIN | National Coalition Party | centre-right
+SGP | People's Action Party | centre-right
+PRT | Social Democratic Party | centre-right
+MWI | Malawi Congress Party | centre-right
+AUT | Austrian People's Party | centre-right
+NZL | New Zealand National Party | centre-right
+POL | Civic Coalition | centre-right
+NRU | Nauru First | centre-right
+WSM | Human Rights Protection Party | centre-right/centrism
+UZB | New Uzbekistan Party | centre-right/centrism
+THA | Pheu Thai Party | big tent
+KHM | Cambodian People's Party | big tent
+CMR | Cameroon People's Democratic Movement | big tent
+UGA | National Resistance Movement | big tent
+SSD | Sudan People's Liberation Movement | big tent
+ERI | People's Front for Democracy and Justice | big tent
+NLD | Democrats 66 | centrism
+GRD | National Democratic Congress | centrism
+KEN | United Democratic Alliance |
+NPL | Communist Party of Nepal (Maoist Centre) |
+BIH | Croatian Democratic Union of Bosnia and Herzegovina |
+PHL | Partido Federal ng Pilipinas |
+PAK | Pakistan Muslim League (N) |
+LBR | Unity Party |
+NER | National Movement for the Development of Society |
+MUS | Militant Socialist Movement |
+IRQ | Islamic Dawa Party |
+CHN | Chinese Communist Party |
+TON | independent politician |
+IRN | independent politician |
+CHL | independent politician |
+BHS | Progressive Liberal Party |
+BGD | Bangladesh Nationalist Party |
+DJI | People's Rally for Progress |
+KWT | independent politician |
+AZE | New Azerbaijan Party |
+BEN | independent politician |
+ATG | Antigua and Barbuda Labour Party |
+MHL | independent politician |
+QAT | independent politician |
+KIR | Tobwaan Kiribati Party |
+PLW | independent politician |
+GMB | National People's Party |
+VCT | New Democratic Party |
+SRB | independent politician |
+MKD | VMRO-DPMNE |
+TKM | Democratic Party of Turkmenistan |
+EGY | independent politician |
+COD | People's Party for Reconstruction and Democracy |
+MRT | Equity Party |
+LBY | independent politician |
+LSO | Revolution for Prosperity |
+CRI | Sovereign People's Party |
+MDV | People's National Congress |
+ROU | independent politician |
+SEN | PASTEF |
+COL | independent politician |
+BRA | Workers' Party |
+DMA | Dominica Labour Party |
