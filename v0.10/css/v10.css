@@ -21,13 +21,18 @@ body.map-moving .tooltip { display: none; }
 
 /* ---- start maps ---- */
 :root {
-  /* classic atlas pastels (yellow, pink, green, orange, lilac, blue) */
-  --pol-1: #f3e2a0; --pol-2: #f1bfc6; --pol-3: #c5dea9; --pol-4: #f4cb9c; --pol-5: #d5c6e9; --pol-6: #b7d3ef;
+  /* atlas colours (yellow, pink, green, orange, lilac, blue): Malte picked the "richer atlas" set */
+  --pol-1: #f2cf5b; --pol-2: #ee8f9c; --pol-3: #8fc47a; --pol-4: #f2a65a; --pol-5: #b08fd6; --pol-6: #7fb2e5;
+  /* Borders in history: old printed atlas (earthy colours, blue-grey sea) */
+  --hist-1: #e9d79a; --hist-2: #e3b9a4; --hist-3: #c3cf9b; --hist-4: #e8c08a; --hist-5: #c9b7c9; --hist-6: #a9c3c0;
+  --hist-land: #efe6cf; --hist-sea: #d3e1df; --hist-line: #6b5a43; --hist-ink: #4a3b28;
   --plain-land: #e3dccd; --phys-land: #e7e3cf;
   --phys-m: #b39572; --phys-d: #ecd49a; --phys-p: #cfbf9c; --phys-water: #8fb8de; --phys-river: #4f8fca;
 }
 :root[data-theme="dark"] {
-  --pol-1: #6b6236; --pol-2: #6e4a52; --pol-3: #4c6640; --pol-4: #6f5535; --pol-5: #57496e; --pol-6: #3f5873;
+  --pol-1: #8a7630; --pol-2: #8e4a57; --pol-3: #4f7a3f; --pol-4: #8f5a2c; --pol-5: #634a86; --pol-6: #3c6690;
+  --hist-1: #6d6240; --hist-2: #6e5046; --hist-3: #58613f; --hist-4: #6e5636; --hist-5: #594d5c; --hist-6: #475d5b;
+  --hist-land: #3b3631; --hist-sea: #1c2628; --hist-line: #c2ae90; --hist-ink: #f1e7d6;
   --plain-land: #3b3733; --phys-land: #3a3830;
   --phys-m: #7a6448; --phys-d: #6e6240; --phys-p: #5f5642; --phys-water: #3e6386; --phys-river: #6fa3d6;
 }
@@ -103,16 +108,19 @@ body.map-moving .topbar #month-wrap select { -webkit-backdrop-filter: none; back
 :root[data-theme="dark"] .warn-hint { color: #f3b27a; }
 
 /* ---- Borders in history (js/history.js) ---- */
-body:not(.hist-today) #map[data-mode="history"] .country { fill: var(--plain-land) !important; stroke: none; }
+body:not(.hist-today) #map[data-mode="history"] .country { fill: var(--hist-land) !important; stroke: none; }
+body:not(.hist-today) #map[data-mode="history"] { background: var(--hist-sea); }
+body:not(.hist-today) #map[data-mode="history"] .sphere { fill: var(--hist-sea); }
+body:not(.hist-today) #map[data-mode="history"] .graticule { stroke: var(--hist-line); opacity: .18; }
 #map[data-mode="history"] .dot, #map[data-mode="history"] .rapa-nui { display: none !important; }
 body.hist-today #map[data-mode="history"] .country { stroke: color-mix(in srgb, var(--paper) 40%, var(--ink)); stroke-opacity: .35; }
-.hist { stroke: color-mix(in srgb, var(--paper) 30%, var(--ink)); stroke-opacity: .45; stroke-width: .6px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
-.hist-none { fill: var(--plain-land); }
-.hist-lab text { font: 600 calc(10.5px / var(--zk, 1)) var(--sans); fill: #3a3128; text-anchor: middle; dominant-baseline: middle;
-  paint-order: stroke; stroke: color-mix(in srgb, var(--paper) 80%, transparent); stroke-width: calc(2.6px / var(--zk, 1)); stroke-linejoin: round; }
+.hist { stroke: var(--hist-line); stroke-opacity: .8; stroke-width: .8px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+:root[data-theme="dark"] .hist { stroke-opacity: .55; }
+.hist-none { fill: var(--hist-land); }
+.hist-lab text { font: italic 600 calc(11.5px / var(--zk, 1)) var(--serif); fill: var(--hist-ink); text-anchor: middle; dominant-baseline: middle;
+  paint-order: stroke; stroke: color-mix(in srgb, var(--hist-land) 85%, transparent); stroke-width: calc(2.8px / var(--zk, 1)); stroke-linejoin: round; }
 .hist-lab { display: none; }
 #map:not(.z2) .hist-lab.s1, #map.z2:not(.z4) .hist-lab.s2, #map.z4 .hist-lab.s4 { display: inline; }
-:root[data-theme="dark"] .hist-lab text { fill: #efe6d8; }
 .year-bar { position: absolute; left: calc(var(--s4) + 300px + 16px); right: 72px; bottom: 26px; margin: 0 auto; max-width: 560px;
   display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 16px;
   background: color-mix(in srgb, var(--panel) 88%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);

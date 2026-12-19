@@ -66,7 +66,7 @@
     if (!data) { load(year()); return; }
     lg.selectAll("path.hist").data(data.feats, d => d.properties.n + "|" + year()).join("path")
       .attr("class", d => `hist${d.c ? "" : " hist-none"}`)
-      .style("fill", d => (d.c ? `var(--pol-${d.c})` : null))
+      .style("fill", d => (d.c ? `var(--hist-${d.c})` : null))
       .attr("d", path);
     if (moving) { lg.selectAll("g.hist-lab").style("display", "none"); return; }
     const proj = path.projection();
@@ -113,7 +113,7 @@
     get title() { return isToday() ? "Borders today" : `Borders in ${year()}`; },
     legend: [{ key: "c", label: "Countries", color: "var(--pol-1)" }],
     get header() {
-      return `<p class="pol-swatches">${[1, 2, 3, 4, 5, 6].map(i => `<span style="background:var(--pol-${i})"></span>`).join("")}</p>`;
+      return `<p class="pol-swatches">${[1, 2, 3, 4, 5, 6].map(i => `<span style="background:var(--${isToday() ? "pol" : "hist"}-${i})"></span>`).join("")}</p>`;
     },
     classify: c => (c ? "c" : null),
     shade: c => (isToday() ? `var(--pol-${window.V10_POL?.[c.id] || 1})` : "var(--plain-land)"),
@@ -183,7 +183,7 @@
     { n: "Temperate", d: "Mild winters, warm or hot summers", c: "#5aa65a" },
     { n: "Continental", d: "Cold winters with snow, warm summers", c: "#8e6cc6" },
     { n: "Polar and high mountain", d: "Cold all year", c: "#9db5c8" }];
-  let CLIM = null, climOn = ls("atlas.climate") === "1", climLoading = false, climSoft = ls("atlas.climstyle") !== "strong";
+  let CLIM = null, climOn = ls("atlas.climate") === "1", climLoading = false, climSoft = ls("atlas.climstyle") === "soft";
   // the overlay is for today's map: it stays off on "Borders in history"
   const climShown = () => climOn && APP.state.mode.id !== "history";
   function loadClimate() {
