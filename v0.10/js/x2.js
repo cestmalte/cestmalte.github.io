@@ -1,0 +1,773 @@
+/* Explore 2 (cestmalte.eu/explore2): features on top of the /explore code.
+   Quick survey, trip planner with reminders, exchange calculator, emergency numbers, guides
+   (payments, cash, apps, rides, booking, airport, events), dual-passport warning, About/Privacy,
+   header "More" menu, language subgroups.
+   Loaded after profile.js and before app.js. Data: data/extra.json and data/fx.json (this folder). */
+window.X2 = (() => {
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+  const P = () => PROFILE.data;
+  let EXTRA = {}, META = {}, FXR = null, RISKS = null, REGIONS = {}, POL = {};
+  const applyPol = c => { const v = POL[c.id]; c.lean = v?.lean || null; c.ruling = v?.party || null; c.ruling_src = v?.src || null; };
+  const ready = Promise.all([
+    fetch("data/extra.json").then(r => r.json()).catch(() => ({})),
+    fetch("data/fx.json").then(r => r.json()).catch(() => null),
+    fetch("data/risk.json").then(r => r.json()).catch(() => null),
+    fetch("data/regions.json").then(r => r.json()).catch(() => null),
+    fetch("data/politics.json").then(r => r.json()).catch(() => ({})),
+    fetch("data/tz.json").then(r => r.json()).catch(() => ({})),
+  ]).then(([x, fx, rk, rg, pol, tz]) => {
+    TZS = tz;
+    if (window.TZ_SUMMER) for (const k in TZS) TZS[k] = TZS[k].map(([j, jl, ...r]) => [jl, j, ...r]);   // v0.10: today's offsets
+    setupTz();
+    POL = pol;
+    for (const c of Object.values(window.COUNTRIES || {})) applyPol(c);
+    EXTRA = x.countries || {}; META = x.meta || {}; FXR = fx; RISKS = rk; REGIONS = rg?.regions || {};
+    setupRisk();
+    window.APP?.refresh();
+  });
+  const X = id => EXTRA[id] || {};
+  let TZS = {};
+  const wrapRowsLater = [];
+  const C = id => window.COUNTRIES?.[id];
+  // dates in the order people from the first passport's country expect
+  const MDY = ["USA", "PHL", "FSM", "MHL", "PLW", "BLZ"], YMD = ["CHN", "JPN", "KOR", "PRK", "TWN", "HUN", "LTU", "MNG", "IRN", "SWE", "CAN", "BTN"];
+  const DOT = ["DEU", "AUT", "CHE", "LIE", "POL", "CZE", "SVK", "RUS", "UKR", "BLR", "NOR", "DNK", "FIN", "EST", "LVA", "TUR", "ROU", "BGR", "HRV", "SVN", "SRB", "MNE", "BIH", "MKD", "ALB", "ISL", "KAZ", "KGZ", "UZB", "TJK", "TKM", "AZE", "ARM", "GEO", "MDA"];
+  function fmtDate(d, withDay = true) {
+    const pp = P().passports?.[0], p2 = n => String(n).padStart(2, "0");
+    const D = p2(d.getDate()), M = p2(d.getMonth() + 1), Y = d.getFullYear();
+    const s = MDY.includes(pp) ? `${M}/${D}/${Y}` : YMD.includes(pp) ? `${Y}-${M}-${D}` : DOT.includes(pp) ? `${D}.${M}.${Y}` : `${D}/${M}/${Y}`;
+    return withDay ? d.toLocaleDateString("en-GB", { weekday: "short" }) + " " + s : s;
+  }
+  const fmtDay = d => fmtDate(d, false);   // v0.10: same format as the card's rate row (no weekday)
+  window.FMT_DATE = iso => fmtDate(new Date(iso + "T12:00:00"), false);
+  const fmtShort = d => fmtDate(d, false);
+  const est = `<span class="estimate">Estimate</span>`;
+
+  // ---- pop-ups close when you click outside them ----------------------------------------
+  document.addEventListener("click", ev => {
+    const d = ev.target;
+    if (!(d instanceof HTMLDialogElement) || !d.open || d.dataset.required) return;
+    const r = d.getBoundingClientRect();
+    if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) d.close();
+  });
+
+  // ---- clearer names for some maps --------------------------------------------------
+  const RENAME = { hdi: "Quality of life (HDI)", urban: "Living in cities", gini: "Income inequality", friendly: "Friendliness to visitors",
+    age: "Median age", life: "Life expectancy", corruption: "Corruption", fx: "Good time to exchange money?", budget: "Daily budget",
+    tipping: "Tipping", vaccines: "Vaccines", malaria: "Malaria", drive: "Driving side", langfamily: "Language family", sun: "Sunshine",
+    weather: "Temperature and rain", timezone: "Time difference", english: "English spoken", air: "Air quality", risk: "Travel warnings" };
+  for (const m of MODES) if (RENAME[m.id]) m.label = RENAME[m.id];
+  // plain grey instead of hatching where "no data" is common and not a warning sign
+  for (const m of MODES) if (["corruption", "democracy", "hdi", "gini", "air", "english", "lgbt"].includes(m.id)) m.greyNoData = true;
+
+  // ---- language families: expandable into branches (like religion) -------------------
+  const lf = MODES.find(m => m.id === "langfamily");
+  if (lf) {
+    lf.expandable = true;
+    lf.children = parent => {
+      const counts = {};
+      for (const c of Object.values(window.COUNTRIES || {})) {
+        if (c.lang_family !== parent) continue;
+        const b = c.lang_branch && c.lang_branch !== parent ? c.lang_branch : "Not specified";
+        counts[b] = (counts[b] || 0) + 1;
+      }
+      const keys = Object.keys(counts);
+      if (keys.length < 2 && keys[0] === "Not specified") return [];
+      return keys.sort((a, b) => counts[b] - counts[a]).map(k => ({ key: `${parent}/${k}`, label: k, count: counts[k] }));
+    };
+    const classify = lf.classify;
+    lf.matches = (c, key) => {
+      const [parent, sub] = key.split("/");
+      if (sub == null) return classify(c) === parent;
+      if (c.lang_family !== parent) return false;
+      return (c.lang_branch && c.lang_branch !== parent ? c.lang_branch : "Not specified") === sub;
+    };
+    lf.note = (lf.note || "") + " Click ▸ to split a family into its branches.";
+  }
+
+  // ---- v0.7: big branches get a shade of their family's colour (religion, language family) --
+  function shadeBranches(m, branchOf) {
+    if (!m?.children) return;
+    const css = v => (v.startsWith("var(") ? getComputedStyle(document.documentElement).getPropertyValue(v.slice(4, -1)).trim() : v);
+    const STEP = [0, 0.16, -0.13, 0.3, -0.24];
+    const children = m.children;
+    const tone = (parentKey, sub) => {
+      const base = m.legend.find(l => l.key === parentKey)?.color;
+      if (!base || sub === "Not specified" || sub === "Mixed branches") return null;
+      const kids = children(parentKey).filter(k => !/Not specified|Mixed branches/.test(k.label));
+      const i = kids.findIndex(k => k.label === sub);
+      if (i < 0 || kids.length < 2 || kids[i].count < 2) return null;   // only big branches get their own shade
+      const h = d3.hsl(css(base)), st = STEP[i % STEP.length]; h.l = Math.max(0.15, Math.min(0.85, h.l + st)); if (st > 0) h.s *= 0.7; return h.formatHex();
+    };
+    m.children = parent => children(parent).map(k => ({ ...k, color: tone(parent, k.label) || undefined }));
+    m.shade = c => { const k = m.classify(c); if (k == null) return null; const b = branchOf(c); return (b && tone(k, b)) || m.legend.find(l => l.key === k)?.color; };
+  }
+  shadeBranches(MODES.find(m => m.id === "religion"), c => window.mainBranch?.(c));
+  shadeBranches(lf, c => (c.lang_branch && c.lang_branch !== c.lang_family ? c.lang_branch : null));
+
+  // ---- v0.7: religion as a small pie on the card -----------------------------------------
+  function piePaths(parts, r = 34) {
+    let a0 = -Math.PI / 2, out = "";
+    const tot = parts.reduce((s, p) => s + p[1], 0) || 1;
+    for (const [, v, col] of parts) {
+      const a1 = a0 + v / tot * 2 * Math.PI, big = a1 - a0 > Math.PI ? 1 : 0;
+      const p = (a) => `${(r + r * Math.cos(a)).toFixed(2)} ${(r + r * Math.sin(a)).toFixed(2)}`;
+      out += v / tot > 0.999 ? `<circle cx="${r}" cy="${r}" r="${r}" fill="${col}"/>` : `<path d="M${r} ${r} L${p(a0)} A${r} ${r} 0 ${big} 1 ${p(a1)} Z" fill="${col}"/>`;
+      a0 = a1;
+    }
+    return `<svg class="pie" viewBox="0 0 ${2 * r} ${2 * r}" width="${2 * r}" height="${2 * r}" aria-hidden="true">${out}<circle cx="${r}" cy="${r}" r="${r * 0.45}" fill="var(--panel, #fff)"/></svg>`;
+  }
+  wrapRows("People & culture", (c, rows) => {
+    const mix = c.religion_mix;
+    if (!mix?.length) return rows;
+    const rel = MODES.find(m => m.id === "religion");
+    const col = k => rel?.legend.find(l => l.key === k)?.color || "var(--cat-other)";
+    const rest = Math.max(0, 100 - mix.reduce((s, x) => s + x[1], 0));
+    const parts = [...mix.map(([k, v]) => [k, v, col(k)]), ...(rest >= 1 ? [["Other", rest, "#d8d2c8"]] : [])];
+    const b = window.mainBranch?.(c);
+    const html = `<div class="pie-row">${piePaths(parts)}<ul class="pie-key">${parts.map(([k, v, cl]) => `<li><span class="sw" style="background:${cl}"></span>${esc(k)} <span class="small">${Math.round(v)}%</span></li>`).join("")}</ul></div>` +
+      (b && b !== "Mixed branches" ? `<span class="small">Largest branch: ${esc(b)}</span>` : "");
+    return rows.map(r => (r && r[0] === "Religion" ? ["Religion", html] : r));
+  });
+
+  // ---- politics: leaning of the party that leads the government (data/politics.json) -------
+  const LEAN = [["far-left", "Far left", "#8e1b1b"], ["left", "Left", "#d0453a"], ["centre-left", "Centre-left", "#f0a08f"],
+    ["centre", "Centre", "#e6d9b8"], ["centre-right", "Centre-right", "#93b5e1"], ["right", "Right", "#3b6fb6"], ["far-right", "Far right", "#1b356a"],
+    ["none", "No ruling party (monarchy, military, non-partisan)", "#b9b0a4"]];
+  const LEAN_LABEL = Object.fromEntries(LEAN.map(([k, l]) => [k, l]));
+  MODES.push({
+    id: "politics", label: "Who governs: left or right?", title: "Leaning of the governing party", filterable: true,
+    legend: LEAN.map(([key, label, color]) => ({ key, label, color })),
+    classify: c => c.lean, value: c => (c.lean ? `${LEAN_LABEL[c.lean]} · ${c.ruling}` : null),
+    note: "Party of the head of government and its position on the left-right scale, from Wikidata (CC0), checked and completed by Travel Atlas, December 2026. Coalitions are shown by the leading party. Governments change: check the news.",
+  });
+  window.X2_EXTRA_MODES = { Politics: ["politics"] };
+  wrapRowsLater.push(["Politics & society", (c, rows) => {
+    if (c.lean) rows.unshift(["Governing party", `${esc(c.ruling)}<br><span class="small">${esc(LEAN_LABEL[c.lean])}${c.ruling_src === "own" ? " · Travel Atlas classification" : " · Wikidata"}</span>`]);
+    return rows;
+  }]);
+
+  // ---- dual passports ---------------------------------------------------------------
+  function dualWarning(a, b) {
+    if (!a || !b || a === b) return null;
+    const msgs = [];
+    for (const [x, y] of [[a, b], [b, a]]) {
+      const d = X(x).dual;
+      if (!d || (META.dual_ok?.[x] || []).includes(y)) continue;
+      msgs.push(`<strong>${esc(PROFILE.nameOf(x))}</strong> ${d.rule === "no" ? "normally doesn't allow" : "only allows in some cases"} a second citizenship: ${esc(d.note)}.`);
+    }
+    return msgs.length ? `⚠ These two passports usually can't be held together. ${msgs.join(" ")} There are exceptions (for example citizenship by birth), so you can still save.` : null;
+  }
+
+  // ---- quick survey (v0.7: one short screen: where to next + up to 6 big interests) -----
+  // internal topic keys stay the same, so older saved answers keep working
+  const TOPICS = [
+    ["entry", "Visas and entry rules", ["visa-p0", "visa-p1"]],
+    ["safety", "Safety", ["risk", "lgbt"]],
+    ["money", "Costs and money", ["budget", "fx", "tipping"]],
+    ["weather", "Weather", ["weather", "sun"]],
+    ["health", "Health", ["vaccines", "malaria", "air", "water"]],
+    ["ground", "Practical stuff (plugs, driving, time)", ["plugs", "rides", "pay", "drive", "timezone", "english"]],
+    ["culture", "People, languages and religion", ["langfamily", "religion", "friendly"]],
+    ["events", "Festivals and nightlife", []],
+    ["politics", "Politics and society", ["politics", "democracy", "corruption", "gini"]],
+    ["economy", "Economy and population", ["hdi", "gdp", "gdpppp", "population", "age"]],
+    ["travels", "Tracking where I've been", ["visited"]],
+  ];
+  const TILES = [
+    ["Getting in safely", "Visas, travel advice", ["entry", "safety"]],
+    ["Money", "Costs, exchange, paying", ["money"]],
+    ["Weather & health", "When to go, vaccines", ["weather", "health"]],
+    ["On the ground", "Plugs, apps, getting around", ["ground"]],
+    ["Culture & events", "Languages, festivals, nightlife", ["culture", "events"]],
+    ["Facts & figures", "Politics, economy, people", ["politics", "economy"]],
+  ];
+  const interested = k => (P().interests || []).includes(k);
+  function recommended() {
+    const have = new Set(MODES.map(m => m.id));
+    const ids = TOPICS.filter(t => interested(t[0])).flatMap(t => t[2]).filter(i => have.has(i));
+    return [...new Set(ids)].slice(0, 8);
+  }
+  function countryOptions(sel) {
+    return Object.values(window.COUNTRIES || {}).sort((a, b) => a.name.localeCompare(b.name))
+      .map(c => `<option value="${c.id}" ${c.id === sel ? "selected" : ""}>${esc(c.name)}</option>`).join("");
+  }
+  function survey(done) {
+    let dlg = document.getElementById("survey");
+    if (!dlg) { dlg = document.createElement("dialog"); dlg.id = "survey"; dlg.className = "x2-dialog"; document.body.appendChild(dlg); }
+    const cur = new Set(P().interests || []);
+    const next = trips().find(t => t.next)?.id || "";
+    dlg.innerHTML = `<form method="dialog" class="settings survey">
+      ${TRIPS_ON ? `<h2>Where are you going next?</h2>
+      <select name="next" class="next-pick"><option value="">Not sure yet, just looking</option>${countryOptions(next)}</select>` : ""}
+      <h2>What interests you?</h2>
+      <p class="small">We put the matching maps first in the map list. You can change this any time.</p>
+      <div class="tiles">${TILES.map(([l, sub, keys], i) => `<label class="tile"><input type="checkbox" name="t" value="${i}" ${keys.some(k => cur.has(k)) ? "checked" : ""}>
+        <span><strong>${esc(l)}</strong><small>${esc(sub)}</small></span></label>`).join("")}</div>
+      <div class="settings-actions"><button type="button" class="btn" data-skip>Cancel</button><button class="btn primary">Save</button></div>
+    </form>`;
+    const f = dlg.querySelector("form");
+    const finish = (list, dest) => {
+      P().interests = list;
+      if (dest) { for (const t of trips()) delete t.next; const t = tripOf(dest) || (trips().push({ id: dest, date: "" }), tripOf(dest)); t.next = true; }
+      PROFILE.save(); dlg.close();
+      if (dest) { try { sessionStorage.setItem("x2.goto", dest); } catch { /* ignore */ } }
+      if (done) done(); else location.reload();
+    };
+    f.onsubmit = ev => {
+      ev.preventDefault();
+      const keys = [...f.querySelectorAll("input:checked")].flatMap(i => TILES[+i.value][2]);
+      finish([...new Set([...keys, "travels"])], f.next?.value);
+    };
+    dlg.querySelector("[data-skip]").onclick = () => finish(P().interests || [], f.next?.value);
+    if (!dlg.open) dlg.showModal();
+  }
+  // after the survey: open the visa map on the next destination
+  function gotoNext() {
+    let id = null;
+    try { id = sessionStorage.getItem("x2.goto"); sessionStorage.removeItem("x2.goto"); } catch { /* ignore */ }
+    if (!id || !C(id)) return;
+    APP.setMode("visa-p0"); APP.select(id, { zoomIn: true });
+  }
+
+  // ---- money: exchange calculator --------------------------------------------------
+  const rateOf = code => (code === "EUR" ? 1 : FXR?.rates?.[code] ?? null);
+  function homeCode() { const h = C(P().home); return h?.currencies?.[0]?.code || null; }
+  const num = (v, code) => {
+    const a = Math.abs(v), d = a >= 1000 ? 0 : a >= 10 ? 1 : 2;
+    return v.toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: 0 }) + (code ? " " + code : "");
+  };
+  function calcHtml(c) {
+    const code = c.currencies?.[0]?.code, hc = homeCode() && rateOf(homeCode()) ? homeCode() : "EUR";
+    if (!code || code === hc || !rateOf(code) || window.NO_VISITOR_FX?.[c.id]) return null;
+    // local money against the visitor's own money (EUR only for euro homes)
+    const r = rateOf(code) / rateOf(hc);
+    const start = Math.pow(10, Math.max(0, Math.round(Math.log10(rateOf(code) * 10))));   // a round local amount worth ~€10
+    const dp = x => +x.toFixed(rateOf(hc) > 100 ? 0 : 2);
+    return `<div class="calc" data-code="${code}">
+      <label><input type="number" inputmode="decimal" min="0" step="any" data-cur="${code}" value="${start}"> ${code}</label>
+      <span>=</span>
+      <label><input type="number" inputmode="decimal" min="0" step="any" data-cur="${hc}" value="${dp(start / r)}"> ${hc}</label>
+      <span class="small calc-date">Rate of ${esc(fmtDay(new Date(FXR.date + "T12:00:00")))}, updated every few days. Banks add 1–3%.</span></div>`;
+  }
+  document.addEventListener("input", ev => {
+    const inp = ev.target.closest(".calc input");
+    if (!inp) return;
+    const box = inp.closest(".calc"), v = parseFloat(inp.value);
+    if (!isFinite(v)) return;
+    const eur = v / rateOf(inp.dataset.cur);
+    box.querySelectorAll("input").forEach(o => { if (o !== inp) o.value = +(eur * rateOf(o.dataset.cur)).toFixed(rateOf(o.dataset.cur) > 100 ? 0 : 2); });
+  });
+
+  // ---- extra card sections ------------------------------------------------------------
+  const CASH = { high: "Bring cash", medium: "Cash and cards", low: "Cards almost everywhere" };
+  const REGION_STAY = c => {
+    const r = c.region, s = c.subregion || "";
+    if (r === "Asia" && /South-Eastern|Southern|Eastern/.test(s)) return "Agoda usually has the most rooms and the lowest prices in Asia; compare with Booking.";
+    if (r === "Europe") return "Booking has the most rooms in Europe; Airbnb for apartments.";
+    if (r === "Americas") return "Booking, Expedia (Hotels.com) and Airbnb all have good coverage.";
+    return "Booking has the widest coverage; Agoda can be cheaper in Asia and the Middle East.";
+  };
+  for (const [t, f] of wrapRowsLater) wrapRows(t, f);
+  function wrapRows(title, fn) {
+    const s = Card.SECTIONS.find(x => x.title === title);
+    if (!s) return;
+    const base = s.rows;
+    s.rows = c => fn(c, base(c));
+  }
+  // Entry: online forms before arrival
+  wrapRows("Entry", (c, rows) => {
+    const forms = X(c.id).forms || [];
+    const free = (window.PASSPORT_ROWS || []).some(([pp]) => ["free", "easy"].includes(VISA.key(c[`visa_${pp}`])));
+    for (const f of forms) {
+      if (f.kind === "eta" && !free) continue;
+      rows.push([f.kind === "eta" ? "Before you fly" : "Arrival form", `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)} ↗</a><br><span class="small">${esc(f.note)}</span>`]);
+    }
+    return rows;
+  });
+  // Safety: emergency numbers
+  wrapRows("Safety", (c, rows) => {
+    const s = X(c.id).sos;
+    if (s) {
+      const big = [s.police && `Police <strong>${esc(s.police)}</strong>`, s.ambulance && `Ambulance <strong>${esc(s.ambulance)}</strong>`, s.fire && `Fire <strong>${esc(s.fire)}</strong>`].filter(Boolean).join(" · ");
+      rows.unshift(["Emergency numbers", `${big || esc(s.note)}${big && s.note ? `<br><span class="small">${esc(s.note)}</span>` : ""}${c.region === "Europe" ? `<br><span class="small">112 works from any phone across Europe.</span>` : ""}`]);
+    }
+    return rows;
+  });
+  // Money: calculator, cash, ATMs, QR
+  wrapRows("Money", (c, rows) => {
+    const x = X(c.id), calc = FXR && calcHtml(c);
+    if (calc) rows.splice(1, 0, ["Converter", calc]);
+    if (x.cash) rows.push(["Cash or card?", `${esc(CASH[x.cash[0]])}${est}<br><span class="small">${esc(x.cash[1])}</span>`]);
+    if (x.atm) rows.push(["ATMs", `${esc(x.atm)}<br><span class="small">Always choose to be charged in the local currency (decline “conversion”).</span>`]);
+    if (x.qr) rows.push(["QR and phone pay", esc(x.qr)]);
+    return rows;
+  });
+  // New: getting around and apps
+  const around = {
+    title: "Apps & getting around", optional: true, rows: c => {
+      const x = X(c.id), r = [];
+      if (x.airport) r.push([`From the airport (${esc(x.airport[0])})`, esc(x.airport[1])]);
+      if (x.ride) r.push(["Ride apps", esc(x.ride)]);
+      if (x.apps) r.push(["Useful apps", esc(x.apps)]);
+      if (x.ride || x.apps || x.stay) r.push(["Booking a stay", esc(x.stay || REGION_STAY(c))]);
+      if (r.length) r.push(["", `<span class="small">Travel Atlas guide, December 2026. Apps and prices change: check before you go.</span>`]);
+      return r;
+    },
+  };
+  const events = {
+    title: "Festivals & events", optional: true, rows: c => {
+      const ev = X(c.id).events;
+      if (!ev || !interested("events")) return [];
+      return ev.map(([m, n]) => [m, esc(n)]);
+    },
+  };
+  const iMoney = Card.SECTIONS.findIndex(s => s.title === "Money");
+  Card.SECTIONS.splice(iMoney + 1, 0, around, events);
+
+  // ---- every time zone (v0.7): big countries list all their zones -------------------------
+  const zonesOf = c => { const z = TZS[c.id]; return z && new Set(z.map(r => r[0])).size > 1 ? z : null; };
+  function setupTz() {
+    const m = MODES.find(x => x.id === "timezone");
+    if (!m || m._x2) return;
+    m._x2 = true;
+    const ref = () => (window.TZ_REFS || [[1, "Germany"]])[0];
+    // v0.9: multi-zone countries show their whole range ("2–11 h ahead"), not only the capital
+    const offs = c => { const z = zonesOf(c); return z ? [...new Set(z.map(r => r[0]))].sort((a, b) => a - b) : null; };
+    const span = (a, b, name) => {
+      const f = h => TZ.fmt(Math.abs(h)).slice(1), side = h => (h > 0 ? `${f(h)} h ahead of` : h < 0 ? `${f(h)} h behind` : "same time as");
+      if (a > 0) return `${f(a)}–${f(b)} h ahead of ${name}`;
+      if (b < 0) return `${f(b)}–${f(a)} h behind ${name}`;
+      return `from ${side(a)} to ${side(b)} ${name}`.replace(" as to ", " to ").replace(/ (ahead of|behind) to /, " $1 to ");
+    };
+    m.rangeText = c => { const o = offs(c), [h, n] = ref(); return o ? `UTC${TZ.fmt(o[0])} to UTC${TZ.fmt(o[o.length - 1])} · ${span(o[0] - h, o[o.length - 1] - h, n)}` : null; };
+    // a getter/setter, so the wrapper survives when profile.js later swaps in its own value() for the home country
+    let val = m.value;
+    const wrapped = c => { const o = offs(c); return o ? `${m.rangeText(c)} · ${o.length} time zones` : val(c); };
+    Object.defineProperty(m, "value", { configurable: true, get: () => wrapped, set: f => { val = f; } });
+    // v0.9: clearly different colours. Cool hues behind, warm hues ahead, and every second hour
+    // light/dark so two neighbouring zones never look alike.
+    // v0.9 (Malte picked): "Calm" = light-to-dark ramp, blue behind and yellow-red ahead (default);
+    // "Clearer zones" = wider warm range with every other hour light/dark, so neighbouring zones stand apart.
+    const PAL = {
+      calm: d => (d === 0 ? "#f2efe6" : d < 0 ? d3.interpolateBlues(0.2 + 0.8 * Math.min(1, -d / 12)) : d3.interpolateYlOrRd(0.15 + 0.85 * Math.min(1, d / 12))),
+      clear: d => {
+        if (d === 0) return "#52a86b";
+        const a = Math.abs(d), odd = Math.floor(a) % 2 === 1;
+        const hue = d < 0 ? 185 + (a - 1) * 9.5 : 50 - (d - 1) * 13;
+        return d3.hsl((hue + 360) % 360, d < 0 ? 0.55 : 0.72, odd ? 0.68 : 0.45).formatHex();
+      },
+    };
+    let pal = (() => { try { return localStorage.getItem("atlas.tzpal") === "clear" ? "clear" : "calm"; } catch { return "calm"; } })();
+    const shadeOf = d => PAL[pal](d);
+    m.shadeOf = shadeOf;
+    m.shade = c => (c.utc_jan == null ? null : shadeOf(c.utc_jan - ref()[0]));
+    // legend rows keep the groups; each swatch shows the hours inside the group as stripes
+    const GROUP_H = { 0: [-12, -9], 1: [-8, -4], 2: [-3, -1], 3: [0, 0], 4: [1, 4], 5: [5, 7], 6: [8, 14] };
+    const paintLegend = () => {
+      for (const l of m.legend) {
+        const [a, b] = GROUP_H[l.key] || [0, 0], hs = d3.range(a, b + 1), w = 100 / hs.length;
+        l.color = hs.length === 1 ? shadeOf(a) : `linear-gradient(90deg,${hs.map((h, i) => `${shadeOf(h)} ${i * w}% ${(i + 1) * w}%`).join(",")})`;
+      }
+      m.header = `<div class="seg" role="group" aria-label="Colours">${[["calm", "Calm"], ["clear", "Clearer zones"]].map(([k, t]) =>
+        `<button type="button" data-tzpal="${k}" class="${k === pal ? "on" : ""}" aria-pressed="${k === pal}">${t}</button>`).join("")}</div>`;
+    };
+    paintLegend();
+    document.addEventListener("click", ev => {
+      const b = ev.target.closest?.("[data-tzpal]");
+      if (!b || b.dataset.tzpal === pal) return;
+      pal = b.dataset.tzpal;
+      try { localStorage.setItem("atlas.tzpal", pal); } catch { /* private mode */ }
+      paintLegend();
+      window.APP?.refresh();
+    });
+    m.note = "Every time zone in use, in January. Countries with several zones are split along the real zone borders; hover an area to see its own time. Summer time shifts some by an hour (see the card). Zone borders: timezone-boundary-builder (ODbL).";
+  }
+  wrapRows("Practical", (c, rows) => {
+    const z = zonesOf(c);
+    if (!z) return rows;
+    const ref = (window.TZ_REFS || [[1, "Germany"]])[0];
+    const list = z.map(([j, jl, , share]) => `<li>${TZ.utc(j)}${jl !== j ? ` <span class="small">(${window.TZ_SUMMER ? "Nov–Mar" : "Apr–Oct"}: ${TZ.utc(jl)})</span>` : ""} · ${TZ.diff(j, ref[0], ref[1])}${share >= 0.01 ? ` <span class="small">${Math.round(share * 100)}% of the land</span>` : ""}</li>`).join("");
+    return rows.map(r => (r && r[0] === "Time zone" ? ["Time zones", `${new Set(z.map(r => r[0])).size} zones · ${esc(MODES.find(x => x.id === "timezone").rangeText?.(c) || "")}<br><span class="small">Capital ${TZ.utc(c.utc_jan)}</span><ul class="areas">${list}</ul>`] : r));
+  });
+
+  // ---- travel advice by nationality ------------------------------------------------------
+  // One 4-level scale for every government (data/risk.json, built by scripts/build_risk.py).
+  // Germany's Auswärtiges Amt comes from the shared map data (3 levels).
+  const LV = {
+    1: { label: "Normal precautions", color: "var(--visa-free)" },
+    2: { label: "Increased caution, or avoid some areas", color: "#f2c14e" },
+    3: { label: "Avoid non-essential travel", color: "#e8823a" },
+    4: { label: "Do not travel", color: "var(--visa-req)" },
+  };
+  const SRC_OF = { DEU: "de", GBR: "uk", USA: "us", CAN: "ca", AUS: "au", NLD: "nl" };
+  const DE_META = { name: "German Foreign Office (Auswärtiges Amt)", flag: "🇩🇪", url: "https://www.auswaertiges-amt.de/de/ReiseUndSicherheit/10.2.8Reisewarnungen" };
+  const srcMeta = s => (s === "de" ? DE_META : RISKS?.meta?.[s]);
+  const sources = () => ["de", ...Object.keys(RISKS?.risk || {})];
+  function autoSrc() {
+    for (const pp of P().passports || []) if (SRC_OF[pp] && (SRC_OF[pp] === "de" || RISKS?.risk?.[SRC_OF[pp]])) return SRC_OF[pp];
+    return "de";
+  }
+  const curSrc = () => (sources().includes(P().riskSrc) ? P().riskSrc : autoSrc());
+  const DE_LV = { none: [1, 0], partial: [2, 1], warning: [4, 0] };
+  function adviceOf(c, s = curSrc()) {
+    if (s === "de") return c.risk_de ? DE_LV[c.risk_de] || null : null;
+    return RISKS?.risk?.[s]?.[c.id] || null;
+  }
+  const homeOf = s => Object.keys(SRC_OF).find(k => SRC_OF[k] === s);
+  // v0.10: the strictest level any other government gives (for "no German warning, but ..." hints)
+  const stricter = (c, s = curSrc()) => Math.max(0, ...sources().filter(x => x !== s && x !== "de").map(x => adviceOf(c, x)?.[0] || 0));
+  function setupRisk() {
+    const m = MODES.find(x => x.id === "risk");
+    if (!m || !window.COUNTRIES) return;
+    for (const c of Object.values(COUNTRIES)) if (c.risk_de === undefined) c.risk_de = c.risk || null;
+    const s = curSrc(), meta = srcMeta(s), home = homeOf(s);
+    const fallback = !Object.values(SRC_OF).includes(SRC_OF[P().passports?.[0]]) && !P().riskSrc;
+    m.title = `Travel advice · ${meta.flag} ${meta.name}`;
+    if (s === "de") {
+      // v0.10: Germany only says warning / partial warning / nothing. "Nothing" is not "normal precautions":
+      // North Korea, Israel or Cuba have no formal German warning while others say "do not travel".
+      m.legend = [{ key: "4", label: "Travel warning", color: LV[4].color }, { key: "2", label: "Partial travel warning (some regions)", color: LV[2].color },
+        { key: "1s", label: "No German warning, but other governments advise against travel", color: "#e9a27a" },
+        { key: "1", label: "No formal travel warning", color: LV[1].color }, { key: "home", label: "Their own country", color: "var(--land-empty)" }];
+      m.classify = c => { if (c.id === home) return "home"; const a = adviceOf(c); if (!a) return null; return a[0] === 1 && stricter(c) >= 3 ? "1s" : String(a[0]); };
+      m.value = c => { const a = adviceOf(c); if (c.id === home) return "Home country"; if (!a) return null;
+        const st = a[0] === 1 ? stricter(c) : 0;
+        return (a[0] === 4 ? "Travel warning" : a[0] === 2 ? "Partial travel warning" : "No formal travel warning") + (st >= 3 ? ` · others: level ${st}` : ""); };
+    } else {
+      m.legend = [4, 3, 2, 1].map(l => ({ key: String(l), label: LV[l].label, color: LV[l].color }))
+        .concat([{ key: "home", label: "Their own country", color: "var(--land-empty)" }]);
+      m.classify = c => (c.id === home ? "home" : adviceOf(c) ? String(adviceOf(c)[0]) : null);
+      m.value = c => { const a = adviceOf(c); return c.id === home ? "Home country" : a ? LV[a[0]].label + (a[1] ? " (some regions worse)" : "") : null; };
+    }
+    m.note = `Advice for travellers from ${meta.flag} ${esc(meta.name.replace(/ \(.*/, ""))}${fallback ? " (your passport's government publishes no open data, so this is shown instead)" : ""}. ` +
+      `Hatched areas: regions where the UK Foreign Office advises against all (red) or all but essential (orange) travel. Change the government below. Other governments: ${sources().filter(x => x !== s).map(x => srcMeta(x).flag).join(" ")}. ` +
+      `${s === "de" ? "" : `Source: ${esc(meta.name)}, ${esc(RISKS.meta.licence || meta.licence || "")} ${esc(RISKS.meta.asOf)}.`}`.trim();
+    m.footer = `<label class="risk-src small">Advice from <select data-risksrc>${sources().map(x => `<option value="${x}" ${x === s ? "selected" : ""}>${srcMeta(x).flag} ${esc(srcMeta(x).name)}</option>`).join("")}</select></label>`;
+    // badges and trip checklist use c.risk (none / partial / warning)
+    for (const c of Object.values(COUNTRIES)) {
+      const a = adviceOf(c);
+      c.risk = c.id === home ? "home" : !a ? null : a[0] === 1 ? "none" : a[0] === 2 ? "partial" : "warning";
+    }
+  }
+  document.addEventListener("change", ev => {
+    const sel = ev.target.closest("[data-risksrc]");
+    if (!sel) return;
+    P().riskSrc = sel.value; PROFILE.save(); setupRisk(); APP.refresh();
+  });
+  wrapRows("Safety", (c, rows) => {
+    if (!RISKS) return rows;
+    rows = rows.filter(r => !r || !["Auswärtiges Amt", "Details"].includes(r[0]));
+    const s = curSrc(), meta = srcMeta(s), a = adviceOf(c);
+    const i = rows.findIndex(r => r && r[0] === "Emergency numbers") + 1;
+    const others = sources().filter(x => x !== s).map(x => { const o = adviceOf(c, x); return o ? `<span title="${esc(srcMeta(x).name)}: ${esc(LV[o[0]].label)}">${srcMeta(x).flag} <span class="lv lv${o[0]}">${o[0]}</span></span>` : ""; }).filter(Boolean).join(" ");
+    rows.splice(i, 0,
+      [`${meta.flag} Travel advice`, c.id === homeOf(s) ? "Home country of this advice" : a ? (s === "de"
+        // v0.10: German advice has no numbers, only warning / partial warning / none
+        ? `${a[0] === 4 ? `<span class="lv lv4">!</span> Travel warning` : a[0] === 2 ? `<span class="lv lv2">!</span> Partial travel warning for some regions` : "No formal travel warning"}` +
+          (a[0] === 1 && stricter(c) >= 3 ? `<br><span class="small warn-hint">Other governments are much stricter here (up to level ${stricter(c)}, “${esc(LV[stricter(c)].label.toLowerCase())}”). Germany issues formal warnings only in extreme cases: read the safety notes before you go.</span>` : "")
+        : `<span class="lv lv${a[0]}">${a[0]}</span> ${esc(LV[a[0]].label)}${a[1] ? `<br><span class="small">Some regions have stricter advice. Read which ones before you go.</span>` : ""}`) +
+        `<br><a href="${esc(meta.url)}" target="_blank" rel="noopener">${esc(meta.name)} ↗</a>` : "No data"],
+      ["Areas to avoid", REGIONS[c.id] ? `<ul class="areas">${REGIONS[c.id].map(([lv, t]) => `<li><span class="lv lv${lv}">${lv}</span> ${esc(t)}</li>`).join("")}</ul>` +
+        `<span class="small">UK Foreign Office (FCDO), summarised. 4 = no travel, 3 = essential travel only. Shaded on the travel-warnings map where the area is a whole province.</span>` : null],
+      ["Other governments", others ? `${others}<br><span class="small">1 normal · 2 caution or some areas · 3 avoid non-essential travel · 4 do not travel</span>` : null]);
+    return rows;
+  });
+
+  // ---- card actions: plan a trip, share this country -----------------------------------
+  // v0.9: the "Next visits" feature is hidden for now (Malte); the code stays for a later version
+  const TRIPS_ON = false;
+  const trips = () => (P().trips ||= []);
+  const tripOf = id => trips().find(t => t.id === id);
+  function actions(c) {
+    const t = tripOf(c.id);
+    return `<div class="card-actions">
+      ${TRIPS_ON ? `<button type="button" class="btn ${t ? "on" : ""}" data-x2="trip" data-id="${c.id}">${t ? "★ On your list" : "☆ I'm going here"}</button>
+      ${t ? `<button type="button" class="btn" data-x2="trips">What to know</button>` : ""}` : ""}
+      <button type="button" class="btn icon-btn" data-x2="share" data-id="${c.id}" title="Share this country" aria-label="Share this country"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></button></div>`;
+  }
+  document.addEventListener("click", async ev => {
+    const b = ev.target.closest("[data-x2]");
+    if (!b) return;
+    const act = b.dataset.x2, id = b.dataset.id;
+    if (act === "trip") {
+      if (tripOf(id)) P().trips = trips().filter(t => t.id !== id); else trips().push({ id, date: "" });
+      PROFILE.save(); updateTripsBtn(); APP.refresh();
+      if (tripOf(id)) openTrips(id);
+    }
+    if (act === "trips") openTrips(id);
+    if (act === "share") {
+      const c = C(id), url = location.origin + location.pathname + `#mode=${APP.state.mode.id}&c=${id}`;
+      const text = `${c.flag || ""} ${c.name} on Travel Atlas`;
+      if (navigator.share) { try { await navigator.share({ title: text, url }); return; } catch (e) { if (e.name === "AbortError") return; } }
+      try { await navigator.clipboard.writeText(url); b.textContent = "Link copied ✓"; } catch { prompt("Copy this link:", url); }
+      setTimeout(() => { b.textContent = "Share"; }, 1800);
+    }
+  });
+
+  // ---- trip planner ---------------------------------------------------------------------
+  function checklist(c, date) {
+    const x = X(c.id), items = [], when = date ? new Date(date + "T12:00:00") : null;
+    const before = d => (when ? fmtDay(new Date(when.getTime() - d * 864e5)) : null);
+    const pps = window.PASSPORT_ROWS || [];
+    const keys = pps.map(([pp]) => VISA.key(c[`visa_${pp}`]));
+    const best = pps.length ? pps[keys.findIndex(k => k === "free")] || pps[keys.findIndex(k => k === "easy")] || pps[0] : null;
+    if (best) {
+      const v = c[`visa_${best[0]}`], k = VISA.key(v);
+      const txt = `${best[1]} passport: ${VISA.text(v)}`;
+      if (k === "home") items.push(["ok", "Entry", "Your own passport's country."]);
+      else if (k === "free") items.push(["ok", "Visa", txt]);
+      else if (k === "easy") items.push(["todo", "Visa", txt + (v.status === "eta" ? ". Apply online before you fly." : ". Have cash for the fee.")]);
+      else if (k === "evisa") items.push(["todo", "Visa", txt + `. Apply online, ideally 2–3 weeks before${when ? ` (by ${before(21)})` : ""}.`]);
+      else if (k === "required") items.push(["warn", "Visa", txt + `. Contact the embassy early${when ? ` (start by ${before(42)})` : ""}.`]);
+    }
+    const free = keys.some(k => k === "free" || k === "easy");
+    for (const f of x.forms || []) {
+      if (f.kind === "eta" && !free) continue;
+      const due = f.days ? (when ? `Fill in from ${before(f.days)}` : `Opens ${f.days} days before arrival`) : (when ? `Do it by ${before(7)}` : "Do it before you fly");
+      let note = f.note;
+      if (f.kind === "eta" && c.visited) note += " You've been here before: if your last authorisation is still valid, you may not need a new one.";
+      items.push(["todo", f.kind === "eta" ? "Before you fly" : "Arrival form", `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)} ↗</a> · ${esc(due)}. <span class="small">${esc(note)}</span>`]);
+    }
+    const a = RISKS && adviceOf(c);
+    if (a && a[0] > 1) items.push(["warn", "Safety", `${esc(srcMeta(curSrc()).name)}: ${esc(LV[a[0]].label)}${a[1] ? " (stricter in some regions)" : ""}. Read the advice before you go.`]);
+    else if (!RISKS && c.risk && c.risk !== "none") items.push(["warn", "Safety", `${esc(RISK.info[c.risk].long)}. Read the advice and avoid the regions it names.`]);
+    if (c.plug_fit_de && c.plug_fit_de !== "yes") items.push([c.plug_fit_de === "adapter" ? "warn" : "todo", "Plugs", `${esc(PLUG.text[c.plug_fit_de])} (sockets: ${esc((c.plugs || []).join(", "))}).`]);
+    if (c.voltage && c.voltage < 200) items.push(["todo", "Voltage", `${c.voltage} V: check your chargers say 100–240 V.`]);
+    if (c.vax_required?.length) items.push(["warn", "Vaccines", `Certificate needed: ${esc(c.vax_required.join(", "))}.`]);
+    if (c.vax_high?.length) items.push(["todo", "Vaccines", `Highly recommended: ${esc(c.vax_high.join(", "))}. See a travel doctor 4–8 weeks before${when ? ` (by ${before(42)})` : ""}.`]);
+    if (c.malaria) items.push(["todo", "Malaria", c.malaria === "all" ? "Preventive medicine advised throughout." : "Preventive medicine advised in some areas."]);
+    if (x.cash) items.push([x.cash[0] === "high" ? "todo" : "ok", "Money", `${esc(CASH[x.cash[0]])}. ${esc(x.cash[1])}${x.atm ? " " + esc(x.atm) : ""}`]);
+    if (x.sos) items.push(["ok", "Emergency", ["police", "ambulance", "fire"].filter(k => x.sos[k]).map(k => `${k} ${esc(x.sos[k])}`).join(" · ") || esc(x.sos.note)]);
+    if (c.drive === "left") items.push(["ok", "Driving", "Traffic drives on the left."]);
+    return items;
+  }
+  function ics(c, date) {
+    const when = new Date(date + "T12:00:00");
+    const day = d => { const t = new Date(when.getTime() - d * 864e5); return t.toISOString().slice(0, 10).replace(/-/g, ""); };
+    const ev = [[0, `Arrival in ${c.name}`, "Have a great time!"]];
+    for (const f of X(c.id).forms || []) ev.push([f.days || 7, `${c.name}: ${f.name}`, `${f.note} ${f.url}`]);
+    const k = (window.PASSPORT_ROWS || []).map(([pp]) => VISA.key(c[`visa_${pp}`]));
+    if (k.length && !k.some(x => x === "free" || x === "easy" || x === "home")) ev.push([21, `${c.name}: apply for your visa`, "Check the visa rules for your passport."]);
+    if (c.vax_high?.length || c.vax_required?.length) ev.push([42, `${c.name}: see a travel doctor`, `Vaccines: ${[...(c.vax_required || []), ...(c.vax_high || [])].join(", ")}`]);
+    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Travel Atlas//Explore 2//EN"];
+    ev.forEach(([d, s, desc], i) => {
+      const a = day(d), b = new Date(when.getTime() - (d - 1) * 864e5).toISOString().slice(0, 10).replace(/-/g, "");
+      lines.push("BEGIN:VEVENT", `UID:${c.id}-${date}-${i}@travel-atlas`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`,
+        `DTSTART;VALUE=DATE:${a}`, `DTEND;VALUE=DATE:${b}`, `SUMMARY:${s.replace(/[,;]/g, "\\$&")}`, `DESCRIPTION:${desc.replace(/[,;]/g, "\\$&")}`,
+        "BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:PT9H", `DESCRIPTION:${s.replace(/[,;]/g, "\\$&")}`, "END:VALARM", "END:VEVENT");
+    });
+    lines.push("END:VCALENDAR");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([lines.join("\r\n")], { type: "text/calendar" }));
+    a.download = `visit-${c.name.toLowerCase().replace(/[^a-z]+/g, "-")}.ics`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  function openTrips(focus) {
+    let dlg = document.getElementById("trips");
+    if (!dlg) { dlg = document.createElement("dialog"); dlg.id = "trips"; dlg.className = "x2-dialog wide"; document.body.appendChild(dlg); }
+    const list = trips().filter(t => C(t.id)).sort((a, b) => (a.date || "9") < (b.date || "9") ? -1 : 1);
+    const ICON = { ok: "✓", todo: "○", warn: "⚠" };
+    dlg.innerHTML = `<div class="settings trips">
+      <button type="button" class="card-close" data-close aria-label="Close">×</button>
+      <h2>Your next visits</h2>
+      ${list.length ? "" : `<p class="small">Open a country and tap “☆ I'm going here” to add it. You'll get a checklist with visa, arrival forms, plugs, vaccines and reminders.</p>`}
+      ${list.map(t => { const c = C(t.id); return `<section class="trip ${t.id === focus ? "focus" : ""}" data-id="${t.id}">
+        <header><h3>${c.flag || ""} ${esc(c.name)}</h3>
+          <div class="when"><label class="small">Arrival <input type="date" value="${esc(t.date)}" min="${new Date().toISOString().slice(0, 10)}" data-date></label>
+            ${t.date ? `<strong class="small">${esc(fmtDay(new Date(t.date + "T12:00:00")))}</strong>` : ""}
+            <span class="quick">${[[7, "In a week"], [14, "In 2 weeks"], [30, "In a month"], [90, "In 3 months"]].map(([d, l]) => `<button type="button" class="chip" data-in="${d}">${l}</button>`).join("")}</span></div>
+          <button type="button" class="btn" data-ics ${t.date ? "" : "disabled title='Set a date first'"}>Add reminders to calendar</button>
+          <button type="button" class="link" data-remove>Remove</button></header>
+        <div class="visit-tiles">${checklist(c, t.date).map(([k, h, txt]) => `<div class="vt ${k}"><b>${esc(h)}</b><div>${txt}</div></div>`).join("")}</div>
+      </section>`; }).join("")}
+      <p class="small">Saved only on this device. The calendar file goes straight to your calendar app; nothing is sent to us.</p></div>`;
+    dlg.querySelector("[data-close]").onclick = () => dlg.close();
+    dlg.querySelectorAll(".trip").forEach(sec => {
+      const t = tripOf(sec.dataset.id);
+      sec.querySelector("[data-date]").onchange = e => { t.date = e.target.value; PROFILE.save(); openTrips(t.id); };
+      sec.querySelectorAll("[data-in]").forEach(b => b.onclick = () => {
+        const d = new Date(Date.now() + b.dataset.in * 864e5);
+        t.date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        PROFILE.save(); openTrips(t.id);
+      });
+      sec.querySelector("[data-ics]").onclick = () => t.date && ics(C(t.id), t.date);
+      sec.querySelector("[data-remove]").onclick = () => { P().trips = trips().filter(x => x !== t); PROFILE.save(); updateTripsBtn(); APP.refresh(); openTrips(); };
+    });
+    if (!dlg.open) dlg.showModal();
+    dlg.querySelector(".trip.focus")?.scrollIntoView({ block: "nearest" });
+  }
+  function updateTripsBtn() {
+    const b = document.getElementById("trips-btn");
+    if (b) b.innerHTML = `Next visits${trips().length ? ` <span class="count-pill">${trips().length}</span>` : ""}`;
+  }
+
+  // ---- Visited (v0.7): your travels as a page of its own -----------------------------------
+  const CONTINENTS = ["Europe", "Asia", "Africa", "Americas", "Oceania"];
+  function visitedSummary() {
+    const all = Object.values(window.COUNTRIES || {}), mine = new Set(P().visited || []);
+    const by = CONTINENTS.map(r => {
+      const cs = all.filter(c => c.region === r);
+      return { r, total: cs.length, seen: cs.filter(c => mine.has(c.id)).sort((a, b) => a.name.localeCompare(b.name)) };
+    });
+    return { total: all.length, n: [...mine].filter(id => C(id)).length, by };
+  }
+  function visitedText() {
+    const v = visitedSummary(), url = location.origin + location.pathname + "#visited=" + (P().visited || []).join(".");
+    return `I've visited ${v.n} of ${v.total} countries (${Math.round(v.n / v.total * 100)}%).\n\n` +
+      v.by.filter(b => b.seen.length).map(b => `${b.r} (${b.seen.length} of ${b.total}): ${b.seen.map(c => c.name).join(", ")}`).join("\n") +
+      `\n\nSee them on the map: ${url}`;
+  }
+  function visited() {
+    let dlg = document.getElementById("visited-dlg");
+    if (!dlg) { dlg = document.createElement("dialog"); dlg.id = "visited-dlg"; dlg.className = "x2-dialog wide"; document.body.appendChild(dlg); }
+    const v = visitedSummary(), pct = Math.round(v.n / v.total * 100);
+    dlg.innerHTML = `<div class="settings visited-page">
+      <button type="button" class="card-close" data-close aria-label="Close">×</button>
+      <div class="vp-head">
+        <svg class="vp-ring" viewBox="0 0 120 120" width="120" height="120" aria-hidden="true">
+          <circle cx="60" cy="60" r="50" fill="none" stroke="var(--line, #e3ddd2)" stroke-width="12"/>
+          <circle cx="60" cy="60" r="50" fill="none" stroke="var(--red, #b8322a)" stroke-width="12" stroke-linecap="round"
+            stroke-dasharray="${(pct / 100 * 314.2).toFixed(1)} 314.2" transform="rotate(-90 60 60)"/>
+          <text x="60" y="58" text-anchor="middle" font-size="26" font-weight="700">${v.n}</text>
+          <text x="60" y="80" text-anchor="middle" font-size="12">of ${v.total}</text></svg>
+        <div><h2>You've been to ${v.n} ${v.n === 1 ? "country" : "countries"}</h2>
+          <p class="small">${pct}% of the world's ${v.total} countries. ${v.n ? "Tap a country to open it on the map." : "Open any country on the map and tap “Mark as visited”."}</p>
+          <div class="vp-actions">
+            <button type="button" class="btn primary" data-vshare ${v.n ? "" : "disabled"}>Share my list</button>
+            <button type="button" class="btn" data-vdown ${v.n ? "" : "disabled"}>Download as text</button>
+            <button type="button" class="btn" data-vmap>Show on the map</button>
+            <span class="small" data-vmsg></span></div></div>
+      </div>
+      ${v.by.map(b => `<section class="vp-cont"><h3>${b.r} <span class="small">${b.seen.length} of ${b.total}</span></h3>
+        <div class="vp-bar"><span style="width:${(b.seen.length / b.total * 100).toFixed(1)}%"></span></div>
+        <div class="vp-chips">${b.seen.map(c => `<button type="button" class="chip" data-go="${c.id}">${c.flag || ""} ${esc(c.name)}</button>`).join("") || `<span class="small">None yet</span>`}</div></section>`).join("")}
+      <p class="small">Saved only on this device. <button type="button" class="link" data-vclear ${v.n ? "" : "hidden"}>Clear my list</button></p></div>`;
+    const msg = dlg.querySelector("[data-vmsg]");
+    dlg.querySelector("[data-close]").onclick = () => dlg.close();
+    dlg.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { dlg.close(); APP.select(b.dataset.go, { zoomIn: true }); });
+    dlg.querySelector("[data-vshare]").onclick = async () => {
+      const text = visitedText();
+      if (navigator.share && matchMedia("(pointer: coarse)").matches) { try { await navigator.share({ title: "My travels", text }); return; } catch (e) { if (e.name === "AbortError") return; } }
+      try { await navigator.clipboard.writeText(text); msg.textContent = "Copied: your list, the count and a link."; } catch { msg.textContent = "Copy failed. Use Download instead."; }
+    };
+    dlg.querySelector("[data-vdown]").onclick = () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([visitedText()], { type: "text/plain" }));
+      a.download = "my-countries.txt"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+    dlg.querySelector("[data-vmap]").onclick = () => { dlg.close(); APP.setMode("visited"); };
+    dlg.querySelector("[data-vclear]").onclick = () => { if (confirm("Clear your visited list on this device?")) { PROFILE.setVisited([]); visited(); } };
+    if (!dlg.open) dlg.showModal();
+  }
+
+  // ---- About / Privacy / Sources ---------------------------------------------------------
+  function about(tab = "about") {
+    let dlg = document.getElementById("about");
+    if (!dlg) { dlg = document.createElement("dialog"); dlg.id = "about"; dlg.className = "x2-dialog wide"; document.body.appendChild(dlg); }
+    const src = [...(window.DATA_META?.sources || []).map(s => `${esc(s.source)}${s.asOf ? ` (${esc(s.asOf)})` : ""}`),
+      ...Object.values(META.sources || {}).map(esc), FXR ? `Exchange rates: ${esc(FXR.source)}, ${esc(FXR.date)}` : ""].filter(Boolean);
+    dlg.innerHTML = `<div class="settings about">
+      <button type="button" class="card-close" data-close aria-label="Close">×</button>
+      <nav class="tabs">${["about", "privacy", "sources"].map(t => `<button type="button" data-tab="${t}" class="${t === tab ? "on" : ""}">${{ about: "About", privacy: "Privacy", sources: "Sources" }[t]}</button>`).join("")}</nav>
+      <section data-pane="about" ${tab === "about" ? "" : "hidden"}>
+        <h2>Travel Atlas</h2>
+        <p>Colour the world by what matters for your next visit: visa rules for your passport, safety, budget, weather, plugs and more. Tap any country for its card.</p>
+        <p class="small">Values marked <span class="estimate">Estimate</span> are researched, not official. Always check official sources before you travel.</p>
+        <p class="small"><a href="/impressum/">Legal notice (Impressum)</a></p>
+      </section>
+      <section data-pane="privacy" ${tab === "privacy" ? "" : "hidden"}>
+        <h2>Your data stays with you</h2>
+        <ul class="plain">
+          <li>No account, no cookies, no tracking, no analytics, no ads.</li>
+          <li>Your passports, home country, plug type, visited countries, next visits and survey answers are stored only in this browser (localStorage). They are never sent to us or anyone else.</li>
+          <li>All data, including exchange rates, is downloaded together with the page. While you use the map, no outside service is asked anything.</li>
+          <li>The site is hosted on GitHub Pages. Like any web host, GitHub receives your IP address when the page loads (see GitHub's privacy statement).</li>
+          <li>A shared link contains only what you chose to share (a map view, a country or your visited list).</li>
+          <li>Your location is only used if you tap the locate button (⌖) and allow it. It puts a dot on the map on this device and is never sent anywhere or saved.</li>
+        </ul>
+        <p><button type="button" class="btn" data-wipe>Delete everything stored on this device</button> <span class="small" data-wiped></span></p>
+      </section>
+      <section data-pane="sources" ${tab === "sources" ? "" : "hidden"}>
+        <h2>Sources</h2><p class="small">Map shapes and physical features: Natural Earth (public domain)<br>${src.join("<br>")}</p>
+        <p class="small">Licences: visa rules, English speakers and LGBTQ+ laws come from Wikipedia, and democracy scores from V-Dem, both under CC BY-SA 4.0. The data files built from them (in <code>data/</code>) are shared under the same licence, with credit to those sources. World Bank data is CC BY 4.0. Values marked “Estimate” are our own.</p>
+      </section></div>`;
+    dlg.querySelector("[data-close]").onclick = () => dlg.close();
+    dlg.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
+      dlg.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("on", x === b));
+      dlg.querySelectorAll("[data-pane]").forEach(p => { p.hidden = p.dataset.pane !== b.dataset.tab; });
+    });
+    dlg.querySelector("[data-wipe]").onclick = () => {
+      if (!confirm("Delete your passports, visited list and next visits from this device?")) return;
+      try { Object.keys(localStorage).filter(k => /^(worldmap|explore2)\./.test(k)).forEach(k => localStorage.removeItem(k)); } catch { /* ignore */ }
+      location.reload();
+    };
+    if (!dlg.open) dlg.showModal();
+  }
+
+  // ---- header: Trips button and a "More" menu for the rarely used controls ----------------
+  function header() {
+    const bar = document.querySelector(".topbar");
+    const you = document.getElementById("you");
+    if (TRIPS_ON) {
+      const tb = document.createElement("button");
+      tb.id = "trips-btn"; tb.type = "button"; tb.className = "btn"; tb.onclick = () => openTrips();
+      you.before(tb);
+      updateTripsBtn();
+    }
+    const more = document.createElement("div");
+    more.className = "more";
+    more.innerHTML = `<button type="button" class="btn more-btn" aria-haspopup="true" aria-expanded="false" title="More">⋯</button>
+      <div class="more-menu" hidden>
+        <div class="more-slot"></div>
+        <button type="button" data-m="survey">Your interests: maps picked for you</button>
+        <button type="button" data-m="settings">Settings (passport, home, plug)</button>
+        <button type="button" data-m="about">About Travel Atlas</button>
+        <button type="button" data-m="privacy">Privacy</button>
+        <button type="button" data-m="sources">Sources</button>
+      </div>`;
+    bar.appendChild(more);
+    more.querySelector(".more-slot").appendChild(document.getElementById("visited-toggle-wrap"));
+    const menu = more.querySelector(".more-menu"), btn = more.querySelector(".more-btn");
+    const open = o => { menu.hidden = !o; btn.setAttribute("aria-expanded", o); };
+    btn.onclick = ev => {
+      ev.stopPropagation();
+      // v0.10: only one menu at a time: opening ⋯ closes the map list
+      const mp = document.querySelector(".mode-panel"); if (mp && !mp.hidden) document.querySelector(".mode-btn")?.click();
+      open(menu.hidden);
+    };
+    document.addEventListener("click", ev => { if (!more.contains(ev.target)) open(false); });
+    document.addEventListener("keydown", ev => { if (ev.key === "Escape" && !menu.hidden) { open(false); btn.focus(); } });
+    menu.onclick = ev => {
+      const m = ev.target.closest("[data-m]")?.dataset.m;
+      if (!m) return;
+      open(false);
+      if (m === "survey") survey();
+      if (m === "settings") PROFILE.openSettings();
+      if (["about", "privacy", "sources"].includes(m)) about(m);
+    };
+    const al = document.getElementById("about-link");
+    if (al) al.onclick = ev => { ev.preventDefault(); about(); };
+  }
+
+  // ---- after the map is drawn ---------------------------------------------------------------
+  function start() {
+    header();
+    for (const c of Object.values(COUNTRIES)) applyPol(c);
+    if (RISKS) setupRisk();
+    APP.refresh();
+    const p = P();
+    gotoNext();   // v0.9: no survey at the start any more; interests live in the ⋯ menu
+    const warn = dualWarning(p.passports?.[0], p.passports?.[1]);
+    if (warn && !sessionStorage.getItem("x2.dualseen")) {
+      const bar = document.createElement("div");
+      bar.className = "import-bar";
+      bar.innerHTML = `<span class="small">${warn}</span><button class="btn" data-a="ok">OK</button>`;
+      bar.querySelector("button").onclick = () => { bar.remove(); sessionStorage.setItem("x2.dualseen", "1"); };
+      document.body.appendChild(bar);
+    }
+  }
+
+  return { fmtShort: d => fmtDate(d, false), visited, ready, dualWarning, survey, recommended, actions, about, openTrips, start, get extra() { return EXTRA; } };
+})();
