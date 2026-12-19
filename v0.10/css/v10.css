@@ -1,0 +1,172 @@
+/* v0.10 additions. Loaded last. */
+
+/* while the map moves the frosted blur behind the pills is switched off: re-blurring the moving map
+   every frame is one of the most expensive things a phone can do. Slightly more solid pills instead. */
+body.map-moving .topbar .mode-btn, body.map-moving .topbar input[type="search"], body.map-moving .topbar .btn,
+body.map-moving .topbar .logo, body.map-moving .topbar .toggle.pill, body.map-moving .fy-chip {
+  -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--panel) 92%, transparent);
+}
+body.map-moving .tooltip { display: none; }
+#map { touch-action: none; }
+
+/* pull-up country card on phones (js/sheet.js): always 92% tall, slid down to its resting height */
+@media (max-width: 760px) {
+  .card { z-index: 35; height: 92%; height: 92dvh; will-change: transform; overscroll-behavior: contain; padding-top: 26px; }
+  .card:not([data-sheet="full"]) { overflow-y: hidden; }
+  .card::before { top: 9px; width: 44px; height: 5px; margin-left: -22px; background: var(--muted); opacity: .45; }
+  .card .card-close { top: 14px; }
+  /* the "For you" row makes way while a card is open, so more map shows */
+  body:has(#card:not([hidden])) .foryou { display: none; }
+}
+
+/* ---- start maps ---- */
+:root {
+  /* atlas colours (yellow, pink, green, orange, lilac, blue): Malte picked the "richer atlas" set */
+  --pol-1: #f2cf5b; --pol-2: #ee8f9c; --pol-3: #8fc47a; --pol-4: #f2a65a; --pol-5: #b08fd6; --pol-6: #7fb2e5;
+  /* Borders in history: old printed atlas (earthy colours, blue-grey sea) */
+  --hist-1: #e9d79a; --hist-2: #e3b9a4; --hist-3: #c3cf9b; --hist-4: #e8c08a; --hist-5: #c9b7c9; --hist-6: #a9c3c0;
+  --hist-land: #efe6cf; --hist-sea: #d3e1df; --hist-line: #6b5a43; --hist-ink: #4a3b28;
+  --plain-land: #e3dccd; --phys-land: #e7e3cf;
+  --phys-m: #b39572; --phys-d: #ecd49a; --phys-p: #cfbf9c; --phys-water: #8fb8de; --phys-river: #4f8fca;
+}
+:root[data-theme="dark"] {
+  --pol-1: #8a7630; --pol-2: #8e4a57; --pol-3: #4f7a3f; --pol-4: #8f5a2c; --pol-5: #634a86; --pol-6: #3c6690;
+  --hist-1: #6d6240; --hist-2: #6e5046; --hist-3: #58613f; --hist-4: #6e5636; --hist-5: #594d5c; --hist-6: #475d5b;
+  --hist-land: #3b3631; --hist-sea: #1c2628; --hist-line: #c2ae90; --hist-ink: #f1e7d6;
+  --plain-land: #3b3733; --phys-land: #3a3830;
+  --phys-m: #7a6448; --phys-d: #6e6240; --phys-p: #5f5642; --phys-water: #3e6386; --phys-river: #6fa3d6;
+}
+#map[data-mode="plain"] .country { stroke: var(--plain-land); stroke-width: .8px; fill: var(--plain-land) !important; }
+#map[data-mode="plain"] .graticule, #map[data-mode="plain"] .dot, #map[data-mode="plain"] .rapa-nui { display: none !important; }
+#map[data-mode="plain"] .country.hover { fill: color-mix(in srgb, var(--plain-land) 80%, var(--ink)) !important; }
+#map[data-mode="physical"] .country { stroke: color-mix(in srgb, var(--phys-land) 70%, var(--ink)); stroke-opacity: .25; fill: var(--phys-land) !important; }
+#map[data-mode="political"] .country { stroke: color-mix(in srgb, var(--paper) 40%, var(--ink)); stroke-opacity: .35; }
+#map[data-mode="physical"] .dot { opacity: .35; }
+.legend .pol-swatches { display: flex; gap: 4px; margin: 4px 0 8px; }
+.legend .pol-swatches span { width: 22px; height: 12px; border-radius: 3px; }
+.legend .phys-key { list-style: none; margin: 4px 0 6px; padding: 0; display: block !important; }
+.legend .phys-key li { display: flex; align-items: center; gap: 8px; padding: 2px 0; font-size: 13px; }
+.legend .phys-key .sw.line { height: 3px; border-radius: 2px; background: var(--phys-river); }
+.legend .phys-key .tri { width: 14px; text-align: center; font-size: 10px; color: var(--ink); }
+@media (max-width: 760px) { .legend:not(.open) .phys-key, .legend:not(.open) .pol-swatches { display: none !important; } }
+
+/* physical features (js/v10.js) */
+.phys-r { stroke: none; }
+.phys-m { fill: var(--phys-m); fill-opacity: .55; }
+.phys-d { fill: var(--phys-d); fill-opacity: .8; }
+.phys-p { fill: var(--phys-p); fill-opacity: .55; }
+.phys-lake { fill: var(--phys-water); stroke: var(--phys-river); stroke-width: .5px; vector-effect: non-scaling-stroke; }
+.phys-river { fill: none; stroke: var(--phys-river); stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.phys-river.s2 { stroke-width: 1.4px; } .phys-river.s3 { stroke-width: 1px; } .phys-river.s4 { stroke-width: .7px; stroke-opacity: .8; }
+.phys-lab text { font: italic 600 calc(11px / var(--zk, 1)) var(--serif); fill: #5a4630; text-anchor: middle; dominant-baseline: middle;
+  paint-order: stroke; stroke: color-mix(in srgb, var(--phys-land) 85%, transparent); stroke-width: calc(3px / var(--zk, 1)); stroke-linejoin: round; letter-spacing: .02em; }
+.phys-lab.k-d text { fill: #8a6420; }
+.phys-lab.peak text { font: 600 calc(10px / var(--zk, 1)) var(--sans); font-style: normal; fill: #3d2f22; }
+.phys-lab.r2, .phys-lab.r3, .phys-lab.peak { display: none; }
+#map.z2 .phys-lab.r2, #map.z2 .phys-lab.peak { display: inline; }
+#map.z4 .phys-lab.r3 { display: inline; }
+:root[data-theme="dark"] .phys-lab text { fill: #e8d9bf; }
+:root[data-theme="dark"] .phys-lab.k-d text { fill: #f0cf8a; }
+:root[data-theme="dark"] .phys-lab.peak text { fill: #f3eadb; }
+
+/* ---- globe / flat icon, locate button, my location ---- */
+.zoom .view-toggle { width: 38px; padding: 0; display: grid; place-items: center; }
+.zoom .locate { display: grid; place-items: center; }
+.zoom .locate.on { color: #1a73e8; }
+.zoom .locate.busy svg { animation: v10spin 1s linear infinite; }
+.zoom .locate.err { color: var(--red); }
+@keyframes v10spin { to { transform: rotate(360deg); } }
+.me-dot { r: calc(5px / var(--zk, 1)); fill: #1a73e8; stroke: #fff; stroke-width: calc(2px / var(--zk, 1)); }
+.me-halo { r: calc(14px / var(--zk, 1)); fill: #1a73e8; fill-opacity: .18; }
+@media (prefers-reduced-motion: no-preference) { .me-halo { animation: v10pulse 2s ease-out infinite; transform-box: fill-box; transform-origin: center; } }
+@keyframes v10pulse { 0% { transform: scale(.6); opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
+
+/* Malte mode pill next to the logo */
+.malte-pill { height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid #c98a00; background: #fff6dc; color: #7a5200;
+  font: 600 12px var(--sans); cursor: pointer; align-self: center; }
+:root[data-theme="dark"] .malte-pill { background: #3a2e12; color: #ffd36b; }
+#map[data-mode="physical"] .sphere { fill: #e4eef5; }
+:root[data-theme="dark"] #map[data-mode="physical"] .sphere { fill: #1d2a36; }
+
+/* month picker: the same frosted pill as the map picker (Doc: "stylize the menu for different months") */
+.topbar #month-wrap { position: relative; }
+.topbar #month-wrap select { appearance: none; -webkit-appearance: none; height: 36px; border-radius: 999px; padding: 0 34px 0 16px;
+  font: 600 14px var(--sans); color: var(--ink); cursor: pointer;
+  background: color-mix(in srgb, var(--panel) 70%, transparent); -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4);
+  border: 1px solid color-mix(in srgb, var(--rule) 70%, transparent); box-shadow: 0 2px 10px rgba(0, 0, 0, .07); }
+.topbar #month-wrap select:hover { border-color: var(--ink); }
+.topbar #month-wrap::before { content: "Month"; position: absolute; z-index: 1; left: 16px; top: 50%; transform: translateY(-50%); pointer-events: none;
+  font: 600 10px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.topbar #month-wrap select { padding-left: 66px; }
+.topbar #month-wrap::after { content: "▾"; position: absolute; z-index: 1; right: 14px; top: 50%; transform: translateY(-50%); pointer-events: none; font-size: 11px; color: var(--muted); }
+body.map-moving .topbar #month-wrap select { -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--panel) 92%, transparent); }
+:root[data-theme="dark"] .topbar #month-wrap select { box-shadow: 0 2px 12px rgba(0, 0, 0, .45); }
+@media (max-width: 760px) { .topbar #month-wrap { flex: 0 0 auto; } .topbar #month-wrap select { width: auto; } }
+.old-tag { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px; font: 600 11px var(--sans); color: #8a5a00; background: #fbecc8; }
+:root[data-theme="dark"] .old-tag { color: #ffd36b; background: #3a2e12; }
+.warn-hint { color: #8a4a12; }
+:root[data-theme="dark"] .warn-hint { color: #f3b27a; }
+
+/* ---- Borders in history (js/history.js) ---- */
+body:not(.hist-today) #map[data-mode="history"] .country { fill: var(--hist-land) !important; stroke: none; }
+body:not(.hist-today) #map[data-mode="history"] { background: var(--hist-sea); }
+body:not(.hist-today) #map[data-mode="history"] .sphere { fill: var(--hist-sea); }
+body:not(.hist-today) #map[data-mode="history"] .graticule { stroke: var(--hist-line); opacity: .18; }
+#map[data-mode="history"] .dot, #map[data-mode="history"] .rapa-nui { display: none !important; }
+body.hist-today #map[data-mode="history"] .country { stroke: color-mix(in srgb, var(--paper) 40%, var(--ink)); stroke-opacity: .35; }
+.hist { stroke: var(--hist-line); stroke-opacity: .8; stroke-width: .8px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+:root[data-theme="dark"] .hist { stroke-opacity: .55; }
+.hist-none { fill: var(--hist-land); }
+.hist-lab text { font: italic 600 calc(11.5px / var(--zk, 1)) var(--serif); fill: var(--hist-ink); text-anchor: middle; dominant-baseline: middle;
+  paint-order: stroke; stroke: color-mix(in srgb, var(--hist-land) 85%, transparent); stroke-width: calc(2.8px / var(--zk, 1)); stroke-linejoin: round; }
+.hist-lab { display: none; }
+#map:not(.z2) .hist-lab.s1, #map.z2:not(.z4) .hist-lab.s2, #map.z4 .hist-lab.s4 { display: inline; }
+.year-bar { position: absolute; left: calc(var(--s4) + 300px + 16px); right: 72px; bottom: 26px; margin: 0 auto; max-width: 560px;
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 16px;
+  background: color-mix(in srgb, var(--panel) 88%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border: 1px solid var(--rule); box-shadow: 0 4px 18px rgba(0, 0, 0, .08); }
+.year-bar[hidden] { display: none; }
+body.map-moving .year-bar { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--panel); }
+.year-bar .yb-mid { flex: 1; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 12px; align-items: center; }
+.year-bar .yb-year { grid-row: span 2; font: 400 30px/1 var(--serif); min-width: 3.4ch; text-align: center; color: var(--ink); }
+.year-bar input { width: 100%; height: 30px; margin: 0; accent-color: var(--red); cursor: pointer; }
+.year-bar .yb-ends { display: flex; justify-content: space-between; font: 11px var(--sans); color: var(--muted); }
+.year-bar button { width: 36px; height: 36px; flex: 0 0 36px; border-radius: 999px; border: 1px solid var(--rule); background: var(--paper);
+  color: var(--ink); font: 600 20px/1 var(--sans); cursor: pointer; }
+.year-bar button:hover { border-color: var(--ink); }
+@media (max-width: 1100px) { .year-bar { left: 16px; bottom: auto; top: 16px; max-width: none; right: 16px; } }
+@media (max-width: 760px) { .year-bar { top: auto; bottom: 8px; left: 8px; right: 54px; padding: 6px 8px; gap: 6px; }
+  .year-bar .yb-year { font-size: 24px; } body.has-year-bar .legend { bottom: 78px; } }
+
+/* ---- Climate zones overlay ---- */
+.zoom .clim-btn { display: grid; place-items: center; }
+.zoom .clim-btn.on { color: var(--panel); background: var(--ink); border-color: var(--ink); }
+.clim { stroke: none; fill-opacity: .85; }
+body.climate-soft .clim { fill-opacity: .45; }
+:root[data-theme="dark"] body.climate-soft .clim { fill-opacity: .55; }
+/* with climate zones on, countries are see-through and only their borders show, on top of the zones */
+body.climate-on #map .country { fill: transparent !important; stroke: var(--paper); stroke-opacity: .9; stroke-width: .7px; }
+body.climate-on #map .country.hover { fill: color-mix(in srgb, var(--ink) 12%, transparent) !important; }
+body.climate-on #map .dot { opacity: .5; }
+.zoom .clim-btn:disabled { opacity: .35; cursor: not-allowed; }
+.clim-key .ck-style { display: inline-flex; margin: 8px 0 0; padding: 3px; gap: 2px; border-radius: 999px; background: var(--paper); border: 1px solid var(--rule); }
+.clim-key .ck-style button { font: 12px/1 var(--sans); color: var(--muted); background: none; border: 0; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.clim-key .ck-style button.on { background: var(--ink); color: var(--panel); font-weight: 600; }
+.clim-key { position: absolute; right: 64px; bottom: var(--s4); width: 230px; padding: 10px 12px; border-radius: var(--radius); font: 12px var(--sans);
+  background: var(--panel); border: 1px solid var(--rule); box-shadow: 0 4px 18px rgba(0, 0, 0, .08); }
+.clim-key[hidden] { display: none; }
+.clim-key .ck-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.clim-key .ck-head strong { font: 700 13px/1.3 var(--serif); font-variant: small-caps; }
+.clim-key .ck-head button { border: 0; background: none; font-size: 18px; line-height: 1; color: var(--muted); cursor: pointer; width: 28px; height: 28px; }
+.clim-key ul { list-style: none; margin: 0; padding: 0; }
+.clim-key li { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; }
+.clim-key li i { flex: 0 0 14px; height: 14px; border-radius: 3px; margin-top: 1px; opacity: .8; }
+.clim-key li small { display: block; color: var(--muted); font-size: 11px; }
+.clim-key p { margin: 6px 0 0; color: var(--muted); font-size: 10.5px; }
+body.has-year-bar .clim-key { bottom: 96px; }
+.tt-clim i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; opacity: .8; }
+@media (max-width: 760px) { .clim-key { right: 54px; left: 8px; bottom: 60px; width: auto; padding: 6px 8px 6px 10px; display: flex; align-items: center; gap: 6px; }
+  .clim-key[hidden] { display: none; } .clim-key .ck-head { order: 2; margin: 0; } .clim-key .ck-head strong, .clim-key p, .clim-key li small, .clim-key .ck-style { display: none; }
+  .clim-key ul { display: flex; flex-wrap: wrap; gap: 2px 10px; flex: 1; } .clim-key li { padding: 1px 0; font-size: 11.5px; gap: 5px; align-items: center; }
+  .clim-key li i { flex-basis: 10px; height: 10px; margin: 0; }
+  body.climate-on .legend { bottom: 112px; } body.has-year-bar .clim-key { bottom: 78px; } body.has-year-bar.climate-on .legend { bottom: 130px; } }
