@@ -183,7 +183,9 @@
     { n: "Temperate", d: "Mild winters, warm or hot summers", c: "#5aa65a" },
     { n: "Continental", d: "Cold winters with snow, warm summers", c: "#8e6cc6" },
     { n: "Polar and high mountain", d: "Cold all year", c: "#9db5c8" }];
-  let CLIM = null, climOn = ls("atlas.climate") === "1", climLoading = false;
+  let CLIM = null, climOn = ls("atlas.climate") === "1", climLoading = false, climSoft = ls("atlas.climstyle") !== "strong";
+  // the overlay is for today's map: it stays off on "Borders in history"
+  const climShown = () => climOn && APP.state.mode.id !== "history";
   function loadClimate() {
     if (CLIM || climLoading) return;
     climLoading = true;
@@ -193,14 +195,18 @@
     }).catch(() => { climLoading = false; });
   }
   function drawClimate(lg, path) {
-    lg.style("display", climOn && CLIM ? null : "none");
-    if (!climOn) return;
+    // the climate colours go UNDER the countries, so today's borders stay on top as thin lines
+    const countries = document.querySelector("#map path.country")?.parentNode;
+    if (countries && lg.node().nextSibling !== countries) countries.parentNode.insertBefore(lg.node(), countries);
+    lg.style("display", climShown() && CLIM ? null : "none").style("pointer-events", "none");
+    document.body.classList.toggle("climate-on", !!(climShown() && CLIM));
+    if (!climShown()) return;
     if (!CLIM) { loadClimate(); return; }
     lg.selectAll("path.clim").data(CLIM.feats).join("path")
       .attr("class", "clim").style("fill", d => ZONES[d.properties.z]?.c || "none").attr("d", path);
   }
   function climateAt(ll) {
-    if (!climOn || !CLIM || !ll) return null;
+    if (!climShown() || !CLIM || !ll) return null;
     const { w, h, s } = CLIM.grid;
     const lon = ((ll[0] + 180) % 360 + 360) % 360, lat = Math.max(-89.99, Math.min(89.99, ll[1]));
     const v = Number(s[Math.floor((90 - lat) / 180 * h) * w + Math.floor(lon / 360 * w)]);
@@ -220,17 +226,31 @@
     key.className = "clim-key"; key.hidden = true;
     key.innerHTML = `<div class="ck-head"><strong>Climate zones</strong><button type="button" aria-label="Hide climate zones">×</button></div><ul>` +
       ZONES.slice(1).map(z => `<li><i style="background:${z.c}"></i><span>${esc(z.n)}<small>${esc(z.d)}</small></span></li>`).join("") +
-      `</ul><p>Köppen-Geiger, Beck et al. 2018 (CC BY 4.0)</p>`;
+      `</ul><div class="ck-style seg"><button type="button" data-s="soft">Soft</button><button type="button" data-s="strong">Strong</button></div>` +
+      `<p>Köppen-Geiger, Beck et al. 2018 (CC BY 4.0)</p>`;
     zoom.parentElement.appendChild(key);
-    key.querySelector("button").onclick = () => set(false);
+    key.querySelector(".ck-head button").onclick = () => set(false);
+    const style = soft => {
+      climSoft = soft; ls("atlas.climstyle", soft ? "soft" : "strong");
+      document.body.classList.toggle("climate-soft", soft);
+      key.querySelectorAll(".ck-style button").forEach(x => x.classList.toggle("on", (x.dataset.s === "soft") === soft));
+    };
+    key.querySelectorAll(".ck-style button").forEach(x => { x.onclick = () => style(x.dataset.s === "soft"); });
+    style(climSoft);
+    const sync = () => {
+      const hist = APP.state.mode.id === "history";
+      b.disabled = hist;
+      b.title = hist ? "Climate zones show on today's maps, not on Borders in history" : climOn ? "Hide climate zones" : "Show climate zones";
+      key.hidden = !climShown();
+    };
+    document.addEventListener("atlas:mode", () => { sync(); APP.redrawLayers(); });
     function set(on) {
       climOn = on; ls("atlas.climate", on ? "1" : "0");
       b.classList.toggle("on", on);
       b.title = on ? "Hide climate zones" : "Show climate zones";
       b.setAttribute("aria-label", b.title); b.setAttribute("aria-pressed", String(on));
-      key.hidden = !on;
-      document.body.classList.toggle("climate-on", on);
       if (on) loadClimate();
+      sync();
       APP.redrawLayers();
     }
     b.onclick = () => set(!climOn);
