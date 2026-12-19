@@ -11,7 +11,9 @@
   ]);
   // Explore 2: regions where the UK FCDO advises against travel (shown on the travel-warnings map)
   // v0.7: real time zones inside countries that span several (timezone-boundary-builder, ODbL)
-  const zoneShapesP = d3.json("data/tz.topo.json").then(t => topojson.feature(t, t.objects.zones).features).catch(() => []);
+  const zoneShapesP = d3.json("data/tz.topo.json").then(t => {
+    const f = topojson.feature(t, t.objects.zones).features; attachLite(t, f); return f;
+  }).catch(() => []);
   const regionShapes = await d3.json("data/regions.topo.json").then(t => topojson.feature(t, t.objects[Object.keys(t.objects)[0]]).features).catch(() => []);
 
   // ---- data model -------------------------------------------------------
@@ -31,6 +33,21 @@
   }).catch(() => {});
 
   const shapes = topojson.feature(topo, topo.objects[Object.keys(topo.objects)[0]]).features;
+  attachLite(topo, shapes);
+
+  // v0.9.2: the globe was slow because every frame of spinning, dragging or zooming re-drew every border
+  // in full detail (about 275 kB of SVG per frame). Each shape now also gets two lighter copies with fewer
+  // points (shape.lite[0] ~6% of the points, shape.lite[1] ~25%); the globe uses them while it moves
+  // and swaps back to full detail as soon as it stops (see redraw()).
+  function attachLite(t, features) {
+    if (!topojson.presimplify) return;   // simplify library missing: always full detail
+    const key = Object.keys(t.objects)[0];
+    const pre = topojson.presimplify(t);
+    for (const q of [0.06, 0.25]) {
+      const lite = topojson.feature(topojson.simplify(pre, topojson.quantile(pre, q)), pre.objects[key]).features;
+      features.forEach((f, i) => { (f.lite ||= []).push(lite[i]); });
+    }
+  }
 
   // ---- elements ---------------------------------------------------------
   const svg = d3.select("#map");
@@ -120,7 +137,8 @@
     const vw = height > width ? Math.min(height * 1.9, width * 2.6) : width;
     if (GLOBE) {
       globeBase = Math.min(width, height) / 2 - 18;
-      globeProj.scale(globeBase * state.gk).translate([width / 2, height / 2]);
+      // v0.9.2: also cut shapes at the screen edge, so a zoomed-in globe doesn't draw the hidden rest
+      globeProj.scale(globeBase * state.gk).translate([width / 2, height / 2]).clipExtent([[-2, -2], [width + 2, height + 2]]);
     } else fitFlat();
     sphere.attr("d", path);
     graticule.attr("d", path);
@@ -132,11 +150,20 @@
     placeWonders();
   }
 
-  // globe: redraw every shape after a rotation or zoom (no SVG transform involved)
-  function redraw() {
-    sphere.attr("d", path); graticule.attr("d", path); countryPaths.attr("d", path); hatchPaths.attr("d", path);
+  // globe: redraw every shape after a rotation or zoom (no SVG transform involved).
+  // v0.9.2: while moving, draw the lighter shapes (more detail the further you zoom in), and
+  // draw full detail once nothing has moved for a moment. Hidden layers are skipped.
+  const litePath = lv => (lv ? d => path(d.lite?.[lv - 1] || d) : path);
+  const hatchOn = () => state.showVisited && state.mode.showVisitedToggle !== false;
+  let settleTimer = 0;
+  function redraw(moving = true) {
+    const p = litePath(moving ? (state.gk < 3 ? 1 : state.gk < 8 ? 2 : 0) : 0);
+    sphere.attr("d", path); graticule.attr("d", path); countryPaths.attr("d", p);
+    if (hatchOn()) hatchPaths.attr("d", p);
     if (state.mode.id === "risk") regionPaths.attr("d", path);
-    if (state.mode.id === "timezone") { zonePaths.attr("d", path); zoneBasePaths.attr("d", path); }
+    if (state.mode.id === "timezone") { zonePaths.attr("d", p); zoneBasePaths.attr("d", p); }
+    clearTimeout(settleTimer);
+    if (moving) settleTimer = setTimeout(() => { if (GLOBE && !spin && !morphing) redraw(false); }, 150);
     if (dots) dots.each(d => { d.xy = projection(d.c); }).attr("cx", d => d.xy[0]).attr("cy", d => d.xy[1]);
     WONDERS.forEach(w => { w.xy = projection([w.lon, w.lat]); });
     sizeDots();
@@ -279,7 +306,8 @@
       mp.rotate([lam0 * (1 - k), r0[1] * (1 - k), 0]).translate([t0[0] + (t1[0] - t0[0]) * k, t0[1] + (t1[1] - t0[1]) * k])
         .clipAngle(k > 0.98 ? null : 90 + 90 * k).precision(0.7);
       path.projection(mp);
-      sphere.attr("d", k < 0.6 ? path : null).style("opacity", Math.max(0, 1 - k / 0.6)); graticule.attr("d", path); countryPaths.attr("d", path); hatchPaths.attr("d", path);
+      sphere.attr("d", k < 0.6 ? path : null).style("opacity", Math.max(0, 1 - k / 0.6)); graticule.attr("d", path);
+      countryPaths.attr("d", litePath(1)); if (hatchOn()) hatchPaths.attr("d", litePath(1));
       if (u >= 1) {
         tm.stop(); morphing = false;
         dotLayer.style("display", null);
@@ -368,7 +396,8 @@
     if (dots) dots.style("fill", d => colorFor(d.id))
       .classed("dimmed", d => isDimmed(COUNTRIES[d.id]))
       .style("display", d => (dotShown(d) ? null : "none"));
-    hatchLayer.style("display", state.showVisited && state.mode.showVisitedToggle !== false ? null : "none");
+    hatchLayer.style("display", hatchOn() ? null : "none");
+    if (hatchOn() && GLOBE) hatchPaths.attr("d", path);   // the globe skips hidden hatching while it turns
     regionLayer.style("display", state.mode.id === "risk" && !window.X2_HIDE_REGIONS ? null : "none");
     const tzOn = state.mode.id === "timezone";
     zoneLayer.style("display", tzOn ? null : "none");
