@@ -691,7 +691,7 @@ window.X2 = (() => {
       </section>
       <section data-pane="sources" ${tab === "sources" ? "" : "hidden"}>
         <h2>Sources</h2><p class="small">Map shapes and physical features: Natural Earth (public domain)<br>${src.join("<br>")}</p>
-        <p class="small">Licences: visa rules, English speakers and LGBTQ+ laws come from Wikipedia, and democracy scores from V-Dem, both under CC BY-SA 4.0. The data files built from them (in <code>data/</code>) are shared under the same licence, with credit to those sources. World Bank data is CC BY 4.0. Values marked “Estimate” are our own.</p>
+        <p class="small">Licences: visa rules, English speakers and LGBTQ+ laws come from Wikipedia, and democracy scores from V-Dem, both under CC BY-SA 4.0. The data files built from them (in <code>data/</code>) are shared under the same licence, with credit to those sources. World Bank data is CC BY 4.0. Historical borders come from <a href="https://github.com/aourednik/historical-basemaps" target="_blank" rel="noopener">historical-basemaps</a> by André Ourednik (GPL-3.0; the files in <code>data/history/</code> stay under that licence), and climate zones from the Köppen-Geiger map by Beck et al. 2018 (CC BY 4.0). Values marked “Estimate” are our own.</p>
       </section></div>`;
     dlg.querySelector("[data-close]").onclick = () => dlg.close();
     dlg.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {

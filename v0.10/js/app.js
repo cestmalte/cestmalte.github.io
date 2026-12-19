@@ -639,14 +639,18 @@
       }
       const c = COUNTRIES[id];
       const part = d.properties && d.properties.part !== id ? ` <span class="tt-value">(${Card.esc(d.properties.partName)})</span>` : "";
-      tooltip.innerHTML = `<strong>${Card.esc(c.name)}</strong>${part}<br><span class="tt-value">${Card.esc(state.mode.value(c) ?? "No data")}</span>` +
-        Card.trendTooltip(state.mode.trend, c) + zoneHere(id, ev);
+      // v0.10: a map can write its own tooltip (Borders in history), and overlays add a line (climate zones)
+      const ll = (state.mode.hover || window.TT_EXTRA) ? evLonLat(ev) : null;
+      const own = state.mode.hover ? state.mode.hover(ll, c) : null;
+      tooltip.innerHTML = (own ?? (`<strong>${Card.esc(c.name)}</strong>${part}<br><span class="tt-value">${Card.esc(state.mode.value(c) ?? "No data")}</span>` +
+        Card.trendTooltip(state.mode.trend, c) + zoneHere(id, ev))) + (window.TT_EXTRA ? TT_EXTRA(ll) : "");
       const box = svg.node().getBoundingClientRect();
       tooltip.style.left = (ev.clientX - box.left + 14) + "px";
       tooltip.style.top = (ev.clientY - box.top + 14) + "px";
       tooltip.hidden = false;
       setHover(id);
   }
+  function evLonLat(ev) { const box = svg.node().getBoundingClientRect(); return window.APP ? APP.invert(ev.clientX - box.left, ev.clientY - box.top) : null; }
   bindEvents(countryPaths);
   // v0.10: the copies of the world left and right are pictures (<use>), so find the country under the pointer by its position
   const boxes = new Map(shapes.map(d => [d, d3.geoBounds(d)]));

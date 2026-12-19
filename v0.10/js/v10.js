@@ -15,7 +15,7 @@
   // (Britain and the old Commonwealth dominions pink, France blue, ...); every other country gets one of
   // six soft atlas colours so that no two neighbours share one.
   const POL_PREF = { GBR: 2, CAN: 2, AUS: 2, NZL: 2, ZAF: 2, IND: 2, FRA: 6, USA: 1, CHN: 1, RUS: 3, BRA: 3, DEU: 4, ESP: 1, PRT: 3, ITA: 3, NLD: 4, JPN: 5, ARG: 6, MEX: 3, EGY: 4 };
-  const POL = {};
+  const POL = window.V10_POL = {};
   fetch("data/world.topo.json").then(r => r.json()).then(t => {
     const key = Object.keys(t.objects)[0], geoms = t.objects[key].geometries;
     const nb = topojson.neighbors(geoms), adj = {};
@@ -135,7 +135,7 @@
 
   // ---- Map list: "Start" group first ----------------------------------------------------------------
   const groups09 = window.V09_GROUPS;
-  window.V09_GROUPS = () => [["Start", ["political", "plain", "physical"]], ...(groups09 ? groups09() : [])];
+  window.V09_GROUPS = () => [["Start", ["political", "plain", "physical", "history"]], ...(groups09 ? groups09() : [])];
 
   // ---- after the map is drawn -------------------------------------------------------------------------
   whenApp(() => {
@@ -183,8 +183,11 @@
     };
     add();
     document.addEventListener("atlas:mode", add, { once: true });
+    const over = document.createElement("option"); over.value = "Overlay: Climate zones"; list.appendChild(over);
     const go = () => {
       const v = input.value.trim();
+      // the climate zones overlay goes on top of the map you're on
+      if (/^(overlay:\s*)?(climate zones?|köppen|koppen)$/i.test(v) && window.CLIMATE_ZONES) { CLIMATE_ZONES.set(true); input.value = ""; input.blur(); return true; }
       // "Map: …" from the list, an exact map name, or words that match no country ("weather", "visa")
       const id = /^map:/i.test(v) ? findMap(v.replace(/^map:\s*/i, ""), false) : findMap(v, true) || findMap(v, false);
       if (!id) return false;
@@ -209,7 +212,8 @@
     safety: "risk", warning: "risk", warnings: "risk", danger: "risk", crime: "safety", money: "budget", cost: "budget", costs: "budget", prices: "budget",
     plug: "plugs", socket: "plugs", sockets: "plugs", language: "langfamily", languages: "langfamily", religion: "religion", driving: "drive",
     time: "timezone", "time zone": "timezone", lgbt: "lgbt-att", gay: "lgbt-att", wealth: "gdp", gdp: "gdp", rich: "gdp", mountains: "physical",
-    rivers: "physical", deserts: "physical", political: "political", borders: "plain", countries: "political" };
+    rivers: "physical", deserts: "physical", political: "political", borders: "plain", countries: "political",
+    history: "history", historical: "history", "old borders": "history", empires: "history", colonies: "history", year: "history" };
   window.V10_FIND_MAP = findMap;
 
   // locate me: a blue dot where you are. Only asks for your location when you tap the button.
@@ -223,6 +227,7 @@
     let here = null;
     APP.addLayer((lg, path) => {
       if (!here) { lg.selectAll("*").remove(); return; }
+      lg.raise();
       const proj = path.projection(), p = proj(here);
       let front = true;
       if (APP.globe) { const r = proj.rotate(); front = d3.geoDistance(here, [-r[0], -r[1]]) < Math.PI / 2; }
