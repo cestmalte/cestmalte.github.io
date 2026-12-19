@@ -675,7 +675,7 @@ window.X2 = (() => {
         <h2>Travel Atlas</h2>
         <p>Colour the world by what matters for your next visit: visa rules for your passport, safety, budget, weather, plugs and more. Tap any country for its card.</p>
         <p class="small">Values marked <span class="estimate">Estimate</span> are researched, not official. Always check official sources before you travel.</p>
-        <p class="small"><a href="/impressum/">Legal notice (Impressum)</a></p>
+        <!-- <p class="small"><a href="/impressum/">Legal notice (Impressum)</a></p> add back once /impressum/ is filled in -->
       </section>
       <section data-pane="privacy" ${tab === "privacy" ? "" : "hidden"}>
         <h2>Your data stays with you</h2>
