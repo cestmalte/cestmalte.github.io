@@ -213,3 +213,22 @@ body.has-year-bar .clim-key { bottom: 96px; }
 .clim-legend li i { flex: 0 0 14px; height: 14px; border-radius: 3px; margin-top: 1px; }
 .clim-legend li small { display: block; color: var(--muted); font-size: 11px; }
 @media (max-width: 760px) { .legend:not(.open) .clim-legend small { display: none; } }
+
+/* v0.11.2: Your map: states / provinces / nations */
+.vreg { fill: transparent; stroke: var(--paper); stroke-width: calc(.6px / var(--zk, 1)); stroke-opacity: .9; }
+.vreg.on { fill: var(--red); }
+.vreg-card { margin: var(--s3, 12px) 0; }
+.vreg-card h3 { display: flex; justify-content: space-between; align-items: baseline; }
+.vreg-card h3 .count { font: 12px var(--sans); color: var(--muted); }
+.vreg-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.vreg-chip { font: 12px/1 var(--sans); padding: 6px 9px; border-radius: 999px; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); cursor: pointer; }
+.vreg-chip:hover { border-color: var(--ink); }
+.vreg-chip.on { background: var(--red); border-color: var(--red); color: #fff; }
+/* v0.11.2: "Your map" sits on its own at the top of the map list */
+.mode-panel section:first-child { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--rule); }
+.mode-panel section:first-child h3 { display: none; }
+.mode-panel section:first-child button { font-weight: 600; display: inline-flex; align-items: center; gap: 8px; width: auto; padding-right: 16px; }
+.mode-panel section:first-child button::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 3px color-mix(in srgb, var(--red) 25%, transparent); }
+
+/* v0.11.2: the map button shows only the map name, not its group (Malte) */
+.mode-btn .mode-group { display: none; }
