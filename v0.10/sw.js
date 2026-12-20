@@ -2,7 +2,7 @@
    so the app opens without a connection and picks up new data on the next visit.
    v0.10: everything the app needs lives under /v0.10/ (no more /map/), and older atlas-*
    caches from earlier versions are deleted so they don't pile up on visitors' phones. */
-const CACHE = "atlas-v0.10.1c";   // v0.10.1 history restyle
+const CACHE = "atlas-v0.10.1d";   // v0.10.1 homicide colours fix
 const CORE = [
   "/v0.10/", "/v0.10/explore.css", "/v0.10/manifest.webmanifest", "/v0.10/icon.svg",
   "/v0.10/css/tokens.css", "/v0.10/css/app.css", "/v0.10/css/dark.css", "/v0.10/css/v09.css", "/v0.10/css/v10.css",

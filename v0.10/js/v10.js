@@ -226,7 +226,7 @@
     return (all.find(([, m]) => m.label.toLowerCase().startsWith(q)) || has(([, m]) => m.label) || has(([, m]) => m.title) || has(([, , g]) => g))?.[0] || null;
   }
   const ALIAS = { weather: "weather", climate: "weather", temperature: "weather", rain: "weather", sun: "sun", visa: "visa-p0", visas: "visa-p0",
-    safety: "risk", warning: "risk", warnings: "risk", danger: "risk", crime: "safety", money: "budget", cost: "budget", costs: "budget", prices: "budget",
+    safety: "risk", warning: "risk", warnings: "risk", danger: "risk", crime: "safety", homicide: "safety", homicides: "safety", murder: "safety", money: "budget", cost: "budget", costs: "budget", prices: "budget",
     plug: "plugs", socket: "plugs", sockets: "plugs", language: "langfamily", languages: "langfamily", religion: "religion", driving: "drive",
     time: "timezone", "time zone": "timezone", lgbt: "lgbt-att", gay: "lgbt-att", wealth: "gdp", gdp: "gdp", rich: "gdp", mountains: "physical",
     rivers: "physical", deserts: "physical", political: "political", borders: "plain", countries: "political",
@@ -323,7 +323,9 @@ window.NO_VISITOR_FX = { PRK: "Visitors can't use the North Korean won. Tours ar
   const old = c => v(c).homicide_y != null && v(c).homicide_y < OLD;
   const sm = MODES.find(m => m.id === "safety");
   if (sm) {
-    sm.shade = c => { if (!old(c)) return null; const it = sm.legend.find(l => l.key === sm.classify(c)); return it ? `color-mix(in srgb, ${it.color} 40%, #cfc8bd)` : null; };
+    sm.label = "Homicide";   // v0.10.1: Malte asked to rename "Crime (homicides)"
+    // v0.10.1 fix: shade() must return the normal colour too; returning null made the map paint every recent figure grey
+    sm.shade = c => { const it = sm.legend.find(l => l.key === sm.classify(c)); if (!it) return null; return old(c) ? `color-mix(in srgb, ${it.color} 60%, #cfc8bd)` : it.color; };
     const ov = sm.value; sm.value = c => { const x = ov(c); return x && old(c) ? x + " · old figure" : x; };
     sm.note = (sm.note || "") + ` Faded colours: the latest figure is older than ${OLD} and may be out of date.`;
   }
