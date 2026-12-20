@@ -135,7 +135,8 @@
 
   // ---- Map list: "Start" group first ----------------------------------------------------------------
   const groups09 = window.V09_GROUPS;
-  window.V09_GROUPS = () => [["Start", ["political", "plain", "physical", "history"]], ...(groups09 ? groups09() : [])];
+  // v0.10.1: "Borders in history" is hidden from the menu (Malte: "hide it"); search "history" to open it
+  window.V09_GROUPS = () => [["Start", ["political", "plain", "physical"]], ...(groups09 ? groups09() : [])];
 
   // ---- after the map is drawn -------------------------------------------------------------------------
   whenApp(() => {

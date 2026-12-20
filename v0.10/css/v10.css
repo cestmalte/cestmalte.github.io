@@ -23,16 +23,16 @@ body.map-moving .tooltip { display: none; }
 :root {
   /* atlas colours (yellow, pink, green, orange, lilac, blue): Malte picked the "richer atlas" set */
   --pol-1: #f2cf5b; --pol-2: #ee8f9c; --pol-3: #8fc47a; --pol-4: #f2a65a; --pol-5: #b08fd6; --pol-6: #7fb2e5;
-  /* Borders in history: old printed atlas (earthy colours, blue-grey sea) */
-  --hist-1: #e9d79a; --hist-2: #e3b9a4; --hist-3: #c3cf9b; --hist-4: #e8c08a; --hist-5: #c9b7c9; --hist-6: #a9c3c0;
-  --hist-land: #efe6cf; --hist-sea: #d3e1df; --hist-line: #6b5a43; --hist-ink: #4a3b28;
+  /* Borders in history (v0.10.1): strong empire colours (set in js/history.js), blue sea, light grey land without a state */
+  --hist-1: #e04a63; --hist-2: #f2c318; --hist-3: #1f9a7f; --hist-4: #3a64c3; --hist-5: #f7931e; --hist-6: #7d2b1e;
+  --hist-land: #dcdcdc; --hist-sea: #6b93c6; --hist-line: #1f1f1f; --hist-ink: #1d1a17; --hist-dim: 0%;
   --plain-land: #e3dccd; --phys-land: #e7e3cf;
   --phys-m: #b39572; --phys-d: #ecd49a; --phys-p: #cfbf9c; --phys-water: #8fb8de; --phys-river: #4f8fca;
 }
 :root[data-theme="dark"] {
   --pol-1: #8a7630; --pol-2: #8e4a57; --pol-3: #4f7a3f; --pol-4: #8f5a2c; --pol-5: #634a86; --pol-6: #3c6690;
-  --hist-1: #6d6240; --hist-2: #6e5046; --hist-3: #58613f; --hist-4: #6e5636; --hist-5: #594d5c; --hist-6: #475d5b;
-  --hist-land: #3b3631; --hist-sea: #1c2628; --hist-line: #c2ae90; --hist-ink: #f1e7d6;
+  --hist-1: #a8384b; --hist-2: #b59212; --hist-3: #17735f; --hist-4: #2b4b92; --hist-5: #b96e17; --hist-6: #5e2017;
+  --hist-land: #55524e; --hist-sea: #203852; --hist-line: #0d0d0d; --hist-ink: #f1e7d6; --hist-dim: 25%;
   --plain-land: #3b3733; --phys-land: #3a3830;
   --phys-m: #7a6448; --phys-d: #6e6240; --phys-p: #5f5642; --phys-water: #3e6386; --phys-river: #6fa3d6;
 }
@@ -112,14 +112,15 @@ body.map-moving .topbar #month-wrap select { -webkit-backdrop-filter: none; back
 body:not(.hist-today) #map[data-mode="history"] .country { fill: var(--hist-land) !important; stroke: none; }
 body:not(.hist-today) #map[data-mode="history"] { background: var(--hist-sea); }
 body:not(.hist-today) #map[data-mode="history"] .sphere { fill: var(--hist-sea); }
-body:not(.hist-today) #map[data-mode="history"] .graticule { stroke: var(--hist-line); opacity: .18; }
+body:not(.hist-today) #map[data-mode="history"] .graticule { display: none; }
 #map[data-mode="history"] .dot, #map[data-mode="history"] .rapa-nui { display: none !important; }
 body.hist-today #map[data-mode="history"] .country { stroke: color-mix(in srgb, var(--paper) 40%, var(--ink)); stroke-opacity: .35; }
-.hist { stroke: var(--hist-line); stroke-opacity: .8; stroke-width: .8px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
-:root[data-theme="dark"] .hist { stroke-opacity: .55; }
-.hist-none { fill: var(--hist-land); }
-.hist-lab text { font: italic 600 calc(11.5px / var(--zk, 1)) var(--serif); fill: var(--hist-ink); text-anchor: middle; dominant-baseline: middle;
-  paint-order: stroke; stroke: color-mix(in srgb, var(--hist-land) 85%, transparent); stroke-width: calc(2.8px / var(--zk, 1)); stroke-linejoin: round; }
+.hist { stroke: var(--hist-line); stroke-opacity: .75; stroke-width: .7px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.hist-col { stroke-opacity: .5; }
+.hist-none { fill: var(--hist-land); stroke: none; }   /* v0.10.1: land without a state is one plain grey, no inner lines */
+.hist-lab text { font: 400 calc(11.5px / var(--zk, 1)) var(--serif); letter-spacing: .01em; fill: var(--hist-ink); text-anchor: middle; dominant-baseline: middle;
+  paint-order: stroke; stroke-width: calc(2.2px / var(--zk, 1)); stroke-linejoin: round; pointer-events: none; }
+.hist-lab.col text { letter-spacing: 0; }
 .hist-lab { display: none; }
 #map:not(.z2) .hist-lab.s1, #map.z2:not(.z4) .hist-lab.s2, #map.z4 .hist-lab.s4 { display: inline; }
 .year-bar { position: absolute; left: calc(var(--s4) + 300px + 16px); right: 72px; bottom: 26px; margin: 0 auto; max-width: 560px;
@@ -177,3 +178,12 @@ body.has-year-bar .clim-key { bottom: 96px; }
   max-width: min(92vw, 420px); padding: 10px 16px; border-radius: 12px; background: var(--ink); color: var(--panel);
   font-size: 14px; line-height: 1.35; box-shadow: 0 6px 24px rgba(0,0,0,.25); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
 .atlas-toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* v0.10.1: key of the big powers on "Borders in history" */
+.legend .hist-key { list-style: none; margin: 4px 0 6px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 3px 12px; font-size: 12.5px; }
+.legend .hist-key li { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.legend .hist-key .sw2 { display: inline-flex; flex: 0 0 auto; border-radius: 3px; overflow: hidden; }
+.legend .hist-key .sw2 i { width: 11px; height: 12px; }
+.legend .hist-key-note { margin: 2px 0 8px; font-size: 11.5px; color: var(--muted); max-width: 30ch; }
+@media (max-width: 760px) { .legend:not(.open) .hist-key, .legend:not(.open) .hist-key-note { display: none !important; } }
+:root[data-theme="dark"] .hist-lab text { fill: #fff !important; }   /* the fills are darkened in dark mode, so names are always white */
