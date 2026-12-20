@@ -64,4 +64,28 @@
     if (st && st.highlight != null) st.highlight = null;   // a highlighted branch may not exist any more
     window.APP?.refresh();
   });
+
+  // ---- Time difference: once you share your location, compare with the country you're in ----------------
+  const tz = MODES.find(m => m.id === "timezone");
+  if (tz) {
+    let here = null, from = "home", palette = tz.header || "";
+    const seg = () => {
+      if (!here || !window.TZ_FROM) return "";
+      const h = TZ_FROM.home.name;
+      return `<div class="seg" role="group" aria-label="Compare with">${[["here", `Where I am (${here.name})`], ["home", `Home (${h})`]].map(([k, t]) =>
+        `<button type="button" data-tzfrom="${k}" class="${k === from ? "on" : ""}" aria-pressed="${k === from}">${Card.esc(t)}</button>`).join("")}</div>`;
+    };
+    Object.defineProperty(tz, "header", { configurable: true, get: () => seg() + palette, set: v => { palette = v || ""; } });
+    const use = k => { from = k; TZ_FROM.set(k === "here" && here ? here : TZ_FROM.home); window.APP?.refresh(); };
+    document.addEventListener("atlas:here", ev => {
+      const p = window.APP?.placeAt?.(ev.detail), c = p && COUNTRIES[p.id];
+      if (!c || p.jan == null || !window.TZ_FROM) return;
+      here = { ref: p.jan, name: c.name + (p.zoned ? ` (${TZ.utc(p.jan)})` : ""), here: true };
+      use("here");
+    });
+    document.addEventListener("click", ev => {
+      const b = ev.target.closest?.("[data-tzfrom]");
+      if (b && b.dataset.tzfrom !== from) use(b.dataset.tzfrom);
+    });
+  }
 })();

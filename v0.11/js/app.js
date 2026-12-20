@@ -914,6 +914,20 @@
     addLayer(draw) { const lg = extraAnchor.append("g"); const l = { g: lg, draw: (p, m) => draw(lg, p, m) }; extraLayers.push(l); l.draw(path, false); return lg; },
     zoomTo: id => zoomTo(id),
     redrawLayers: () => extraLayers.forEach(l => l.draw(path, false)),
+    // v0.11.1: which country (and which of its time zones) a [lon, lat] point is in
+    placeAt(ll) {
+      // on a coast the simplified borders can miss the point: also look a little way around it
+      const near = [[0, 0], ...[0.15, 0.4].flatMap(r => d3.range(8).map(i => [r * Math.cos(i * Math.PI / 4), r * Math.sin(i * Math.PI / 4)]))];
+      let d = null;
+      for (const [dx, dy] of near) {
+        const q = [ll[0] + dx, ll[1] + dy];
+        d = shapes.find(x => x.properties.id && d3.geoContains(x, q));
+        if (d) { ll = q; break; }
+      }
+      if (!d) return null;
+      const id = d.properties.id, z = ZONED.has(id) ? zoneShapes.find(x => x.properties.id === id && d3.geoContains(x, ll)) : null;
+      return { id, zoned: !!z, jan: z ? z.properties.jan : COUNTRIES[id]?.utc_jan };
+    },
     // glide to a place (Google Maps style: out, across, in)
     flyTo(ll, k = 4) {
       stopSpin(); stopFling();

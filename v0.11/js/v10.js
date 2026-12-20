@@ -265,7 +265,8 @@
     if (!zoom || !navigator.geolocation) return;
     const b = document.createElement("button");
     b.type = "button"; b.className = "locate"; b.title = "Show where I am"; b.setAttribute("aria-label", "Show where I am");
-    b.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>`;
+    // v0.11.1: a pin in the site's ink and red (like the logo) instead of the blue Google-style dot
+    b.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.5c-.6-1.9-6.5-6.6-6.5-11.5a6.5 6.5 0 0 1 13 0c0 4.9-5.9 9.6-6.5 11.5z"/><circle class="pin-dot" cx="12" cy="10" r="2.3" fill="currentColor" stroke="none"/></svg>`;
     zoom.appendChild(b);
     let here = null;
     APP.addLayer((lg, path) => {
@@ -274,7 +275,12 @@
       const proj = path.projection(), p = proj(here);
       let front = true;
       if (APP.globe) { const r = proj.rotate(); front = d3.geoDistance(here, [-r[0], -r[1]]) < Math.PI / 2; }
-      const g = lg.selectAll("g.me").data(p && front ? [p] : []).join(en => { const g = en.append("g").attr("class", "me"); g.append("circle").attr("class", "me-halo").attr("r", 14); g.append("circle").attr("class", "me-dot").attr("r", 5); return g; });
+      const g = lg.selectAll("g.me").data(p && front ? [p] : []).join(en => { const g = en.append("g").attr("class", "me"); const pin = g.append("g").attr("class", "me-pin");
+        pin.append("ellipse").attr("class", "me-halo").attr("rx", 9).attr("ry", 3.5);
+        pin.append("ellipse").attr("class", "me-shadow").attr("rx", 3.5).attr("ry", 1.4);
+        pin.append("path").attr("class", "me-body").attr("d", "M0 0C-1 -4 -8 -9 -8 -15.5A8 8 0 1 1 8 -15.5C8 -9 1 -4 0 0Z");
+        pin.append("circle").attr("class", "me-dot").attr("cy", -15.5).attr("r", 3.2);
+        return g; });
       g.attr("transform", d => `translate(${d[0]},${d[1]})`);
     });
     b.onclick = () => {
@@ -284,6 +290,7 @@
         here = [pos.coords.longitude, pos.coords.latitude];
         APP.redrawLayers();
         APP.flyTo(here, 4);
+        document.dispatchEvent(new CustomEvent("atlas:here", { detail: here }));   // v0.11.1: Time difference map
       }, err => {
         b.classList.remove("busy");
         b.title = err.code === 1 ? "Location is blocked for this site (browser settings)" : "Couldn't find your location";

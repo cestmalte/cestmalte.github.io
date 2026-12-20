@@ -166,13 +166,19 @@ window.PROFILE = (() => {
 
     // Time zone vs. home
     const tz = MODES.find(m => m.id === "timezone");
-    const ref = home?.utc_jan ?? 0, refName = home ? nameOf(home.id) : "UTC";
+    // v0.11.1: compared with home, or with where you are now once you tap the locate button (APP / v10.js)
+    const tzBase = tz.classify;
+    const homeRef = { ref: home?.utc_jan ?? 0, name: home ? nameOf(home.id) : "UTC" };
     tz.label = "Time difference";
-    tz.title = `Time difference to ${refName} today`;
-    const base = tz.classify;
-    tz.classify = c => (c.utc_jan == null ? null : base({ utc_jan: c.utc_jan - ref + 1 }));
-    tz.value = c => (c.utc_jan == null ? null : `${TZ.utc(c.utc_jan)} · ${TZ.diff(c.utc_jan, ref, refName)}`);
-    window.TZ_REFS = [[ref, refName, ""]];
+    const setTzRef = r => {
+      const { ref, name } = r;
+      tz.title = r.here ? `Time difference to where you are · ${name}` : `Time difference to ${name} today`;
+      tz.classify = c => (c.utc_jan == null ? null : tzBase({ utc_jan: c.utc_jan - ref + 1 }));
+      tz.value = c => (c.utc_jan == null ? null : `${TZ.utc(c.utc_jan)} · ${TZ.diff(c.utc_jan, ref, name)}`);
+      window.TZ_REFS = [[ref, name, ""]];
+    };
+    setTzRef(homeRef);
+    window.TZ_FROM = { home: homeRef, set: setTzRef };
 
     // Money: exchange rate and budget in the home currency
     const hfx = fxOf(home);
