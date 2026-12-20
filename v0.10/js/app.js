@@ -575,6 +575,8 @@
   const expanded = new Set();  // legend rows opened into sub-rows (religion branches)
   function paint() {
     svg.attr("data-mode", state.mode.id);   // v0.10: lets CSS hide borders on the start maps
+    // v0.10.1: the Visited map is the first map; until you've marked a country it shows no borders (like the Plain map)
+    svg.classed("no-borders", state.mode.id === "visited" && !Object.values(COUNTRIES).some(c => c.visited));
     extraLayers.forEach(l => l.draw(path, false));
     countryPaths.filter(d => d.properties.id).style("fill", d => colorFor(d.properties.id))
       .classed("dimmed", d => isDimmed(COUNTRIES[d.properties.id]));

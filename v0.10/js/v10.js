@@ -64,7 +64,7 @@
     value: c => c.subregion || c.region || null,
     note: "The most important natural features: big mountain ranges, deserts, high plateaus, rivers and lakes, and the highest peaks of each continent. Zoom in for more names. Natural Earth (public domain).",
   });
-  window.START_MODE = "plain";   // v0.10.1: the map without borders is the first map for new visitors (was Countries)
+  window.START_MODE = "visited";   // v0.10.1: the Visited map is the first map for new visitors (without borders until you mark a country)
   if (window.MAP_INFO) Object.assign(MAP_INFO, {
     political: { what: "Every country in its own colour, like a school atlas.", src: "Own design; borders as on the other maps", url: "", ed: "", taken: "2026-12-19" },
     plain: { what: "Land and sea only, no borders.", src: "Own design", url: "", ed: "", taken: "2026-12-19" },
@@ -77,6 +77,17 @@
     const f = k => topojson.feature(t, t.objects[k]).features;
     PHYS = { rivers: f("rivers"), lakes: f("lakes"), regions: f("regions"), peaks: f("peaks") };
     PHYS.regions.forEach(r => { r.c = d3.geoCentroid(r); });
+    // v0.10.1: names for rivers and lakes too, and every label gets a priority (lower = shown earlier)
+    const lineLen = g => (g.type === "LineString" ? [g.coordinates] : g.coordinates).reduce((s, l) => s + d3.geoLength({ type: "LineString", coordinates: l }), 0);
+    const midOf = g => { const ls = g.type === "LineString" ? [g.coordinates] : g.coordinates; const l = ls.reduce((a, b) => (b.length > a.length ? b : a)); return l[Math.floor(l.length / 2)]; };
+    const rivers = new Map();   // one name per river: the longest piece
+    PHYS.rivers.forEach(r => { const n = r.properties.n, len = lineLen(r.geometry); if (n && (!rivers.has(n) || rivers.get(n).len < len)) rivers.set(n, { r, len }); });
+    PHYS.labels = [
+      ...PHYS.regions.filter(r => r.c[1] > -60).map(r => ({ n: r.properties.n, ll: r.c, pri: r.properties.r + (r.properties.k === "p" ? 1 : 0), cls: `k-${r.properties.k}` })),
+      ...PHYS.peaks.map(p => ({ n: `▲ ${p.properties.n} ${p.properties.e.toLocaleString("en-US")} m`, ll: p.geometry.coordinates, pri: p.properties.e > 8800 ? 1.2 : 1.5, cls: "peak" })),
+      ...PHYS.lakes.map(l => ({ n: l.properties.n, ll: d3.geoCentroid(l), pri: d3.geoArea(l) > 2e-3 ? 2 : 3, cls: "water" })),
+      ...[...rivers.values()].map(({ r, len }) => ({ n: r.properties.n, ll: midOf(r.geometry), pri: len > 0.35 ? 1.8 : len > 0.18 ? 2.6 : 3.4, cls: "water river" })),
+    ].sort((a, b) => a.pri - b.pri);
     whenApp(() => { APP.addLayer(drawPhysical); });
   }).catch(() => {});
   function drawPhysical(lg, path, moving) {
@@ -89,13 +100,28 @@
     lg.selectAll("path.phys-lake").data(PHYS.lakes).join("path").attr("class", "phys-lake").attr("d", path);
     lg.selectAll("path.phys-river").data(PHYS.rivers).join("path").attr("class", d => `phys-river s${Math.min(4, Math.max(2, d.properties.scalerank))}`).attr("d", path);
     if (moving) { lg.selectAll("g.phys-lab").style("display", "none"); return; }
-    const labs = [...PHYS.regions.filter(r => (r.properties.k !== "p" || r.properties.r <= 1) && r.c[1] > -60).map(r => ({ n: r.properties.n, ll: r.c, cls: `phys-lab r${r.properties.r} k-${r.properties.k}` })),
-      ...PHYS.peaks.map(p => ({ n: `${p.properties.n} ${p.properties.e.toLocaleString("en-US")} m`, ll: p.geometry.coordinates, cls: "phys-lab peak" }))];
-    lg.selectAll("g.phys-lab").data(labs, d => d.n).join(en => { const g = en.append("g"); g.append("text"); return g; })
-      .attr("class", d => d.cls)
-      .style("display", d => (front(d.ll) && proj(d.ll) ? null : "none"))
-      .attr("transform", d => { const p = proj(d.ll); return p ? `translate(${p[0]},${p[1]})` : null; })
-      .select("text").text(d => (d.cls.includes("peak") ? "▲ " : "") + d.n);
+    // v0.10.1: labels that would overlap wait until you zoom in (1x, 2x, 4x), the most important first
+    const cands = [];
+    PHYS.labels.forEach(l => { if (!front(l.ll)) return; const p = proj(l.ll); if (p) cands.push({ ...l, p }); });
+    const tiers = APP.globe ? [APP.k >= 4 ? 4 : APP.k >= 2 ? 2 : 1] : [1, 2, 4];
+    const shown = new Map();
+    for (const k of tiers) {
+      const placed = [];
+      for (const l of cands) {
+        if (l.pri > (k === 1 ? 2 : k === 2 ? 3 : 9)) continue;
+        const w = (l.n.length * 5.6 + 6) / (APP.globe ? 1 : k) / 2, h = 7 / (APP.globe ? 1 : k);
+        const box = [l.p[0] - w, l.p[1] - h, l.p[0] + w, l.p[1] + h];
+        if (placed.some(q => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1])) continue;
+        placed.push(box);
+        const e = shown.get(l.n) || { ...l, t: "" };
+        e.t += APP.globe ? " s1 s2 s4" : ` s${k}`;
+        shown.set(l.n, e);
+      }
+    }
+    lg.selectAll("g.phys-lab").data([...shown.values()], d => d.n).join(en => { const g = en.append("g"); g.append("text"); return g; })
+      .attr("class", d => `phys-lab ${d.cls}${d.t}`).style("display", null)
+      .attr("transform", d => `translate(${d.p[0]},${d.p[1]})`)
+      .select("text").text(d => d.n);
   }
 
   // ---- "Language" (was "Language family") with clearly different colours ---------------------------
@@ -136,7 +162,7 @@
   // ---- Map list: "Start" group first ----------------------------------------------------------------
   const groups09 = window.V09_GROUPS;
   // v0.10.1: "Borders in history" is hidden from the menu (Malte: "hide it"); search "history" to open it
-  window.V09_GROUPS = () => [["Start", ["political", "plain", "physical"]], ...(groups09 ? groups09() : [])];
+  window.V09_GROUPS = () => [["Start", ["visited", "plain", "political", "physical"]], ...(groups09 ? groups09() : [])];
 
   // ---- after the map is drawn -------------------------------------------------------------------------
   whenApp(() => {
