@@ -105,10 +105,22 @@
   // v0.7: every visit opens on the spinning globe; the first country click morphs it into the flat map.
   // Only someone who picks the globe with the button keeps it (stored as "globe").
   const VIEW_PREF = (() => { try { return localStorage.getItem("atlas.view"); } catch { return null; } })();
-  let GLOBE = true;
-  let introPending = VIEW_PREF !== "globe";
+  // v0.10.1: phones and computers move the map differently.
+  // Computers always draw borders in full detail, also while moving (the lighter shapes and the switched-off
+  // blur made v0.10 look jumpy on a fast Mac). Phones keep those speed-ups and show only the flat map, like
+  // Google Maps on the phone. Hidden option: type "globe" in the search box (or open ?globe) to get the globe
+  // on a phone anyway; type it again to switch it off. ?phone / ?desktop force either behaviour for testing.
+  const QS = new URLSearchParams(location.search);
+  const PHONE = QS.has("phone") || (!QS.has("desktop") &&
+    matchMedia("(pointer: coarse) and (hover: none)").matches && Math.min(screen.width, screen.height) < 600);
+  const LITE = PHONE;   // lighter shapes + no blur while moving
+  const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
+  if (QS.has("globe")) try { localStorage.setItem("atlas.phoneglobe", "1"); } catch { /* private mode */ }
+  let GLOBE_OK = !PHONE || QS.has("globe") || lsGet("atlas.phoneglobe") === "1";
+  let GLOBE = GLOBE_OK;
+  let introPending = GLOBE && VIEW_PREF !== "globe";
   let projection = GLOBE ? globeProj : flatProj;
-  const path = d3.geoPath(projection);
+  const path = d3.geoPath(projection).digits(GLOBE ? 1 : 3);
   let globeBase = 1;   // orthographic scale that fits the screen
   const sphere = g.append("path").datum({ type: "Sphere" }).attr("class", "sphere");
   const graticule = g.append("path").datum(d3.geoGraticule10()).attr("class", "graticule");
@@ -192,8 +204,24 @@
   const litePath = lv => (lv ? d => path(d.lite?.[lv - 1] || d) : path);
   const hatchOn = () => state.showVisited && state.mode.showVisitedToggle !== false;
   let settleTimer = 0;
+  // v0.10.1: shapes entirely on the far side of the globe are skipped instead of projected and clipped away.
+  // Each shape gets a cap (centre + radius in radians) that holds all its points, worked out once.
+  function capOf(d) {
+    if (d._cap) return d._cap;
+    const c = d3.geoCentroid(d);
+    let r = 0;
+    const walk = a => { if (typeof a[0] === "number") { const x = d3.geoDistance(c, a); if (x > r) r = x; } else a.forEach(walk); };
+    if (d.geometry) walk(d.geometry.coordinates);
+    return (d._cap = [c, Number.isFinite(r) && Number.isFinite(c[0]) ? r : Math.PI]);
+  }
+  function cullPath(p) {
+    if (!GLOBE) return p;
+    const r = globeProj.rotate(), centre = [-r[0], -r[1]];
+    return d => { const [c, rad] = capOf(d); return d3.geoDistance(c, centre) - rad > Math.PI / 2 + 0.01 ? null : p(d); };
+  }
   function redraw(moving = true) {
-    const p = litePath(moving ? (state.gk < 3 ? 1 : state.gk < 8 ? 2 : 0) : 0);
+    if (!LITE) moving = false;   // v0.10.1: computers draw full detail on every frame (no switch when it stops)
+    const p = cullPath(litePath(moving ? (state.gk < 3 ? 1 : state.gk < 8 ? 2 : 0) : 0));
     sphere.attr("d", path); graticule.attr("d", path); countryPaths.attr("d", p);
     if (hatchOn()) hatchPaths.attr("d", p);
     if (state.mode.id === "risk") regionPaths.attr("d", path);
@@ -402,6 +430,7 @@
     shapes.forEach(d => { d._full = path(d); d._lite = d.lite?.[1] ? path(d.lite[1]) : d._full; });
   }
   function flatMoving() {
+    if (!LITE) return;   // v0.10.1: only phones swap in lighter shapes while the flat map moves
     if (!flatLite) {
       flatLite = true;
       document.body.classList.add("map-moving");
@@ -449,7 +478,8 @@
         .clipAngle(k > 0.98 ? null : 90 + 90 * k).precision(0.7);
       path.projection(mp);
       sphere.attr("d", k < 0.6 ? path : null).style("opacity", Math.max(0, 1 - k / 0.6)); graticule.attr("d", path);
-      countryPaths.attr("d", litePath(1)); if (hatchOn()) hatchPaths.attr("d", litePath(1));
+      const mpath = litePath(LITE ? 1 : 0);
+      countryPaths.attr("d", mpath); if (hatchOn()) hatchPaths.attr("d", mpath);
       if (u >= 1) {
         tm.stop(); morphing = false;
         dotLayer.style("display", null);
@@ -460,12 +490,13 @@
     });
   }
   function setGlobe(on, { remember = true } = {}) {
+    if (on && !GLOBE_OK) return;   // v0.10.1: phones show the flat map unless the hidden globe option is on
     stopSpin();
     GLOBE = on;
     introPending = false;
     if (remember) try { localStorage.setItem("atlas.view", on ? "globe" : "flat"); } catch { /* private mode */ }
     projection = on ? globeProj : flatProj;
-    path.projection(projection);
+    path.projection(projection).digits(on ? 1 : 3);   // v0.10.1: the globe redraws in screen pixels, 0.1 px is enough
     state.k = 1; state.gk = 1; lastT = d3.zoomIdentity; svg.style("--zk", 1);
     svg.property("__zoom", d3.zoomIdentity);
     zg.attr("transform", null);
@@ -480,6 +511,15 @@
   viewBtn.type = "button"; viewBtn.className = "view-toggle";
   viewBtn.onclick = () => setGlobe(!GLOBE);
   document.querySelector(".zoom").prepend(viewBtn);
+  viewBtn.hidden = !GLOBE_OK;
+  // v0.10.1: the hidden phone option (search "globe"); returns whether the globe is now allowed
+  function setPhoneGlobe(on) {
+    try { if (on) localStorage.setItem("atlas.phoneglobe", "1"); else localStorage.removeItem("atlas.phoneglobe"); } catch { /* private mode */ }
+    GLOBE_OK = !PHONE || on;
+    viewBtn.hidden = !GLOBE_OK;
+    if (!GLOBE_OK && GLOBE) setGlobe(false, { remember: false });
+    return GLOBE_OK;
+  }
 
   const mobileQuery = window.matchMedia("(max-width: 760px)");
   function isMobile() { return mobileQuery.matches; }
@@ -854,8 +894,10 @@
     get state() { return state; },
     groups: () => GROUPS,
     modeById: id => byId.get(id),
-    setGlobe, startSpin, stopSpin,
+    setGlobe, startSpin, stopSpin, setPhoneGlobe,
     get globe() { return GLOBE; },
+    get phone() { return PHONE; },
+    get phoneGlobe() { return PHONE && GLOBE_OK; },
     // v0.10: a layer inside the map that moves with it; draw(path, moving) is called whenever the map is redrawn
     addLayer(draw) { const lg = extraAnchor.append("g"); const l = { g: lg, draw: (p, m) => draw(lg, p, m) }; extraLayers.push(l); l.draw(path, false); return lg; },
     zoomTo: id => zoomTo(id),

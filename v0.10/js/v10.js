@@ -64,7 +64,7 @@
     value: c => c.subregion || c.region || null,
     note: "The most important natural features: big mountain ranges, deserts, high plateaus, rivers and lakes, and the highest peaks of each continent. Zoom in for more names. Natural Earth (public domain).",
   });
-  window.START_MODE = "political";
+  window.START_MODE = "plain";   // v0.10.1: the map without borders is the first map for new visitors (was Countries)
   if (window.MAP_INFO) Object.assign(MAP_INFO, {
     political: { what: "Every country in its own colour, like a school atlas.", src: "Own design; borders as on the other maps", url: "", ed: "", taken: "2026-12-19" },
     plain: { what: "Land and sea only, no borders.", src: "Own design", url: "", ed: "", taken: "2026-12-19" },
@@ -186,6 +186,15 @@
     const over = document.createElement("option"); over.value = "Overlay: Climate zones"; list.appendChild(over);
     const go = () => {
       const v = input.value.trim();
+      // v0.10.1 hidden option: "globe" turns the globe on for this phone (phones show only the flat map); again turns it off
+      if (/^globe$/i.test(v)) {
+        input.value = ""; input.blur();
+        if (!APP.phone) { APP.setGlobe(true); return true; }
+        const on = APP.setPhoneGlobe(!APP.phoneGlobe);
+        if (on) APP.setGlobe(true);
+        toast(on ? "Globe on for this phone. Search “globe” again to switch it off." : "Globe off. This phone shows the flat map.");
+        return true;
+      }
       // the climate zones overlay goes on top of the map you're on
       if (/^(overlay:\s*)?(climate zones?|köppen|koppen)$/i.test(v) && window.CLIMATE_ZONES) { CLIMATE_ZONES.set(true); input.value = ""; input.blur(); return true; }
       // "Map: …" from the list, an exact map name, or words that match no country ("weather", "visa")
@@ -197,6 +206,13 @@
     // a whole map name typed (or picked from the list) switches the map; otherwise the country search runs as before
     input.addEventListener("change", ev => { if (go()) ev.stopImmediatePropagation(); }, true);
     input.addEventListener("keydown", ev => { if (ev.key === "Enter" && go()) { ev.preventDefault(); ev.stopImmediatePropagation(); } }, true);
+  }
+  // short message at the bottom of the screen
+  function toast(text) {
+    let t = document.getElementById("atlas-toast");
+    if (!t) { t = document.createElement("div"); t.id = "atlas-toast"; t.className = "atlas-toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
+    t.textContent = text; t.classList.add("show");
+    clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove("show"), 3500);
   }
   function findMap(q, exactOnly) {
     q = q.toLowerCase().trim(); if (!q) return null;
