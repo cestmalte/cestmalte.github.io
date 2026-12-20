@@ -289,12 +289,14 @@ window.PROFILE = (() => {
           ${p.visited.length ? `<button type="button" class="link" data-act="share">Copy a link to my list</button> · <button type="button" class="link" data-act="clear">Clear list</button>` : "Open any country and tap “Mark as visited”."}</p>
           <p class="small" data-msg></p>
         </div>
+        ${window.REGION_SETTINGS ? REGION_SETTINGS.html() : ""}
         <div class="settings-actions">
           ${first ? "" : `<button type="button" class="btn" data-act="survey">Your interests</button><button type="button" class="btn" data-act="cancel">Cancel</button>`}
           <button type="submit" class="btn primary" value="save">Save</button>
         </div>
       </form>`;
     const f = dlg.querySelector("form");
+    window.REGION_SETTINGS?.bind(dlg);   // v0.11.3: which countries show states / regions on Your map
     f.onsubmit = ev => {
       ev.preventDefault();
       const pp0 = f.pp0.value, pp1 = f.pp1.value;

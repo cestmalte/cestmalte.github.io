@@ -284,6 +284,13 @@
       g.attr("transform", d => `translate(${d[0]},${d[1]})`);
     });
     b.onclick = () => {
+      // v0.11.3: a second tap switches your location off again (pin gone, time difference back to home)
+      if (b.classList.contains("on")) {
+        b.classList.remove("on"); here = null; APP.redrawLayers();
+        b.title = "Show where I am";
+        document.dispatchEvent(new CustomEvent("atlas:here", { detail: null }));
+        return;
+      }
       b.classList.add("busy");
       // v0.11.1: say why it failed (it used to only flash red), and try once more with more time,
       // because a Mac without GPS often needs longer than 10 s to find itself by Wi-Fi
@@ -298,7 +305,7 @@
         b.classList.add("err"); setTimeout(() => b.classList.remove("err"), 2500);
       };
       const ok = pos => {
-        b.classList.remove("busy"); b.classList.add("on");
+        b.classList.remove("busy"); b.classList.add("on"); b.title = "Hide my location";
         here = [pos.coords.longitude, pos.coords.latitude];
         APP.redrawLayers();
         APP.flyTo(here, 4);

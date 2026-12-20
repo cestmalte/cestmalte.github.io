@@ -79,6 +79,7 @@
     Object.defineProperty(tz, "header", { configurable: true, get: () => seg() + palette, set: v => { palette = v || ""; } });
     const use = k => { from = k; TZ_FROM.set(k === "here" && here ? here : TZ_FROM.home); window.APP?.refresh(); };
     document.addEventListener("atlas:here", ev => {
+      if (!ev.detail) { here = null; if (window.TZ_FROM) use("home"); return; }   // location switched off (v0.11.3)
       const p = window.APP?.placeAt?.(ev.detail), c = p && COUNTRIES[p.id];
       if (!c || p.jan == null || !window.TZ_FROM) return;
       here = { ref: p.jan, name: c.name + (p.zoned ? ` (${TZ.utc(p.jan)})` : ""), here: true };
@@ -158,22 +159,29 @@
   // loaded the first time Your map is shown. Marks are kept on this device in localStorage atlas.regions.
   const vis = MODES.find(m => m.id === "visited");
   if (vis) {
-    const REG_OF = { USA: "states", CHN: "provinces", GBR: "nations" };
-    const RKEY = "atlas.regions";
+    const REG_OF = { USA: "states", CHN: "provinces", GBR: "nations", DEU: "states", FRA: "regions", IND: "states" };
+    const NAME_OF = { USA: "United States", CHN: "China", GBR: "United Kingdom", DEU: "Germany", FRA: "France", IND: "India" };
+    const RKEY = "atlas.regions" + (window.V10?.isMalte?.() ? ".malte" : "");   // Malte mode keeps its own marks
     let marked = new Set((() => { try { return JSON.parse(store(RKEY) || "[]"); } catch { return []; } })());
     let REG = null, loading = false;
     const saveMarks = () => store(RKEY, JSON.stringify([...marked]));
     const regionsOf = cid => (REG ? REG.filter(f => f.properties.cid === cid) : []);
-    const anyMarked = cid => [...marked].some(r => r.startsWith(cid + "-"));
+    // v0.11.3: regions can be switched off on the legend, and Settings picks which countries show them
+    let regOn = store("atlas.regview") !== "off";
+    let regCountries = (() => { try { const v = JSON.parse(store("atlas.regcountries") || "null"); return Array.isArray(v) ? new Set(v) : new Set(Object.keys(REG_OF)); } catch { return new Set(Object.keys(REG_OF)); } })();
+    const allowed = cid => regOn && regCountries.has(cid) && !!REG_OF[cid];
+    const anyMarked = cid => allowed(cid) && [...marked].some(r => r.startsWith(cid + "-"));
     const shown = () => window.APP?.state.mode.id === "visited";
     const LIGHT = "color-mix(in srgb, var(--red) 30%, var(--land-empty))";
     Object.defineProperty(vis, "title", { configurable: true, get: () => "Your map · where you've been", set: () => {} });
-    Object.defineProperty(vis, "note", { configurable: true, get: () => "Open a country and tap “Mark as visited”. In the United States, China and the United Kingdom you can also mark states, provinces and nations on the card. Your list stays on this device.", set: () => {} });
+    Object.defineProperty(vis, "note", { configurable: true, get: () => "Open a country and tap “Mark as visited”. In the United States, China, the United Kingdom, Germany, France and India you can also mark states and regions on the card (pick the countries in ⋯ → Settings). Your list stays on this device.", set: () => {} });
     vis.legend = [
       { key: "yes", label: "Visited", color: "var(--red)" },
-      { key: "part", label: "Visited, other states or provinces not yet", color: LIGHT },
+      { key: "part", label: "Visited, other regions not yet", color: LIGHT },
       { key: "no", label: "Still to explore", color: "var(--land-empty)" },
     ];
+    Object.defineProperty(vis, "header", { configurable: true, get: () =>
+      `<div class="seg" role="group" aria-label="Regions"><button type="button" data-regview="off" class="${regOn ? "" : "on"}" aria-pressed="${!regOn}">Countries only</button><button type="button" data-regview="on" class="${regOn ? "on" : ""}" aria-pressed="${regOn}">With regions</button></div>` });
     vis.classify = c => (c.visited ? (REG_OF[c.id] && anyMarked(c.id) ? "part" : "yes") : "no");
     vis.shade = c => vis.legend.find(l => l.key === vis.classify(c)).color;
     vis.value = c => {
@@ -200,7 +208,7 @@
         .classed("on", d => marked.has(d.properties.rid)).attr("d", path);
     }
     vis.hover = (ll, c) => {
-      if (!c || !REG_OF[c.id] || !REG || !ll) return null;
+      if (!c || !allowed(c.id) || !REG || !ll) return null;
       const f = regionsOf(c.id).find(x => d3.geoContains(x, ll));
       if (!f) return null;
       const on = marked.has(f.properties.rid);
@@ -208,7 +216,7 @@
     };
     // the card: one button per state / province / nation, only on Your map
     function regionBlock(c) {
-      if (!shown() || !REG_OF[c.id]) return "";
+      if (!shown() || !allowed(c.id)) return "";
       if (!REG) { load(); return `<div class="vreg-card"><p class="small">Loading ${REG_OF[c.id]}…</p></div>`; }
       const rs = regionsOf(c.id).slice().sort((a, b) => a.properties.rn.localeCompare(b.properties.rn));
       const n = rs.filter(f => marked.has(f.properties.rid)).length;
@@ -228,7 +236,37 @@
       card.scrollTop = top;
       APP.redrawLayers();
     });
+    document.addEventListener("click", ev => {
+      const b = ev.target.closest?.("[data-regview]");
+      if (!b || b.classList.contains("on")) return;
+      regOn = b.dataset.regview === "on"; store("atlas.regview", regOn ? "on" : "off");
+      APP.refresh(); APP.redrawLayers();
+    });
+    window.REGION_SETTINGS = {
+      html: () => `<fieldset class="settings-regions"><legend>States and regions on Your map</legend>` +
+        `<p class="small">Mark states, provinces and regions in these countries. Switch them on or off on Your map.</p><div class="sr-list">` +
+        Object.keys(REG_OF).map(id => `<label><input type="checkbox" name="reg-${id}" ${regCountries.has(id) ? "checked" : ""}> ${esc(NAME_OF[id])} <span class="small">(${REG_OF[id]})</span></label>`).join("") + `</div></fieldset>`,
+      bind(dlg) {
+        dlg.querySelectorAll(".settings-regions input").forEach(i => i.addEventListener("change", () => {
+          regCountries = new Set([...dlg.querySelectorAll(".settings-regions input:checked")].map(x => x.name.slice(4)));
+          store("atlas.regcountries", JSON.stringify([...regCountries]));
+          APP.refresh(); APP.redrawLayers();
+        }));
+      },
+    };
     document.addEventListener("atlas:mode", () => { if (shown()) load(); });
     (function waitApp() { if (!window.APP?.addLayer) return setTimeout(waitApp, 150); APP.addLayer(draw); })();
   }
+
+  // ---- Malte's map: one tap in the ⋯ menu instead of typing "malte" (v0.11.3) ---------------------------
+  (function malteItem() {
+    const menu = document.querySelector(".more-menu");
+    if (!menu || !window.V10?.setMalte) return setTimeout(malteItem, 200);
+    if (menu.querySelector("[data-malte]")) return;
+    const b = document.createElement("button");
+    b.type = "button"; b.dataset.malte = "1";
+    b.textContent = V10.isMalte() ? "Back to your own map" : "Malte's map";
+    b.onclick = () => V10.setMalte(!V10.isMalte());
+    menu.querySelector(".more-slot")?.after(b);
+  })();
 })();
