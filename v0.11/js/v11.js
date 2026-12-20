@@ -88,4 +88,66 @@
       if (b && b.dataset.tzfrom !== from) use(b.dataset.tzfrom);
     });
   }
+
+  // ---- two maps in one, with a switch on the legend ----------------------------------------------------
+  // The first map keeps its place in the list and takes the shared name; the second leaves the list
+  // (old #mode=<second> links still work). Choice saved in localStorage atlas.<key>.
+  const FIELDS = ["title", "legend", "classify", "value", "note", "greyNoData", "trend", "shade", "matches", "children", "noDataLabel", "noDataFill"];
+  const combined = [];
+  function combine({ ids: [aId, bId], label, tabs, key, place }) {
+    const a = MODES.find(m => m.id === aId), b = MODES.find(m => m.id === bId);
+    if (!a || !b) return;
+    const grab = m => Object.fromEntries(FIELDS.map(k => [k, Object.getOwnPropertyDescriptor(m, k)]));
+    const views = { [aId]: grab(a), [bId]: grab(b) };
+    let info = null, view = store("atlas." + key) === bId ? bId : aId;
+    const apply = () => {
+      for (const k of FIELDS) { const d = views[view][k]; if (d) Object.defineProperty(a, k, { ...d, configurable: true }); else delete a[k]; }
+      if (window.MAP_INFO) { info ||= MAP_INFO[aId]; MAP_INFO[aId] = view === bId ? MAP_INFO[bId] : info; }
+    };
+    a.label = label;
+    a._ownLegend = () => (views[aId].legend.get ? views[aId].legend.get.call(a) : views[aId].legend.value);   // for the pride easter egg (v09.js)
+    a._view = () => view;
+    Object.defineProperty(a, "header", { configurable: true, get: () =>
+      `<div class="seg" role="group" aria-label="${label}">${[aId, bId].map((k, i) =>
+        `<button type="button" data-combo="${aId}:${k}" class="${k === view ? "on" : ""}" aria-pressed="${k === view}">${tabs[i]}</button>`).join("")}</div>` });
+    apply();
+    window.addEventListener("load", apply);   // MAP_INFO is filled by a later script
+    TOGGLES["combo:" + aId] = v => { view = v; store("atlas." + key, v); apply(); };
+    combined.push({ aId, bId, place });
+  }
+  combine({ ids: ["urban", "capital"], label: "City life", tabs: ["All towns & cities", "Capital only"], key: "city", place: "b" });
+  combine({ ids: ["lgbt", "lgbt-att"], label: "LGBTQ+", tabs: ["Laws", "Acceptance"], key: "lgbtview", place: "a" });
+  combine({ ids: ["vaccines", "malaria"], label: "Vaccines & malaria", tabs: ["Vaccines", "Malaria"], key: "health", place: "a" });
+  document.addEventListener("click", ev => {
+    const b = ev.target.closest?.("[data-combo]");
+    if (!b || b.classList.contains("on")) return;
+    const [id, v] = b.dataset.combo.split(":");
+    TOGGLES["combo:" + id]?.(v);
+    const st = window.APP?.state; if (st) st.highlight = null;
+    window.APP?.refresh();
+  });
+  // ---- New map groups and names (Malte's go, 2026-12-20) -----------------------------------------------
+  // Names are fixed here: later code that sets a label (profile, GDP switch) can't change them back.
+  const NAMES = { plain: "Plain", physical: "Landscape", unions: "Visa zones", weather: "Temperature & rain", fx: "Exchange rate",
+    usdeur: "Dollars & euros", english: "English", friendly: "Friendliness", politics: "Left or right", gini: "Inequality",
+    gdp: "Wealth (GDP)", growth: "Growth", hdi: "Quality of life", currency: "Currencies" };
+  for (const [id, name] of Object.entries(NAMES)) {
+    const m = MODES.find(x => x.id === id);
+    if (m) Object.defineProperty(m, "label", { configurable: true, get: () => name, set: () => {} });
+  }
+  window.V09_GROUPS = () => {
+    const have = new Set(MODES.map(m => m.id));
+    return [
+      ["World", ["visited", "plain", "political", "physical"]],
+      ["Before you go", [...MODES.filter(m => m.id.startsWith("visa-p")).map(m => m.id), "unions", "risk", "vaccines"]],
+      ["Safety", ["safety", "lgbt", "air", "water"]],
+      ["Weather", ["weather", "sun"]],
+      ["Money", ["budget", "fx", "tipping", "usdeur", "pay"]],
+      ["On the ground", ["plugs", "drive", "rides", "english", "timezone"]],
+      ["People & culture", ["langfamily", "religion", "friendly"]],
+      ["Population", ["population", "age", "life", "urban"]],
+      ["Politics", ["democracy", "corruption", "politics", "gini"]],
+      ["Economy", ["gdp", "growth", "hdi", "inflation", "currency"]],
+    ].map(([g, ids]) => [g, ids.filter(i => have.has(i))]);
+  };
 })();

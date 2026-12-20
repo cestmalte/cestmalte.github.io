@@ -254,7 +254,7 @@
   const ALIAS = { weather: "weather", climate: "weather", temperature: "weather", rain: "weather", sun: "sun", visa: "visa-p0", visas: "visa-p0",
     safety: "risk", warning: "risk", warnings: "risk", danger: "risk", crime: "safety", homicide: "safety", homicides: "safety", murder: "safety", money: "budget", cost: "budget", costs: "budget", prices: "budget",
     plug: "plugs", socket: "plugs", sockets: "plugs", language: "langfamily", languages: "langfamily", religion: "religion", driving: "drive",
-    time: "timezone", "time zone": "timezone", lgbt: "lgbt-att", gay: "lgbt-att", wealth: "gdp", gdp: "gdp", rich: "gdp", mountains: "physical",
+    time: "timezone", "time zone": "timezone", lgbt: "lgbt", "lgbtq+": "lgbt", gay: "lgbt", malaria: "vaccines", vaccine: "vaccines", health: "vaccines", capital: "urban", cities: "urban", city: "urban", urban: "urban", wealth: "gdp", gdp: "gdp", rich: "gdp", mountains: "physical",
     rivers: "physical", deserts: "physical", political: "political", borders: "plain", countries: "political",
     history: "history", historical: "history", "old borders": "history", empires: "history", colonies: "history", year: "history" };
   window.V10_FIND_MAP = findMap;

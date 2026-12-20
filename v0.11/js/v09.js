@@ -93,10 +93,11 @@
     for (const id of ["lgbt", "lgbt-att"]) {
       const m = MODES.find(x => x.id === id);
       if (!m) continue;
-      if (!orig.has(id)) orig.set(id, m.legend.map(l => l.color));
+      const L = m._ownLegend ? m._ownLegend() : m.legend;   // v0.11.1: "lgbt" also shows the acceptance map (v11.js)
+      if (!orig.has(id)) orig.set(id, L.map(l => l.color));
       // laws map lists best first; acceptance lists worst first. Rainbow runs red -> violet from worst to best.
-      const n = m.legend.length, worstFirst = id === "lgbt-att";
-      m.legend.forEach((l, i) => { l.color = on ? RAINBOW[Math.round((worstFirst ? i : n - 1 - i) * (RAINBOW.length - 1) / (n - 1))] : orig.get(id)[i]; });
+      const n = L.length, worstFirst = id === "lgbt-att";
+      L.forEach((l, i) => { l.color = on ? RAINBOW[Math.round((worstFirst ? i : n - 1 - i) * (RAINBOW.length - 1) / (n - 1))] : orig.get(id)[i]; });
       m.footer = on ? `<p class="note pride-note">🏳️‍🌈 Pride colours! Type “pride” again to switch back.</p>` : "";
     }
     document.documentElement.classList.toggle("pride", on);
@@ -165,7 +166,7 @@
 
   // ---- card rows ----------------------------------------------------------------------------
   const wrap = (title, fn) => { const s = Card.SECTIONS.find(x => x.title === title); if (s) { const b = s.rows; s.rows = c => fn(c, b(c)); } };
-  wrap("Safety", (c, r) => (d(c).att != null && window.ACTIVE_MODE?.id !== "lgbt-att" ? [...r, ["LGBTQ+ attitudes", esc(attText(c).replace(/ \(our estimate\)$/, "")) + (d(c).att_est ? est : "")]] : r));
+  wrap("Safety", (c, r) => (d(c).att != null && window.ACTIVE_MODE?.id !== "lgbt-att" && window.ACTIVE_MODE?._view?.() !== "lgbt-att" ? [...r, ["LGBTQ+ attitudes", esc(attText(c).replace(/ \(our estimate\)$/, "")) + (d(c).att_est ? est : "")]] : r));
   wrap("Economy & population", (c, r) => {
     r = r.map(x => (x && x[0] === "GDP per person (PPP)" ? ["GDP per capita (PPP)", x[1]] : x));
     return d(c).growth10 != null ? [...r, ["Growth, 10-year average", `${d(c).growth10 > 0 ? "+" : ""}${d(c).growth10.toFixed(1)}% a year <span class="small">(${d(c).growth10_y}, World Bank)</span>`]] : r;

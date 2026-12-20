@@ -195,9 +195,6 @@ body.has-year-bar .clim-key { bottom: 96px; }
 @media (max-width: 760px) { .legend:not(.open) .hist-key, .legend:not(.open) .hist-key-note { display: none !important; } }
 :root[data-theme="dark"] .hist-lab text { fill: #fff !important; }   /* the fills are darkened in dark mode, so names are always white */
 
-/* v0.10.1: Visited map before any country is marked: no borders, like the Plain map */
-#map.no-borders .country { stroke: var(--land-empty); }
-#map.no-borders .graticule, #map.no-borders .dot, #map.no-borders .rapa-nui { display: none !important; }
 
 /* v0.11: on wide screens the country card floats over the map, so the map shows all the way to the right
    edge (before, the card had its own column and the strip above it was a solid bar) */
