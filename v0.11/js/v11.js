@@ -141,7 +141,7 @@
       ["World", ["visited", "plain", "political", "physical"]],
       ["Before you go", [...MODES.filter(m => m.id.startsWith("visa-p")).map(m => m.id), "unions", "risk", "vaccines"]],
       ["Safety", ["safety", "lgbt", "air", "water"]],
-      ["Weather", ["weather", "sun"]],
+      ["Weather", ["weather", "sun", "climate"]],
       ["Money", ["budget", "fx", "tipping", "usdeur", "pay"]],
       ["On the ground", ["plugs", "drive", "rides", "english", "timezone"]],
       ["People & culture", ["langfamily", "religion", "friendly"]],
