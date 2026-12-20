@@ -98,7 +98,7 @@
   const zg = svg.append("g");
   const g = zg.append("g").attr("id", "world");
   const copies = zg.selectAll("use").data([-1, 1]).join("use").attr("href", "#world").attr("class", "world-copy");
-  let worldX0 = 0, worldW = 0, worldY0 = 0, worldY1 = 0;   // flat map extent in map units (set in layout)
+  let worldX0 = 0, worldW = 0, worldY0 = 0, worldY1 = 0, landY0 = 0, landY1 = 0;   // flat map extent in map units (set in layout)
   // Explore 2: flat map (Equal Earth) or a spinning globe (orthographic); see setGlobe()
   const flatProj = d3.geoEqualEarth();
   const globeProj = d3.geoOrthographic().clipAngle(90).rotate([-20, -15]);
@@ -185,6 +185,9 @@
     if (!GLOBE) {
       const [[x0, y0], [x1, y1]] = path.bounds({ type: "Sphere" });
       worldX0 = x0; worldW = x1 - x0; worldY0 = y0; worldY1 = y1;
+      // v0.10.1: up and down the map stops at the land (northern islands to the Southern Ocean), like Google Maps
+      const lb = path.bounds({ type: "FeatureCollection", features: shapes.filter(d => d.properties.part !== "ATA") });
+      landY0 = lb[0][1] - 16; landY1 = lb[1][1] + 16;
     }
     copies.attr("x", d => d * worldW).style("display", GLOBE ? "none" : null);
     extraLayers.forEach(l => l.draw(path, false));
@@ -353,7 +356,10 @@
     const cx = (Wd / 2 - x) / t.k;
     if (cx > worldX0 + worldW) x += Math.ceil((cx - worldX0 - worldW) / worldW) * worldW * t.k;
     else if (cx < worldX0) x -= Math.ceil((worldX0 - cx) / worldW) * worldW * t.k;
-    const y = Math.min(H / 2 - worldY0 * t.k, Math.max(H / 2 - worldY1 * t.k, t.y));
+    // v0.10.1: the land's top and bottom edges can't be dragged past the screen edges (was: past the middle);
+    // when the land is shorter than the screen it stays centred
+    const span = (landY1 - landY0) * t.k;
+    const y = span <= H ? H / 2 - (landY0 + landY1) / 2 * t.k : Math.min(-landY0 * t.k, Math.max(H - landY1 * t.k, t.y));
     return x === t.x && y === t.y ? t : d3.zoomIdentity.translate(x, y).scale(t.k);
   }
   zoom.constrain((t, ext) => wrapT(t, ext[1][1] - ext[0][1], ext[1][0] - ext[0][0]));
@@ -553,7 +559,7 @@
     // v0.9: countries as wide as the map (Russia, across the date line) can't be zoomed into: show the whole map
     if (k <= 1.05) { svg.transition().duration(600).call(zoom.transform, d3.zoomIdentity); return; }
     svg.transition().duration(600).call(zoom.transform,
-      d3.zoomIdentity.translate(width / 2, top + height / 2).scale(Math.max(1, k)).translate(-(x0 + x1) / 2, -(y0 + y1) / 2));
+      wrapT(d3.zoomIdentity.translate(width / 2, top + height / 2).scale(Math.max(1, k)).translate(-(x0 + x1) / 2, -(y0 + y1) / 2)));
   }
 
   // ---- colouring --------------------------------------------------------
@@ -915,7 +921,7 @@
       }
       const { width, height } = svg.node().getBoundingClientRect(), p = projection(ll);
       if (!p) return;
-      svg.transition().duration(900).call(zoom.transform, d3.zoomIdentity.translate(width / 2, height / 2).scale(k).translate(-p[0], -p[1]));
+      svg.transition().duration(900).call(zoom.transform, wrapT(d3.zoomIdentity.translate(width / 2, height / 2).scale(k).translate(-p[0], -p[1])));
     },
     get k() { return GLOBE ? state.gk : state.k; },
     // screen point (inside the map svg) -> [lon, lat]
