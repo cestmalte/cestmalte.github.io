@@ -75,14 +75,19 @@ body.map-moving .tooltip { display: none; }
 .zoom .view-toggle { width: 38px; padding: 0; display: grid; place-items: center; }
 .zoom .view-toggle[hidden] { display: none; }   /* v0.10.1: phones without the hidden globe option */
 .zoom .locate { display: grid; place-items: center; }
-.zoom .locate.on { color: #1a73e8; }
-.zoom .locate.busy svg { animation: v10spin 1s linear infinite; }
+.zoom .locate.on { color: var(--red); }
+.zoom .locate.busy svg { animation: v11blink .8s ease-in-out infinite alternate; }
+@keyframes v11blink { to { opacity: .35; } }
 .zoom .locate.err { color: var(--red); }
 @keyframes v10spin { to { transform: rotate(360deg); } }
-.me-dot { r: calc(5px / var(--zk, 1)); fill: #1a73e8; stroke: #fff; stroke-width: calc(2px / var(--zk, 1)); }
-.me-halo { r: calc(14px / var(--zk, 1)); fill: #1a73e8; fill-opacity: .18; }
+/* v0.11.1: "you are here" pin in the site's colours: ink body, paper ring, red dot (like the logo) */
+.me-pin { scale: calc(1 / var(--zk, 1)); }
+.me-body { fill: var(--ink); stroke: var(--paper); stroke-width: 1.6px; filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.3)); }
+.me-dot { fill: var(--red); stroke: var(--paper); stroke-width: 1.2px; }
+.me-shadow { fill: rgba(0,0,0,.28); }
+.me-halo { fill: var(--red); fill-opacity: .25; }
 @media (prefers-reduced-motion: no-preference) { .me-halo { animation: v10pulse 2s ease-out infinite; transform-box: fill-box; transform-origin: center; } }
-@keyframes v10pulse { 0% { transform: scale(.6); opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
+@keyframes v10pulse { 0% { transform: scale(.4); opacity: 1; } 100% { transform: scale(1.8); opacity: 0; } }
 
 /* Malte mode pill next to the logo */
 .malte-pill { height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid #c98a00; background: #fff6dc; color: #7a5200;
@@ -190,9 +195,6 @@ body.has-year-bar .clim-key { bottom: 96px; }
 @media (max-width: 760px) { .legend:not(.open) .hist-key, .legend:not(.open) .hist-key-note { display: none !important; } }
 :root[data-theme="dark"] .hist-lab text { fill: #fff !important; }   /* the fills are darkened in dark mode, so names are always white */
 
-/* v0.10.1: Visited map before any country is marked: no borders, like the Plain map */
-#map.no-borders .country { stroke: var(--land-empty); }
-#map.no-borders .graticule, #map.no-borders .dot, #map.no-borders .rapa-nui { display: none !important; }
 
 /* v0.11: on wide screens the country card floats over the map, so the map shows all the way to the right
    edge (before, the card had its own column and the strip above it was a solid bar) */
