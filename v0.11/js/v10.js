@@ -235,11 +235,11 @@
     input.addEventListener("keydown", ev => { if (ev.key === "Enter" && go()) { ev.preventDefault(); ev.stopImmediatePropagation(); } }, true);
   }
   // short message at the bottom of the screen
-  function toast(text) {
+  function toast(text, ms = 3500) {
     let t = document.getElementById("atlas-toast");
     if (!t) { t = document.createElement("div"); t.id = "atlas-toast"; t.className = "atlas-toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
     t.textContent = text; t.classList.add("show");
-    clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove("show"), 3500);
+    clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove("show"), ms);
   }
   function findMap(q, exactOnly) {
     q = q.toLowerCase().trim(); if (!q) return null;
@@ -251,7 +251,7 @@
     const has = f => all.find(x => f(x).toLowerCase().includes(q));
     return (all.find(([, m]) => m.label.toLowerCase().startsWith(q)) || has(([, m]) => m.label) || has(([, m]) => m.title) || has(([, , g]) => g))?.[0] || null;
   }
-  const ALIAS = { weather: "weather", climate: "weather", temperature: "weather", rain: "weather", sun: "sun", visa: "visa-p0", visas: "visa-p0",
+  const ALIAS = { weather: "weather", climate: "climate", "climate zones": "climate", koppen: "climate", "köppen": "climate", temperature: "weather", rain: "weather", sun: "sun", visa: "visa-p0", visas: "visa-p0",
     safety: "risk", warning: "risk", warnings: "risk", danger: "risk", crime: "safety", homicide: "safety", homicides: "safety", murder: "safety", money: "budget", cost: "budget", costs: "budget", prices: "budget",
     plug: "plugs", socket: "plugs", sockets: "plugs", language: "langfamily", languages: "langfamily", religion: "religion", driving: "drive",
     time: "timezone", "time zone": "timezone", lgbt: "lgbt", "lgbtq+": "lgbt", gay: "lgbt", malaria: "vaccines", vaccine: "vaccines", health: "vaccines", capital: "urban", cities: "urban", city: "urban", urban: "urban", wealth: "gdp", gdp: "gdp", rich: "gdp", mountains: "physical",
@@ -285,17 +285,29 @@
     });
     b.onclick = () => {
       b.classList.add("busy");
-      navigator.geolocation.getCurrentPosition(pos => {
+      // v0.11.1: say why it failed (it used to only flash red), and try once more with more time,
+      // because a Mac without GPS often needs longer than 10 s to find itself by Wi-Fi
+      const mac = /Mac/.test(navigator.platform || navigator.userAgent) && !("ontouchend" in document);
+      const fail = err => {
+        b.classList.remove("busy");
+        const msg = !window.isSecureContext ? "Location only works on the https:// address."
+          : err.code === 1 ? (mac ? "Location is blocked. Allow it for this site in your browser, and in System Settings → Privacy & Security → Location Services for the browser."
+            : "Location is blocked. Allow it for this site in your browser or phone settings.")
+          : mac ? "Couldn't find your location. Is Wi-Fi on? Macs find themselves by Wi-Fi." : "Couldn't find your location. Try again outside or with Wi-Fi on.";
+        b.title = msg; toast(msg, 8000);
+        b.classList.add("err"); setTimeout(() => b.classList.remove("err"), 2500);
+      };
+      const ok = pos => {
         b.classList.remove("busy"); b.classList.add("on");
         here = [pos.coords.longitude, pos.coords.latitude];
         APP.redrawLayers();
         APP.flyTo(here, 4);
         document.dispatchEvent(new CustomEvent("atlas:here", { detail: here }));   // v0.11.1: Time difference map
-      }, err => {
-        b.classList.remove("busy");
-        b.title = err.code === 1 ? "Location is blocked for this site (browser settings)" : "Couldn't find your location";
-        b.classList.add("err"); setTimeout(() => b.classList.remove("err"), 2500);
-      }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
+      };
+      navigator.geolocation.getCurrentPosition(ok, err => {
+        if (err.code === 1) return fail(err);
+        navigator.geolocation.getCurrentPosition(ok, fail, { enableHighAccuracy: true, timeout: 25000, maximumAge: Infinity });
+      }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 600000 });
     };
   }
 

@@ -5,6 +5,7 @@
 (() => {
   const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
   const TOGGLES = {};
+  const esc = t => Card.esc(t);
 
   function subToggle(m, off) {
     if (!m) return;
@@ -128,7 +129,7 @@
   });
   // ---- New map groups and names (Malte's go, 2026-12-20) -----------------------------------------------
   // Names are fixed here: later code that sets a label (profile, GDP switch) can't change them back.
-  const NAMES = { plain: "Plain", physical: "Landscape", unions: "Visa zones", weather: "Temperature & rain", fx: "Exchange rate",
+  const NAMES = { visited: "Your map", plain: "Plain", physical: "Landscape", unions: "Visa zones", weather: "Temperature & rain", fx: "Exchange rate",
     usdeur: "Dollars & euros", english: "English", friendly: "Friendliness", politics: "Left or right", gini: "Inequality",
     gdp: "Wealth (GDP)", growth: "Growth", hdi: "Quality of life", currency: "Currencies" };
   for (const [id, name] of Object.entries(NAMES)) {
@@ -138,10 +139,11 @@
   window.V09_GROUPS = () => {
     const have = new Set(MODES.map(m => m.id));
     return [
-      ["World", ["visited", "plain", "political", "physical"]],
+      ["Personal", ["visited"]],          // v0.11.2: Your map gets its own top spot (css: .mode-panel section:first-child)
+      ["World", ["plain", "political"]],
       ["Before you go", [...MODES.filter(m => m.id.startsWith("visa-p")).map(m => m.id), "unions", "risk", "vaccines"]],
       ["Safety", ["safety", "lgbt", "air", "water"]],
-      ["Weather", ["weather", "sun"]],
+      ["Weather", ["weather", "sun", "climate", "physical"]],
       ["Money", ["budget", "fx", "tipping", "usdeur", "pay"]],
       ["On the ground", ["plugs", "drive", "rides", "english", "timezone"]],
       ["People & culture", ["langfamily", "religion", "friendly"]],
@@ -150,4 +152,83 @@
       ["Economy", ["gdp", "growth", "hdi", "inflation", "currency"]],
     ].map(([g, ids]) => [g, ids.filter(i => have.has(i))]);
   };
+
+  // ---- Your map: mark US states, Chinese provinces and the UK nations as visited ---------------------------
+  // Shapes: data/regions-visited.topo.json (scripts/build_visited_regions.sh, Natural Earth, public domain),
+  // loaded the first time Your map is shown. Marks are kept on this device in localStorage atlas.regions.
+  const vis = MODES.find(m => m.id === "visited");
+  if (vis) {
+    const REG_OF = { USA: "states", CHN: "provinces", GBR: "nations" };
+    const RKEY = "atlas.regions";
+    let marked = new Set((() => { try { return JSON.parse(store(RKEY) || "[]"); } catch { return []; } })());
+    let REG = null, loading = false;
+    const saveMarks = () => store(RKEY, JSON.stringify([...marked]));
+    const regionsOf = cid => (REG ? REG.filter(f => f.properties.cid === cid) : []);
+    const anyMarked = cid => [...marked].some(r => r.startsWith(cid + "-"));
+    const shown = () => window.APP?.state.mode.id === "visited";
+    const LIGHT = "color-mix(in srgb, var(--red) 30%, var(--land-empty))";
+    Object.defineProperty(vis, "title", { configurable: true, get: () => "Your map · where you've been", set: () => {} });
+    Object.defineProperty(vis, "note", { configurable: true, get: () => "Open a country and tap “Mark as visited”. In the United States, China and the United Kingdom you can also mark states, provinces and nations on the card. Your list stays on this device.", set: () => {} });
+    vis.legend = [
+      { key: "yes", label: "Visited", color: "var(--red)" },
+      { key: "part", label: "Visited, other states or provinces not yet", color: LIGHT },
+      { key: "no", label: "Still to explore", color: "var(--land-empty)" },
+    ];
+    vis.classify = c => (c.visited ? (REG_OF[c.id] && anyMarked(c.id) ? "part" : "yes") : "no");
+    vis.shade = c => vis.legend.find(l => l.key === vis.classify(c)).color;
+    vis.value = c => {
+      if (!c.visited) return "Still to explore";
+      if (!REG_OF[c.id] || !anyMarked(c.id)) return "Visited";
+      const n = [...marked].filter(r => r.startsWith(c.id + "-")).length, all = regionsOf(c.id).length;
+      return `Visited · ${n}${all ? " of " + all : ""} ${REG_OF[c.id]}`;
+    };
+    function load() {
+      if (REG || loading) return;
+      loading = true;
+      fetch("data/regions-visited.topo.json").then(r => r.json()).then(t => {
+        REG = topojson.feature(t, t.objects[Object.keys(t.objects)[0]]).features;
+        APP.redrawLayers(); if (shown()) APP.refresh();
+      }).catch(() => { loading = false; });
+    }
+    function draw(lg, path) {
+      lg.style("display", shown() && REG ? null : "none");
+      if (!shown()) return;
+      if (!REG) { load(); return; }
+      // only countries with at least one marked region show their inner borders, and marked regions in full red
+      const fs = REG.filter(f => anyMarked(f.properties.cid));
+      lg.selectAll("path.vreg").data(fs, d => d.properties.rid).join("path").attr("class", "vreg")
+        .classed("on", d => marked.has(d.properties.rid)).attr("d", path);
+    }
+    vis.hover = (ll, c) => {
+      if (!c || !REG_OF[c.id] || !REG || !ll) return null;
+      const f = regionsOf(c.id).find(x => d3.geoContains(x, ll));
+      if (!f) return null;
+      const on = marked.has(f.properties.rid);
+      return `<strong>${esc(f.properties.rn)}</strong> <span class="tt-value">· ${esc(c.name)}</span><br><span class="tt-value">${on ? "Visited" : c.visited ? "Not this one yet" : "Still to explore"}</span>`;
+    };
+    // the card: one button per state / province / nation, only on Your map
+    function regionBlock(c) {
+      if (!shown() || !REG_OF[c.id]) return "";
+      if (!REG) { load(); return `<div class="vreg-card"><p class="small">Loading ${REG_OF[c.id]}…</p></div>`; }
+      const rs = regionsOf(c.id).slice().sort((a, b) => a.properties.rn.localeCompare(b.properties.rn));
+      const n = rs.filter(f => marked.has(f.properties.rid)).length;
+      return `<div class="vreg-card"><h3>Your ${REG_OF[c.id]} <span class="count">${n} of ${rs.length}</span></h3><div class="vreg-chips">` +
+        rs.map(f => `<button type="button" class="vreg-chip${marked.has(f.properties.rid) ? " on" : ""}" data-rid="${f.properties.rid}" aria-pressed="${marked.has(f.properties.rid)}">${esc(f.properties.rn)}</button>`).join("") + `</div></div>`;
+    }
+    if (window.X2) { const a = X2.actions; X2.actions = c => regionBlock(c) + (a ? a(c) : ""); }
+    document.addEventListener("click", ev => {
+      const b = ev.target.closest?.(".vreg-chip");
+      if (!b) return;
+      const rid = b.dataset.rid, cid = rid.split("-")[0];
+      marked.has(rid) ? marked.delete(rid) : marked.add(rid);
+      saveMarks();
+      const card = document.getElementById("card"), top = card.scrollTop;
+      if (marked.has(rid) && !COUNTRIES[cid]?.visited && window.PROFILE) PROFILE.setVisited([...PROFILE.visited(), cid]);
+      else APP.refresh();
+      card.scrollTop = top;
+      APP.redrawLayers();
+    });
+    document.addEventListener("atlas:mode", () => { if (shown()) load(); });
+    (function waitApp() { if (!window.APP?.addLayer) return setTimeout(waitApp, 150); APP.addLayer(draw); })();
+  }
 })();

@@ -913,6 +913,7 @@
     addLayer(draw) { const lg = extraAnchor.append("g"); const l = { g: lg, draw: (p, m) => draw(lg, p, m) }; extraLayers.push(l); l.draw(path, false); return lg; },
     zoomTo: id => zoomTo(id),
     redrawLayers: () => extraLayers.forEach(l => l.draw(path, false)),
+    featuresOf: id => shapes.filter(d => d.properties.id === id),
     // v0.11.1: which country (and which of its time zones) a [lon, lat] point is in
     placeAt(ll) {
       // on a coast the simplified borders can miss the point: also look a little way around it

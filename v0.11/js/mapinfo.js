@@ -1,6 +1,7 @@
 /* v0.7: "About this map" for every map: what it shows, who made the data, which edition, when we took it, a link.
    estimate: true marks maps where the values are our own researched estimates, not published figures. */
 window.MAP_INFO = {
+  climate: { what: "The five main climate groups (tropical, dry, temperate, continental, polar) wherever you point.", src: "Köppen-Geiger map, Beck et al. 2018 (CC BY 4.0)", url: "https://www.gloh2o.org/koppen/", ed: "1991–2020 climate", taken: "2026-12-19" },
   "visa-p0": { what: "Whether you need a visa for a tourist stay, and for how long you may stay.", src: "Wikipedia, “Visa requirements for … citizens” (CC BY-SA 4.0)", url: "https://en.wikipedia.org/wiki/Visa_requirements_for_German_citizens", ed: "Articles as of 13 Dec 2026", taken: "2026-12-13" },
   visited: { what: "The countries you marked as visited. Stored only on your device." },
   risk: { what: "Official travel advice from a government, on one 4-step scale. Hatched areas are regions the UK advises against visiting.", src: "Auswärtiges Amt, FCDO, US State Dept, Global Affairs Canada, Smartraveller, Dutch MFA", url: "https://www.gov.uk/foreign-travel-advice", ed: "Live advice", taken: "2026-12-14" },
