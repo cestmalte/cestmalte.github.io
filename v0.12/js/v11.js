@@ -163,6 +163,18 @@
     const NAME_OF = { USA: "United States", CHN: "China", GBR: "United Kingdom", DEU: "Germany", FRA: "France", IND: "India" };
     const RKEY = "atlas.regions" + (window.V10?.isMalte?.() ? ".malte" : "");   // Malte mode keeps its own marks
     let marked = new Set((() => { try { return JSON.parse(store(RKEY) || "[]"); } catch { return []; } })());
+    // Malte's own regions (Malte asked, 2026-12-20). Added once, so he can still untick them later.
+    const MALTE_SEED = { v: "1", regions: ["GBR-ENG", "GBR-NIR", ...["BW", "BY", "BE", "BB", "HB", "HH", "HE", "MV", "NI", "NW", "RP", "SL", "SN", "ST", "SH", "TH"].map(k => "DEU-" + k)], countries: ["LAO", "GBR", "DEU"] };   // the UK and Germany too, so their marked regions show
+    if (window.V10?.isMalte?.() && store("atlas.malte.seed") !== MALTE_SEED.v) {
+      MALTE_SEED.regions.forEach(r => marked.add(r));
+      store(RKEY, JSON.stringify([...marked]));
+      (function addCountries() {
+        if (!window.APP || !window.PROFILE?.visited) return setTimeout(addCountries, 200);
+        const v = PROFILE.visited(), add = MALTE_SEED.countries.filter(id => !v.includes(id));
+        if (add.length) PROFILE.setVisited([...v, ...add]);
+        store("atlas.malte.seed", MALTE_SEED.v);
+      })();
+    }
     let REG = null, loading = false;
     const saveMarks = () => store(RKEY, JSON.stringify([...marked]));
     const regionsOf = cid => (REG ? REG.filter(f => f.properties.cid === cid) : []);
