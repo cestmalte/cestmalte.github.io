@@ -321,7 +321,7 @@
   // ---- Malte mode (hidden): Malte's own passports and countries, without touching the visitor's profile ----
   const KEY = "worldmap.profile.v1", SAVED = "worldmap.profile.v1.visitor", FLAG = "atlas.malte";
   const MALTE = { passports: ["DEU", "POL"], home: "DEU", plug: null, malte: true,
-    visited: ["ALB", "ARE", "ARG", "AUT", "BEL", "BGR", "BIH", "BOL", "BRA", "CAN", "CHE", "CHL", "CHN", "COL", "CYN", "CYP", "CZE", "DEU", "DNK", "DOM", "ESP", "EST", "FIN", "FRA", "GBR", "GRC", "HRV", "HUN", "IDN", "IND", "IRL", "ISR", "ITA", "JAM", "JOR", "JPN", "KAZ", "KGZ", "LTU", "LUX", "LVA", "MAR", "MDA", "MLT", "MMR", "MNE", "MYS", "NLD", "OMN", "PAN", "PER", "POL", "PRT", "PSE", "ROU", "SMR", "SRB", "SVK", "SVN", "SWE", "THA", "TUR", "TWN", "URY", "USA", "VAT", "VEN", "VNM"],
+    visited: ["ALB", "ARE", "ARG", "AUT", "BEL", "BGR", "BIH", "BOL", "BRA", "CAN", "CHE", "CHL", "CHN", "COL", "CYN", "CYP", "CZE", "DEU", "DNK", "DOM", "ESP", "EST", "FIN", "FRA", "GBR", "GRC", "HRV", "HUN", "IDN", "IND", "IRL", "ISR", "ITA", "JAM", "JOR", "JPN", "KAZ", "KGZ", "LAO", "LTU", "LUX", "LVA", "MAR", "MDA", "MLT", "MMR", "MNE", "MYS", "NLD", "OMN", "PAN", "PER", "POL", "PRT", "PSE", "ROU", "SMR", "SRB", "SVK", "SVN", "SWE", "THA", "TUR", "TWN", "URY", "USA", "VAT", "VEN", "VNM"],
     wonders: ["Colosseum", "Machu Picchu", "Great Wall of China", "Taj Mahal", "Christ the Redeemer"] };
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { return null; } };
   const isMalte = () => ls(FLAG) === "1";
