@@ -1,0 +1,241 @@
+/* v0.10 additions. Loaded last. */
+
+/* while the map moves the frosted blur behind the pills is switched off: re-blurring the moving map
+   every frame is one of the most expensive things a phone can do. Slightly more solid pills instead. */
+body.map-moving .topbar .mode-btn, body.map-moving .topbar input[type="search"], body.map-moving .topbar .btn,
+body.map-moving .topbar .logo, body.map-moving .topbar .toggle.pill, body.map-moving .fy-chip {
+  -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--panel) 92%, transparent);
+}
+body.map-moving .tooltip { display: none; }
+#map { touch-action: none; }
+
+/* pull-up country card on phones (js/sheet.js): always 92% tall, slid down to its resting height */
+@media (max-width: 760px) {
+  .card { z-index: 35; height: 92%; height: 92dvh; will-change: transform; overscroll-behavior: contain; padding-top: 26px; }
+  .card:not([data-sheet="full"]) { overflow-y: hidden; }
+  .card::before { top: 9px; width: 44px; height: 5px; margin-left: -22px; background: var(--muted); opacity: .45; }
+  .card .card-close { top: 14px; }
+  /* the "For you" row makes way while a card is open, so more map shows */
+  body:has(#card:not([hidden])) .foryou { display: none; }
+}
+
+/* ---- start maps ---- */
+:root {
+  /* atlas colours (yellow, pink, green, orange, lilac, blue): Malte picked the "richer atlas" set */
+  --pol-1: #f2cf5b; --pol-2: #ee8f9c; --pol-3: #8fc47a; --pol-4: #f2a65a; --pol-5: #b08fd6; --pol-6: #7fb2e5;
+  /* Borders in history (v0.10.1): strong empire colours (set in js/history.js), blue sea, light grey land without a state */
+  --hist-1: #e04a63; --hist-2: #f2c318; --hist-3: #1f9a7f; --hist-4: #3a64c3; --hist-5: #f7931e; --hist-6: #7d2b1e;
+  --hist-land: #dcdcdc; --hist-sea: #6b93c6; --hist-line: #1f1f1f; --hist-ink: #1d1a17; --hist-dim: 0%;
+  --plain-land: #e3dccd; --phys-land: #e7e3cf;
+  --phys-m: #b39572; --phys-d: #ecd49a; --phys-p: #cfbf9c; --phys-water: #8fb8de; --phys-river: #4f8fca;
+}
+:root[data-theme="dark"] {
+  --pol-1: #8a7630; --pol-2: #8e4a57; --pol-3: #4f7a3f; --pol-4: #8f5a2c; --pol-5: #634a86; --pol-6: #3c6690;
+  --hist-1: #a8384b; --hist-2: #b59212; --hist-3: #17735f; --hist-4: #2b4b92; --hist-5: #b96e17; --hist-6: #5e2017;
+  --hist-land: #55524e; --hist-sea: #203852; --hist-line: #0d0d0d; --hist-ink: #f1e7d6; --hist-dim: 25%;
+  --plain-land: #3b3733; --phys-land: #3a3830;
+  --phys-m: #7a6448; --phys-d: #6e6240; --phys-p: #5f5642; --phys-water: #3e6386; --phys-river: #6fa3d6;
+}
+#map[data-mode="plain"] .country { stroke: var(--plain-land); stroke-width: .8px; fill: var(--plain-land) !important; }
+#map[data-mode="plain"] .graticule, #map[data-mode="plain"] .dot, #map[data-mode="plain"] .rapa-nui { display: none !important; }
+#map[data-mode="plain"] .country.hover { fill: color-mix(in srgb, var(--plain-land) 80%, var(--ink)) !important; }
+#map[data-mode="physical"] .country { stroke: color-mix(in srgb, var(--phys-land) 70%, var(--ink)); stroke-opacity: .25; fill: var(--phys-land) !important; }
+#map[data-mode="political"] .country { stroke: color-mix(in srgb, var(--paper) 40%, var(--ink)); stroke-opacity: .35; }
+#map[data-mode="physical"] .dot { opacity: .35; }
+.legend .pol-swatches { display: flex; gap: 4px; margin: 4px 0 8px; }
+.legend .pol-swatches span { width: 22px; height: 12px; border-radius: 3px; }
+.legend .phys-key { list-style: none; margin: 4px 0 6px; padding: 0; display: block !important; }
+.legend .phys-key li { display: flex; align-items: center; gap: 8px; padding: 2px 0; font-size: 13px; }
+.legend .phys-key .sw.line { height: 3px; border-radius: 2px; background: var(--phys-river); }
+.legend .phys-key .tri { width: 14px; text-align: center; font-size: 10px; color: var(--ink); }
+@media (max-width: 760px) { .legend:not(.open) .phys-key, .legend:not(.open) .pol-swatches { display: none !important; } }
+
+/* physical features (js/v10.js) */
+.phys-r { stroke: none; }
+.phys-m { fill: var(--phys-m); fill-opacity: .55; }
+.phys-d { fill: var(--phys-d); fill-opacity: .8; }
+.phys-p { fill: var(--phys-p); fill-opacity: .55; }
+.phys-lake { fill: var(--phys-water); stroke: var(--phys-river); stroke-width: .5px; vector-effect: non-scaling-stroke; }
+.phys-river { fill: none; stroke: var(--phys-river); stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.phys-river.s2 { stroke-width: 1.4px; } .phys-river.s3 { stroke-width: 1px; } .phys-river.s4 { stroke-width: .7px; stroke-opacity: .8; }
+.phys-lab text { font: italic 600 calc(11px / var(--zk, 1)) var(--serif); fill: #5a4630; text-anchor: middle; dominant-baseline: middle;
+  paint-order: stroke; stroke: color-mix(in srgb, var(--phys-land) 85%, transparent); stroke-width: calc(3px / var(--zk, 1)); stroke-linejoin: round; letter-spacing: .02em; }
+.phys-lab.k-d text { fill: #8a6420; }
+/* v0.10.1: river and lake names; labels appear in steps as you zoom in (s1 = whole world, s2 = 2x, s4 = 4x) */
+.phys-lab.water text { fill: #2f6aa3; font-weight: 500; font-size: calc(10.5px / var(--zk, 1)); }
+:root[data-theme="dark"] .phys-lab.water text { fill: #8cc0ee; }
+.phys-lab { display: none; }
+#map:not(.z2) .phys-lab.s1, #map.z2:not(.z4) .phys-lab.s2, #map.z4 .phys-lab.s4 { display: inline; }
+.phys-lab.peak text { font: 600 calc(10px / var(--zk, 1)) var(--sans); font-style: normal; fill: #3d2f22; }
+:root[data-theme="dark"] .phys-lab text { fill: #e8d9bf; }
+:root[data-theme="dark"] .phys-lab.k-d text { fill: #f0cf8a; }
+:root[data-theme="dark"] .phys-lab.peak text { fill: #f3eadb; }
+
+/* ---- globe / flat icon, locate button, my location ---- */
+.zoom .view-toggle { width: 38px; padding: 0; display: grid; place-items: center; }
+.zoom .view-toggle[hidden] { display: none; }   /* v0.10.1: phones without the hidden globe option */
+.zoom .locate { display: grid; place-items: center; }
+.zoom .locate.on { color: var(--red); }
+.zoom .locate.busy svg { animation: v11blink .8s ease-in-out infinite alternate; }
+@keyframes v11blink { to { opacity: .35; } }
+.zoom .locate.err { color: var(--red); }
+@keyframes v10spin { to { transform: rotate(360deg); } }
+/* v0.11.1: "you are here" pin in the site's colours: ink body, paper ring, red dot (like the logo) */
+.me-pin { scale: calc(1 / var(--zk, 1)); }
+.me-body { fill: var(--ink); stroke: var(--paper); stroke-width: 1.6px; filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.3)); }
+.me-dot { fill: var(--red); stroke: var(--paper); stroke-width: 1.2px; }
+.me-shadow { fill: rgba(0,0,0,.28); }
+.me-halo { fill: var(--red); fill-opacity: .25; }
+@media (prefers-reduced-motion: no-preference) { .me-halo { animation: v10pulse 2s ease-out infinite; transform-box: fill-box; transform-origin: center; } }
+@keyframes v10pulse { 0% { transform: scale(.4); opacity: 1; } 100% { transform: scale(1.8); opacity: 0; } }
+
+/* Malte mode pill next to the logo */
+.malte-pill { height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid #c98a00; background: #fff6dc; color: #7a5200;
+  font: 600 12px var(--sans); cursor: pointer; align-self: center; }
+:root[data-theme="dark"] .malte-pill { background: #3a2e12; color: #ffd36b; }
+#map[data-mode="physical"] .sphere { fill: #e4eef5; }
+:root[data-theme="dark"] #map[data-mode="physical"] .sphere { fill: #1d2a36; }
+
+/* month picker: the same frosted pill as the map picker (Doc: "stylize the menu for different months") */
+.topbar #month-wrap { position: relative; }
+.topbar #month-wrap select { appearance: none; -webkit-appearance: none; height: 36px; border-radius: 999px; padding: 0 34px 0 16px;
+  font: 600 14px var(--sans); color: var(--ink); cursor: pointer;
+  background: color-mix(in srgb, var(--panel) 70%, transparent); -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4);
+  border: 1px solid color-mix(in srgb, var(--rule) 70%, transparent); box-shadow: 0 2px 10px rgba(0, 0, 0, .07); }
+.topbar #month-wrap select:hover { border-color: var(--ink); }
+.topbar #month-wrap::before { content: "Month"; position: absolute; z-index: 1; left: 16px; top: 50%; transform: translateY(-50%); pointer-events: none;
+  font: 600 10px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.topbar #month-wrap select { padding-left: 66px; }
+.topbar #month-wrap::after { content: "▾"; position: absolute; z-index: 1; right: 14px; top: 50%; transform: translateY(-50%); pointer-events: none; font-size: 11px; color: var(--muted); }
+body.map-moving .topbar #month-wrap select { -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--panel) 92%, transparent); }
+:root[data-theme="dark"] .topbar #month-wrap select { box-shadow: 0 2px 12px rgba(0, 0, 0, .45); }
+@media (max-width: 760px) { .topbar #month-wrap { flex: 0 0 auto; } .topbar #month-wrap select { width: auto; } }
+.old-tag { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px; font: 600 11px var(--sans); color: #8a5a00; background: #fbecc8; }
+:root[data-theme="dark"] .old-tag { color: #ffd36b; background: #3a2e12; }
+.warn-hint { color: #8a4a12; }
+:root[data-theme="dark"] .warn-hint { color: #f3b27a; }
+
+/* ---- Borders in history (js/history.js) ---- */
+body:not(.hist-today) #map[data-mode="history"] .country { fill: var(--hist-land) !important; stroke: none; }
+body:not(.hist-today) #map[data-mode="history"] { background: var(--hist-sea); }
+body:not(.hist-today) #map[data-mode="history"] .sphere { fill: var(--hist-sea); }
+body:not(.hist-today) #map[data-mode="history"] .graticule { display: none; }
+#map[data-mode="history"] .dot, #map[data-mode="history"] .rapa-nui { display: none !important; }
+body.hist-today #map[data-mode="history"] .country { stroke: color-mix(in srgb, var(--paper) 40%, var(--ink)); stroke-opacity: .35; }
+.hist { stroke: var(--hist-line); stroke-opacity: .75; stroke-width: .7px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.hist-col { stroke-opacity: .5; }
+.hist-none { fill: var(--hist-land); stroke: none; }   /* v0.10.1: land without a state is one plain grey, no inner lines */
+.hist-lab text { font: 400 calc(11.5px / var(--zk, 1)) var(--serif); letter-spacing: .01em; fill: var(--hist-ink); text-anchor: middle; dominant-baseline: middle;
+  paint-order: stroke; stroke-width: calc(2.2px / var(--zk, 1)); stroke-linejoin: round; pointer-events: none; }
+.hist-lab.col text { letter-spacing: 0; }
+.hist-lab { display: none; }
+#map:not(.z2) .hist-lab.s1, #map.z2:not(.z4) .hist-lab.s2, #map.z4 .hist-lab.s4 { display: inline; }
+.year-bar { position: absolute; left: calc(var(--s4) + 300px + 16px); right: 72px; bottom: 26px; margin: 0 auto; max-width: 560px;
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 16px;
+  background: color-mix(in srgb, var(--panel) 88%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border: 1px solid var(--rule); box-shadow: 0 4px 18px rgba(0, 0, 0, .08); }
+.year-bar[hidden] { display: none; }
+body.map-moving .year-bar { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--panel); }
+.year-bar .yb-mid { flex: 1; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 12px; align-items: center; }
+.year-bar .yb-year { grid-row: span 2; font: 400 30px/1 var(--serif); min-width: 3.4ch; text-align: center; color: var(--ink); }
+.year-bar input { width: 100%; height: 30px; margin: 0; accent-color: var(--red); cursor: pointer; }
+.year-bar .yb-ends { display: flex; justify-content: space-between; font: 11px var(--sans); color: var(--muted); }
+.year-bar button { width: 36px; height: 36px; flex: 0 0 36px; border-radius: 999px; border: 1px solid var(--rule); background: var(--paper);
+  color: var(--ink); font: 600 20px/1 var(--sans); cursor: pointer; }
+.year-bar button:hover { border-color: var(--ink); }
+@media (max-width: 1100px) { .year-bar { left: 16px; bottom: auto; top: 16px; max-width: none; right: 16px; } }
+@media (max-width: 760px) { .year-bar { top: auto; bottom: 8px; left: 8px; right: 54px; padding: 6px 8px; gap: 6px; }
+  .year-bar .yb-year { font-size: 24px; } body.has-year-bar .legend { bottom: 78px; } }
+
+/* ---- Climate zones overlay ---- */
+.zoom .clim-btn { display: grid; place-items: center; }
+.zoom .clim-btn.on { color: var(--panel); background: var(--ink); border-color: var(--ink); }
+.clim { stroke: none; fill-opacity: .85; }
+body.climate-soft .clim { fill-opacity: .45; }
+:root[data-theme="dark"] body.climate-soft .clim { fill-opacity: .55; }
+/* with climate zones on, countries are see-through and only their borders show, on top of the zones */
+body.climate-on #map .country { fill: transparent !important; stroke: var(--paper); stroke-opacity: .9; stroke-width: .7px; }
+body.climate-on #map .country.hover { fill: color-mix(in srgb, var(--ink) 12%, transparent) !important; }
+body.climate-on #map .dot { opacity: .5; }
+.zoom .clim-btn:disabled { opacity: .35; cursor: not-allowed; }
+.clim-key .ck-style { display: inline-flex; margin: 8px 0 0; padding: 3px; gap: 2px; border-radius: 999px; background: var(--paper); border: 1px solid var(--rule); }
+.clim-key .ck-style button { font: 12px/1 var(--sans); color: var(--muted); background: none; border: 0; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.clim-key .ck-style button.on { background: var(--ink); color: var(--panel); font-weight: 600; }
+.clim-key { position: absolute; right: 64px; bottom: var(--s4); width: 230px; padding: 10px 12px; border-radius: var(--radius); font: 12px var(--sans);
+  background: var(--panel); border: 1px solid var(--rule); box-shadow: 0 4px 18px rgba(0, 0, 0, .08); }
+.clim-key[hidden] { display: none; }
+.clim-key .ck-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.clim-key .ck-head strong { font: 700 13px/1.3 var(--serif); font-variant: small-caps; }
+.clim-key .ck-head button { border: 0; background: none; font-size: 18px; line-height: 1; color: var(--muted); cursor: pointer; width: 28px; height: 28px; }
+.clim-key ul { list-style: none; margin: 0; padding: 0; }
+.clim-key li { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; }
+.clim-key li i { flex: 0 0 14px; height: 14px; border-radius: 3px; margin-top: 1px; opacity: .8; }
+.clim-key li small { display: block; color: var(--muted); font-size: 11px; }
+.clim-key p { margin: 6px 0 0; color: var(--muted); font-size: 10.5px; }
+body.has-year-bar .clim-key { bottom: 96px; }
+.tt-clim i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; opacity: .8; }
+@media (max-width: 760px) { .clim-key { right: 54px; left: 8px; bottom: 60px; width: auto; padding: 6px 8px 6px 10px; display: flex; align-items: center; gap: 6px; }
+  .clim-key[hidden] { display: none; } .clim-key .ck-head { order: 2; margin: 0; } .clim-key .ck-head strong, .clim-key p, .clim-key li small, .clim-key .ck-style { display: none; }
+  .clim-key ul { display: flex; flex-wrap: wrap; gap: 2px 10px; flex: 1; } .clim-key li { padding: 1px 0; font-size: 11.5px; gap: 5px; align-items: center; }
+  .clim-key li i { flex-basis: 10px; height: 10px; margin: 0; }
+  body.has-year-bar .clim-key { bottom: 78px; } }
+
+/* v0.10.1: short message (e.g. the hidden phone globe option) */
+.atlas-toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translate(-50%, 12px); z-index: 60;
+  max-width: min(92vw, 420px); padding: 10px 16px; border-radius: 12px; background: var(--ink); color: var(--panel);
+  font-size: 14px; line-height: 1.35; box-shadow: 0 6px 24px rgba(0,0,0,.25); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+.atlas-toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* v0.10.1: key of the big powers on "Borders in history" */
+.legend .hist-key { list-style: none; margin: 4px 0 6px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 3px 12px; font-size: 12.5px; }
+.legend .hist-key li { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.legend .hist-key .sw2 { display: inline-flex; flex: 0 0 auto; border-radius: 3px; overflow: hidden; }
+.legend .hist-key .sw2 i { width: 11px; height: 12px; }
+.legend .hist-key-note { margin: 2px 0 8px; font-size: 11.5px; color: var(--muted); max-width: 30ch; }
+@media (max-width: 760px) { .legend:not(.open) .hist-key, .legend:not(.open) .hist-key-note { display: none !important; } }
+:root[data-theme="dark"] .hist-lab text { fill: #fff !important; }   /* the fills are darkened in dark mode, so names are always white */
+
+
+/* v0.11: on wide screens the country card floats over the map, so the map shows all the way to the right
+   edge (before, the card had its own column and the strip above it was a solid bar) */
+@media (min-width: 761px) {
+  .layout { position: relative; }
+  .card { position: absolute; top: 100px; right: 12px; bottom: 12px; width: 400px; height: auto; margin: 0; z-index: 25;
+    border: 1px solid var(--rule); border-radius: 14px; box-shadow: 0 8px 30px rgba(0, 0, 0, .14); }
+  body:has(#card:not([hidden])) .zoom { right: calc(412px + var(--s4)); }
+  body:has(#card:not([hidden])) .year-bar { right: calc(412px + 72px); }
+  body:has(#card:not([hidden])) .credit { left: calc((100% - 412px) / 2); }
+}
+
+/* v0.11.1: Climate zones map legend */
+.clim-legend { list-style: none; margin: 4px 0 10px; padding: 0; font: 12.5px var(--sans); }
+.clim-legend li { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; }
+.clim-legend li i { flex: 0 0 14px; height: 14px; border-radius: 3px; margin-top: 1px; }
+.clim-legend li small { display: block; color: var(--muted); font-size: 11px; }
+@media (max-width: 760px) { .legend:not(.open) .clim-legend small { display: none; } }
+
+/* v0.11.2: Your map: states / provinces / nations */
+.vreg { fill: transparent; stroke: var(--paper); stroke-width: calc(.6px / var(--zk, 1)); stroke-opacity: .9; }
+.vreg.on { fill: var(--red); }
+.vreg-card { margin: var(--s3, 12px) 0; }
+.vreg-card h3 { display: flex; justify-content: space-between; align-items: baseline; }
+.vreg-card h3 .count { font: 12px var(--sans); color: var(--muted); }
+.vreg-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.vreg-chip { font: 12px/1 var(--sans); padding: 6px 9px; border-radius: 999px; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); cursor: pointer; }
+.vreg-chip:hover { border-color: var(--ink); }
+.vreg-chip.on { background: var(--red); border-color: var(--red); color: #fff; }
+/* v0.11.2: "Your map" sits on its own at the top of the map list */
+.mode-panel section:first-child { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--rule); }
+.mode-panel section:first-child h3 { display: none; }
+.mode-panel section:first-child button { font-weight: 600; display: inline-flex; align-items: center; gap: 8px; width: auto; padding-right: 16px; }
+.mode-panel section:first-child button::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 3px color-mix(in srgb, var(--red) 25%, transparent); }
+
+/* v0.11.2: the map button shows only the map name, not its group (Malte) */
+.mode-btn .mode-group { display: none; }
+
+/* v0.11.3: Settings: which countries show states / regions */
+.settings-regions { border: 1px solid var(--rule); border-radius: 10px; padding: 8px 12px 10px; margin: 12px 0; }
+.settings-regions legend { font-weight: 600; padding: 0 4px; }
+.settings-regions .sr-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; }
+.settings-regions label { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 400; margin: 0; }
+.settings-regions label .small { margin-left: auto; }
