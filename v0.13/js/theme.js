@@ -20,15 +20,27 @@
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue("--panel").trim() || (dark ? "#211e1b" : "#f7f4ed");
     if (btn) {
-      const t = "Appearance: " + LABEL[pref] + ". Click to change.";
+      const t = "Appearance: " + LABEL[pref] + ". Click to change, or press D (dark) or L (light).";
       btn.title = t; btn.setAttribute("aria-label", t);
       btn.innerHTML = `<svg class="ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[pref]}</svg>`;
     }
   }
-  if (btn) btn.addEventListener("click", () => {
-    pref = ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length];
+  function set(p) {
+    pref = p;
     try { pref === "auto" ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, pref); } catch (e) {}
     apply(); window.APP?.paint();
+  }
+  if (btn) btn.addEventListener("click", () => set(ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length]));
+  // v0.13.1: D = dark, L = light (not while typing in a field, and not as part of the hidden words "pride" and "malte")
+  let typed = "", at = 0;
+  document.addEventListener("keydown", ev => {
+    if (ev.metaKey || ev.ctrlKey || ev.altKey || ev.repeat || ev.target.closest?.("input, select, textarea, [contenteditable]")) return;
+    const k = ev.key.toLowerCase(), now = Date.now();
+    if (now - at > 1500) typed = "";
+    at = now;
+    const word = (k === "d" && typed.endsWith("pri")) || (k === "l" && typed.endsWith("ma"));
+    typed = (typed + k).slice(-5);
+    if (!word && (k === "d" || k === "l")) set(k === "d" ? "dark" : "light");
   });
   media.addEventListener("change", () => { if (pref === "auto") apply(); });
   apply();
