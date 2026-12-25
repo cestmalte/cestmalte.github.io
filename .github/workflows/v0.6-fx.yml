@@ -11,9 +11,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: python3 v0.6/scripts/update_fx.py && python3 v0.7/scripts/update_fx.py && python3 v0.8/scripts/update_fx.py && python3 v0.9/scripts/update_fx.py && python3 v0.10/scripts/update_fx.py && python3 v0.11/scripts/update_fx.py  && python3 v0.12/scripts/update_fx.py && python3 v0.12/scripts/update_fx.py python3 v0.12/scripts/update_fx.py && python3 v0.13/scripts/update_fx.py
+      - run: python3 v0.6/scripts/update_fx.py && python3 v0.7/scripts/update_fx.py && python3 v0.8/scripts/update_fx.py && python3 v0.9/scripts/update_fx.py && python3 v0.10/scripts/update_fx.py && python3 v0.11/scripts/update_fx.py  && python3 v0.12/scripts/update_fx.py && python3 v0.13/scripts/update_fx.py && python3 v0.14/scripts/update_fx.py
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
-          git add v0.6/data/fx.json v0.7/data/fx.json v0.8/data/fx.json v0.9/data/fx.json v0.10/data/fx.json v0.11/data/fx.json v0.12/data/fx.json v0.13/data/fx.json
+          git add v0.6/data/fx.json v0.7/data/fx.json v0.8/data/fx.json v0.9/data/fx.json v0.10/data/fx.json v0.11/data/fx.json v0.12/data/fx.json v0.13/data/fx.json v0.14/data/fx.json
           git diff --cached --quiet || (git commit -m "Explore 2: exchange rates $(date -u +%F)" && git push)
