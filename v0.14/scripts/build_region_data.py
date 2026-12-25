@@ -2,14 +2,13 @@
 """Values per state / province / region for the maps in js/regions.js (writes data/regions-data.json).
 Climate: monthly temperature and rain at the region's largest city, NASA POWER (MERRA-2 averages 2001-2020, open data);
          temperature corrected for the height of cities near mountains.
-Air: PM2.5 in the region's towns and cities, weighted by their size, SatPM V6.02.02 yearly mean 2022 (CC BY 4.0, 0.1 degree grid).
-Usage: pip install numpy numcodecs h5py shapely
-       python3 scripts/build_region_data.py regions.geojson ne_10m_populated_places.geojson pm25.nc
+Then run build_region_values.py, which adds people, wealth and the other figures.
+Usage: pip install numpy numcodecs shapely
+       python3 scripts/build_region_data.py regions.geojson ne_10m_populated_places.geojson
 regions.geojson = data/regions-visited.topo.json turned into GeoJSON (topojson-client's topo2geo),
-the places come from Natural Earth (public domain), pm25.nc from
-https://s3.us-west-2.amazonaws.com/v6.pm25.global/V6.02.02/GL/CoarseResolution/Annual/V6GL02.02.0p10.CNNPM25.GL.202201-202212.nc"""
+the places come from Natural Earth (public domain)."""
 import json, os, sys, urllib.request
-import h5py, numpy as np
+import numpy as np
 from numcodecs import Blosc
 from shapely.geometry import Point, shape
 
@@ -43,18 +42,7 @@ def point(var, lon, lat):
         chunks[key] = a
     return [float(v) for v in chunks[key][:12, iy % cy, ix % cx]]
 
-regions, places, nc = sys.argv[1:4]
-pm = h5py.File(nc)
-grid, lat, lon = pm["PM25"][:], pm["lat"][:], pm["lon"][:]
-
-def air(x, y):
-    """the grid cell of a town; on a coast the nearest cell with a value"""
-    iy, ix = int(abs(lat - y).argmin()), int(abs(lon - x).argmin())
-    for r in range(4):
-        z = grid[max(0, iy - r):iy + r + 1, max(0, ix - r):ix + r + 1]
-        z = z[np.isfinite(z) & (z > 0)]
-        if len(z): return float(z.mean())
-
+regions, places = sys.argv[1:3]
 towns = [(p["geometry"]["coordinates"], p["properties"]) for p in json.load(open(places, encoding="utf-8"))["features"]]
 out = {}
 for f in json.load(open(regions, encoding="utf-8"))["features"]:
@@ -64,10 +52,8 @@ for f in json.load(open(regions, encoding="utf-8"))["features"]:
             if b[0] - .1 <= xy[0] <= b[2] + .1 and b[1] - .1 <= xy[1] <= b[3] + .1 and g.distance(Point(xy)) < .03   # a harbour can lie just off the simplified coast
             and q["ADM0_A3"] in ({"CHN", "HKG", "MAC"} if cid == "CHN" else {cid})]
     here = [t for t in here if g.contains(Point(t[2]))] or here
-    if rid in CITY: name, x, y = CITY[rid]; here = here or [(1, name, (x, y))]
+    if rid in CITY: name, x, y = CITY[rid]
     else: _, name, (x, y) = max(here)
-    a = [(w, air(*xy)) for w, _, xy in here]
-    a = [(w, v) for w, v in a if v]
     t = point("T2M", x, y)
     if rid in HEIGHT:   # cell height from its air pressure, then 6 degrees per 1000 m
         cell = 44330 * (1 - (sum(point("PS", x, y)) / 12 / 1013.25) ** 0.1903)
@@ -76,7 +62,6 @@ for f in json.load(open(regions, encoding="utf-8"))["features"]:
         t = [v + shift for v in t]
     out[rid] = {"city": name, "temp": [round(v, 1) for v in t],
                 "rain": [round(v * d) for v, d in zip(point("PRECTOTCORR", x, y), DAYS)]}
-    if a: out[rid]["pm25"] = round(sum(w * v for w, v in a) / sum(w for w, _ in a), 1)
-meta = {"asOf": "2026-12-25", "climate": "NASA POWER, MERRA-2 averages 2001-2020", "air": "SatPM V6.02.02, 2022 (CC BY 4.0)"}
+meta = {"asOf": "2026-12-25", "climate": "NASA POWER, MERRA-2 averages 2001-2020"}
 json.dump({"meta": meta, "regions": dict(sorted(out.items()))}, open(os.path.join(HERE, "../data/regions-data.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
-print(len(out), "regions; without air:", [k for k, v in out.items() if "pm25" not in v])
+print(len(out), "regions")

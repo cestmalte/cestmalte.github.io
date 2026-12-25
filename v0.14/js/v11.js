@@ -12,7 +12,7 @@
     const on = {};
     for (const k of ["classify", "matches", "children", "shade", "note"]) on[k] = m[k];
     const legendDesc = Object.getOwnPropertyDescriptor(m, "legend");
-    const onLegend = () => (legendDesc.get ? legendDesc.get.call(m) : legendDesc.value);
+    const onLegend = () => [...(legendDesc.get ? legendDesc.get.call(m) : legendDesc.value), ...(window.REGIONS?.rows(m) || [])];
     const key = "atlas.sub." + m.id;
     let state = store(key) === "off" ? "off" : "on";
     const apply = () => {
@@ -200,7 +200,7 @@
     document.addEventListener("atlas:regview", () => { regOn = store("atlas.regview") !== "off"; });
     window.REGION_SETTINGS = {
       html: () => `<fieldset class="settings-regions"><legend>States and regions</legend>` +
-        `<p class="small">Countries that show their states, provinces or regions: on Your map, and on the maps for temperature, rain, best time and air. “Hide regions” under a map’s legend switches all of them off.</p><div class="sr-list">` +
+        `<p class="small">Countries that show their states, provinces or regions: on Your map, and on the maps for weather, population, wealth, homicide, life expectancy, language, religion and LGBTQ+ laws, where there are figures. “Hide regions” under a map’s legend switches all of them off.</p><div class="sr-list">` +
         Object.keys(REG_OF).map(id => `<label><input type="checkbox" name="reg-${id}" ${regCountries.has(id) ? "checked" : ""}> ${esc(NAME_OF[id])} <span class="small">(${REG_OF[id]})</span></label>`).join("") + `</div></fieldset>`,
       bind(dlg) {
         dlg.querySelectorAll(".settings-regions input").forEach(i => i.addEventListener("change", () => {
