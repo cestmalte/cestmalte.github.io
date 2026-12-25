@@ -333,7 +333,7 @@
     { n: "Continental", d: "Cold winters with snow, warm summers", c: "#8e6cc6" },
     { n: "Polar and high mountain", d: "Cold all year", c: "#9db5c8" }];
   // v0.11.1: climate zones are their own map (Weather group) instead of an overlay with a layers button
-  let CLIM = null, climLoading = false, climSoft = ls("atlas.climstyle") === "soft";
+  let CLIM = null, climLoading = false;
   const climShown = () => APP.state.mode.id === "climate";
   function loadClimate() {
     if (CLIM || climLoading) return;
@@ -397,22 +397,13 @@
     id: "climate", noRows: true, tapInfo: true, label: "Climate zones", title: "Climate zones · Köppen-Geiger",
     legend: [{ key: "z", label: "Climate zones", color: "transparent" }],
     get header() {
-      return `<ul class="clim-legend">${ZONES.slice(1).map(z => `<li><i style="background:${z.c}"></i><span>${esc(z.n)}<small>${esc(z.d)}</small></span></li>`).join("")}</ul>` +
-        `<div class="seg" role="group" aria-label="Colours"><button type="button" data-climstyle="strong" class="${climSoft ? "" : "on"}" aria-pressed="${!climSoft}">Strong</button><button type="button" data-climstyle="soft" class="${climSoft ? "on" : ""}" aria-pressed="${climSoft}">Soft</button></div>`;
+      return `<ul class="clim-legend">${ZONES.slice(1).map(z => `<li><i style="background:${z.c}"></i><span>${esc(z.n)}<small>${esc(z.d)}</small></span></li>`).join("")}</ul>`;
     },
     classify: c => (c ? "z" : null),
     shade: () => "transparent",
     value: c => { const z = mainZones(c); if (!z) return null; const [a, b] = z; return `Mostly ${a[0].n.toLowerCase()}` + (b && b[1] >= 0.15 ? `, partly ${b[0].n.toLowerCase()}` : ""); },
     hover(ll, c) { const z = climateAt(ll); return `${c ? `<strong>${esc(c.name)}</strong><br>` : ""}<span class="tt-value tt-clim">${z ? `<i style="background:${z.c}"></i>${esc(z.n)}: ${esc(z.d.toLowerCase())}` : "Climate: no data"}</span>`; },
     note: "The five main climate groups of the Köppen-Geiger system. Hover or tap anywhere to see the zone there; a country's card names its main zone. Map: Beck et al. 2018 (CC BY 4.0).",
-  });
-  document.body.classList.toggle("climate-soft", climSoft);
-  document.addEventListener("click", ev => {
-    const b = ev.target.closest?.("[data-climstyle]");
-    if (!b) return;
-    climSoft = b.dataset.climstyle === "soft"; ls("atlas.climstyle", climSoft ? "soft" : "strong");
-    document.body.classList.toggle("climate-soft", climSoft);
-    APP.refresh();
   });
   // search "climate zones" still works (v10.js)
   window.CLIMATE_ZONES = { set: on => { if (on) APP.setMode("climate"); }, get on() { return climShown(); } };
