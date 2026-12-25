@@ -151,8 +151,6 @@ body.map-moving .year-bar { -webkit-backdrop-filter: none; backdrop-filter: none
 .zoom .clim-btn { display: grid; place-items: center; }
 .zoom .clim-btn.on { color: var(--panel); background: var(--ink); border-color: var(--ink); }
 .clim { stroke: none; fill-opacity: .85; }
-body.climate-soft .clim { fill-opacity: .45; }
-:root[data-theme="dark"] body.climate-soft .clim { fill-opacity: .55; }
 /* with climate zones on, countries are see-through and only their borders show, on top of the zones */
 body.climate-on #map .country { fill: transparent !important; stroke: var(--paper); stroke-opacity: .9; stroke-width: .7px; }
 body.climate-on #map .country.hover { fill: color-mix(in srgb, var(--ink) 12%, transparent) !important; }
