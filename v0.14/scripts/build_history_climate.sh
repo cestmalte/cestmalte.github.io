@@ -1,7 +1,7 @@
 #!/bin/sh
 # v0.10: data for the "Borders in history" map and the climate zones overlay. Both load only when used.
 # Needs: npx mapshaper, python3 with rasterio.
-# 1) Borders: github.com/aourednik/historical-basemaps (GPL-3.0), one file per year, dissolved by name.
+# 1) Borders (no longer used since v0.14.5, see build_borders.py): github.com/aourednik/historical-basemaps (GPL-3.0), one file per year, dissolved by name.
 #    r = the power a territory belonged to (from SUBJECTO), only where it differs from the name.
 #    1945 is left out: that file already shows the post-1947 world (India and Pakistan, Indonesia).
 #    curl -O https://raw.githubusercontent.com/aourednik/historical-basemaps/master/geojson/world_1800.geojson (etc.)

@@ -1,417 +1,320 @@
-/* v0.10: "Borders in history" map (year slider, 1700 to today) and a climate zones overlay that works on every map.
-   Both only download their data when you use them:
-   - borders: data/history/h<year>.json, one small file per year (13-36 KB zipped), from historical-basemaps (GPL-3.0)
-   - climate: data/climate.topo.json (77 KB zipped), Köppen-Geiger main climate groups (Beck et al. 2018, CC BY 4.0)
-   Loaded after v10.js, before app.js. */
-(() => {
+/* v0.14.5: "Borders in history", rebuilt. Every change of the world's borders from 3400 BC on, on a continuous timeline.
+   This file: timeline, panel, state card, "who ruled here", events and stories. js/history-draw.js draws the map,
+   js/history-content.js holds the texts. Data: Cliopatria (CC BY 4.0), loaded when you open the map (1.3 MB zipped).
+   Loaded after history-draw.js, before app.js. */
+window.HIST = (() => {
+  const { ERAS, EVENTS, NOTES, STORIES } = HIST_CONTENT, DR = HISTDRAW;
   const esc = s => String(s ?? "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
-  const whenApp = fn => (window.APP ? fn() : setTimeout(() => whenApp(fn), 120));
+  const whenApp = fn => (window.APP ? fn() : setTimeout(() => whenApp(fn), 60));
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
+  const small = () => matchMedia("(max-width: 760px)").matches, calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const FIRST = -3400, LAST = 2012, TODAY = LAST + 1;
+  const ylab = y => (y >= TODAY ? "Today" : y < 0 ? `${-y} BC` : y < 1000 ? `AD ${y}` : String(y));
+  const era = y => (y >= TODAY ? "The map as it is now" : ERAS.filter(e => e[0] <= y).pop()?.[1] || "");
+  const active = () => window.APP?.state.mode.id === "history";
 
-  // ---- Borders in history ---------------------------------------------------------------------------
-  // v0.14: from 3000 BC. Negative = BC. Files: h<year>.json, hm<year>.json for BC (scripts/build_history14.sh)
-  const YEARS = [-3000, -2000, -1500, -1000, -700, -500, -400, -323, -200, -100, -1, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1279, 1400, 1492, 1530, 1600, 1650,
-    1700, 1715, 1783, 1800, 1815, 1880, 1900, 1914, 1920, 1930, 1938, 1960, 1994, "Today"];
-  const ylab = y => (y < 0 ? `${-y} BC` : y < 1000 ? `AD ${y}` : String(y));
-  // what was going on: shown under the year
-  const ERA = { "-3000": "First cities on the Nile, Euphrates and Indus", "-2000": "Bronze Age", "-1500": "Egypt's New Kingdom, Shang China", "-1000": "Early Iron Age", "-700": "Assyria at its height", "-500": "Persia rules from the Nile to the Indus", "-400": "Classical Greece",
-    "-323": "Alexander the Great dies", "-200": "Rome defeats Carthage, Han China begins", "-100": "Rome rules the Mediterranean", "-1": "Emperor Augustus", 100: "Rome near its largest size", 200: "Rome, Parthia, Kushan and Han", 300: "Rome splits its rule", 400: "The Huns move west", 500: "Western Rome has fallen",
-    600: "Justinian's Byzantium, Sui China", 700: "The first century of Islam", 800: "Charlemagne and Harun al-Rashid", 900: "Vikings and Magyars", 1000: "Song China, Byzantium, the Vikings in America", 1100: "The Crusades", 1200: "Just before the Mongols", 1279: "The Mongol Empire at its largest",
-    1400: "After the Black Death", 1492: "Columbus reaches America", 1530: "Aztecs and Incas fall to Spain", 1600: "Habsburgs, Ottomans, Mughals and Ming", 1650: "After the Thirty Years' War", 1700: "Before the Great Northern War", 1715: "Louis XIV dies", 1783: "The United States is born", 1800: "Napoleon rises",
-    1815: "Congress of Vienna", 1880: "Before the Scramble for Africa", 1900: "The age of empires", 1914: "The First World War begins", 1920: "New states after the war", 1930: "Between the wars", 1938: "Eve of the Second World War", 1960: "Africa's year of independence", 1994: "After the Soviet Union" };
-  // short notes on famous states, shown when you point at them
-  const NOTE = [[/^Egypt/, "Pyramids, pharaohs and 3,000 years along the Nile."], [/^Ur$|^Sumer/, "Home of the first writing and some of the first cities."], [/^Indus valley/, "Planned cities with drains, and a script nobody can read yet."], [/^Minoan/, "Palaces of Crete, home of the Minotaur story."],
-    [/^Hitti/, "Anatolian empire that fought Egypt at Kadesh."], [/^Assyria/, "Ruled from Nineveh, feared for its army."], [/^Achaemenid/, "The first Persian Empire, founded by Cyrus the Great."], [/^Greek city/, "Athens, Sparta and hundreds more, each its own state."],
-    [/^(Rome|Roman Empire|Roman Republic)/, "From one city to the whole Mediterranean."], [/^Carthag/, "Phoenician sea power, Rome's great rival."], [/^Empire of Alexander|^Macedon/, "Conquered from Greece to India in ten years, then split among his generals."], [/^Maurya|^Mauryan/, "United most of India. Its emperor Ashoka spread Buddhism."],
-    [/^Han( Empire)?$/, "Four centuries of Chinese rule. The Silk Road opened in this time."], [/^Parthian/, "Rome's rival in the east, famous for its horse archers."], [/^Kushan/, "Crossroads of Rome, India and China."], [/^Sasanian|^Sassanid/, "The last Persian empire before Islam."], [/^Gupta/, "A golden age of Indian science. The digit zero spread from here."],
-    [/^Xiongnu|^Huns|^Hunnic/, "Steppe riders who shook the empires beside them."], [/^(Byzantine|Eastern Roman)/, "The eastern half of Rome lived on until 1453."], [/^(Umayyad|Abbasid|Rashidun)/, "Islamic empire. Baghdad became the largest city in the world."], [/^Carolingian|^Frank/, "Charlemagne's realm, root of France and Germany."],
-    [/^Tang/, "Open, rich and poetic: China's golden age."], [/^Song/, "Paper money, gunpowder and the compass."], [/^Khmer/, "Built Angkor Wat."], [/^Srivijaya/, "Controlled the sea route between India and China."], [/^Holy Roman/, "Hundreds of German, Italian and Czech lands under one emperor."],
-    [/^(Great Khanate|Khanate of the Golden Horde|Ilkhanate|Chagatai|Mongol)/, "Part of the Mongol Empire, the largest land empire ever."], [/^Mali/, "Rich in gold. Its king Mansa Musa may have been the richest person ever."], [/^Inca/, "Ran the Andes with 40,000 km of roads and no wheels."], [/^Aztec|^Triple Alliance/, "Its capital stood on a lake, where Mexico City is now."],
-    [/^Ming/, "Built most of the Great Wall you see today."], [/^Teotihuacan/, "Had one of the largest pyramids in the world."], [/^Maya/, "City states with an exact calendar and their own writing."], [/^(Axum|Aksum)/, "Ethiopian trading empire, one of the first Christian states."], [/^Great Zimbabwe/, "Stone city that grew rich on gold and cattle."],
-    [/^Ottoman/, "Ruled from Istanbul on three continents for 600 years."], [/^Mughal/, "Built the Taj Mahal."], [/^Tibetan Empire/, "Once strong enough to take the Chinese capital."], [/^Khazar/, "Steppe state whose rulers became Jewish."], [/^Poland.*Lithuania|^Polish/, "Once the largest country in Europe, with an elected king."]];
-  const noteOf = n => NOTE.find(([re]) => re.test(n))?.[1] || "";
-  let yi = YEARS.indexOf(Number(ls("atlas.histyear") || NaN));
-  if (yi < 0) yi = YEARS.indexOf(1914);
-  const cache = window.V10_HIST_CACHE = {};       // year -> { feats } once loaded
-  const loading = {};
-  const year = () => YEARS[yi];
-  const isToday = () => year() === "Today";
-
-  function load(y) {
-    if (cache[y] || loading[y] || y === "Today") return;
-    loading[y] = fetch(`data/history/h${y < 0 ? "m" + -y : y}.json`).then(r => r.json()).then(async t => {
-      t.objects.b.geometries = t.objects.b.geometries.filter(g => g.type);
-      let feats = topojson.feature(t, t.objects.b).features;
-      // v0.14: the 1492 file lists the peoples of the Andes but not the Inca Empire that ruled them; it comes from the 1530 file
-      let inca = null;
-      if (y === 1492) {
-        const u = await fetch("data/history/h1530.json").then(r => r.json()).catch(() => null), i = u?.objects.b.geometries.find(g => g.properties.n === "Inca Empire");
-        if (i) { inca = topojson.feature(u, i); feats.push(inca); }
-      }
-      feats.forEach(f => {
-        f.box = d3.geoBounds(f);
-        f.area = d3.geoArea(f);
-        // label at the middle of the biggest piece
-        const g = f.geometry;
-        const polys = g.type === "MultiPolygon" ? g.coordinates : [g.coordinates];
-        let best = null, ba = -1;
-        polys.forEach(p => { const a = d3.geoArea({ type: "Polygon", coordinates: p }); if (a > ba) { ba = a; best = p; } });
-        f.lab = best ? d3.geoCentroid({ type: "Polygon", coordinates: best }) : null;
-        f.labArea = ba;
-      });
-      colourYear(t, feats, y);
-      if (inca) feats = feats.filter(f => f === inca || !f.lab || !d3.geoContains(inca, f.lab));
-      const named = feats.filter(f => f.properties.n).sort((a, b) => b.area - a.area);
-      named.forEach((f, i) => { f.rankAll = i; });
-      feats.sort((a, b) => b.area - a.area);
-      cache[y] = { feats };
-      delete loading[y];
-      if (year() === y && APP.state.mode.id === "history") APP.refresh();   // v0.10.1: also redraws the empire key
-    }).catch(e => { console.warn("history load failed", e); delete loading[y]; });
-  }
-
-  // v0.10.1: coloured like the classic "history of the world every year" maps (Malte's picture): every big
-  // power has its own strong colour, its colonies take a lighter shade of it and are labelled "(GB)", "(Fr.)" ...,
-  // land without a state is light grey and the sea is blue. Other states get strong colours that differ from
-  // their neighbours. The data only sometimes says who owned a colony, so names are matched as well.
-  const POWERS = {
-    GB: { c: "#e04a63", a: "GB", self: /^(United Kingdom.*|England( and Ireland)?|Great Britain|Scotland)$/ },
-    ES: { c: "#f2c318", a: "Sp.", self: /^(Spain|Spanish Habsburg)$/ },
-    PT: { c: "#1f9a7f", a: "Por.", self: /^Portugal$/ },
-    FR: { c: "#3a64c3", a: "Fr.", self: /^France$/ },
-    NL: { c: "#f7931e", a: "NL", self: /^(Netherlands|Neterlands|Dutch Republic|Batavian Republic)$/ },
-    RU: { c: "#7d2b1e", a: "Ru.", self: /^(Russian Empire|Russia|Tsardom of Muscovy|USSR|White Russia|Far Eastern SSR)$/ },
-    CN: { c: "#a2196e", a: "Qing", self: /^(Qing Empire|Manchu Empire|China)$/ },
-    OT: { c: "#c9562a", a: "Ot.", self: /^(Ottoman Empire|Ottoman Sultanate|Republic of Turkey|Turkey)$/ },
-    AT: { c: "#d8262f", a: "Aus.", self: /^(Austrian Empire|Habsburg Austria|Austria|Austria Hungary|Austro-Hungarian Empire)$/ },
-    DE: { c: "#4b5068", a: "Ger.", self: /^(Prussia|Brandenburg|German Empire|Germany)$/ },
-    IT: { c: "#46a84f", a: "It.", self: /^(Italy|Kingdom of Italy)$/ },
-    BE: { c: "#8b47ad", a: "Bel.", self: /^Belgium$/ },
-    DK: { c: "#8e1d30", a: "Dn.", self: /^(Denmark|Denmark-Norway|Danemark)$/ },
-    SE: { c: "#3d9bd6", a: "Sw.", self: /^(Sweden|Sweden–Norway)$/ },
-    US: { c: "#5aa469", a: "US", self: /^United States( of America)?$/ },
-    JP: { c: "#f2a25c", a: "Jp.", self: /^(Japan|Imperial Japan|Empire of Japan|Tokugawa shogunate)$/ },
-    PE: { c: "#c9a227", a: "Per.", self: /^(Persia|Iran|Safavid Empire)$/ },
-    MU: { c: "#2e7d32", a: "Mughal", self: /^Mughal Empire$/ },
-    MR: { c: "#e07b1f", a: "Mar.", self: /^(Maratha Confederacy|Mahratta states|Maratha)$/ },
+  // ---- names ---------------------------------------------------------------------------------------------------------
+  const SHORT = { "Union of Soviet Socialist Republics": "Soviet Union", "Republics of the Soviet Union": "Soviet Russia", "United States of America": "United States", "People's Republic of China": "China", "Republic of China": "China", "Commonwealth of Australia": "Australia",
+    "Argentine Republic": "Argentina", "Argentine Confederation": "Argentina", "Brazilian Republic": "Brazil", "Unitary State of Brazil": "Brazil", "Federated Republic of Brazil": "Brazil", "Federated Republic of Mexico": "Mexico", "Centralist Republic of Mexico": "Mexico", "Second Federal Republic of Mexico": "Mexico",
+    "British Colonial Empire": "British Empire", "First Bulgarian Empire": "Bulgaria", "Second Bulgarian Empire": "Bulgaria", "Mamluk Dynasty": "Delhi Sultanate", "Khalji Dynasty": "Delhi Sultanate", "Tughlaq Dynasty": "Delhi Sultanate", "Sayyid Dynasty": "Delhi Sultanate", "Lodi Dynasty": "Delhi Sultanate", "French Fifth Republic": "France", "French Fourth Republic": "France", "French Third Republic": "France", "French Second Republic": "France", "French First Republic": "France", "French Directory": "France", "French Consulate": "France", "Bourbon Kingdom of France": "France", "First French Empire": "French Empire", "Second French Empire": "France",
+    "Polish-Lithuanian Commonwealth": "Poland-Lithuania", "House of Jagiellon": "Poland-Lithuania", "Second Polish Republic": "Poland", "Holy Roman Empire Minor States": "Holy Roman Empire", "Hellenic Republic": "Greece", "Second Hellenic Republic": "Greece", "Third Hellenic Republic": "Greece", "Federated Republic of Germany": "Germany", "Federal Republic of Germany": "West Germany", "German Democratic Republic": "East Germany",
+    "Democratic People's Republic of Korea": "North Korea", "Republic of Korea": "South Korea", "Republic of the Congo": "Congo", "Democratic Republic of the Congo": "DR Congo", "Swiss Confederation": "Switzerland", "Oriental Republic of Uruguay": "Uruguay", "Weimar Republic": "Germany", "Francoist Spain": "Spain", "First Spanish Republic": "Spain", "Second Spanish Republic": "Spain", "Estado Novo": "Portugal", "Portuguese Republic": "Portugal",
+    "Islamic Republic of Iran": "Iran", "Pahlavi Dynasty": "Iran", "Qajar Dynasty": "Persia", "Safavid Dynasty": "Safavid Persia", "Afsharid Iran": "Persia", "United Kingdoms of Sweden and Norway": "Sweden-Norway", "Rattanakosin Kingdom": "Siam", "Great Socialist People's Libyan Arab Jamahiriya": "Libya", "Libyan Arab Republic": "Libya", "Socialist Federal Republic of Yugoslavia": "Yugoslavia", "Federal Republic of Yugoslavia": "Yugoslavia",
+    "Union of Myanmar": "Myanmar", "Third Saudi State": "Saudi Arabia", "Kingdom of Hejaz and Nejd": "Saudi Arabia", "Early Dynastic Period of Egypt": "Egypt", "Neo-Babylonian Empire": "Babylon", "Neo-Assyrian Empire": "Assyria", "Aztec Triple Alliance": "Aztecs", "Mayan City-States": "Maya", "Indus Valley Civilization": "Indus Valley", "Minoan civilization": "Minoans", "Kuomintang": "China", "Empire of China": "China",
+    "Russian Federation": "Russia", "Russian Republic": "Russia", "Russian State": "Russia", "Tsardom of Russia": "Russia", "Grand Principality of Moscow": "Moscow", "Habsburg Monarchy": "Austria (Habsburg)", "Turkish Republic of Northern Cyprus": "Northern Cyprus", "Hungarian People's Republic": "Hungary", "Mongolian People's Republic": "Mongolia", "Great Mongol State": "Mongolia", "Communist Cuba": "Cuba", "Communist Laos": "Laos", "Éire": "Ireland",
+    "Abbasid Caliphate/Buyid Dynasty": "Buyids", "Peru-Bolivian Confederation": "Peru-Bolivia", "East Africa Protectorate": "East Africa", "Commonwealth of The Bahamas": "Bahamas", "United Arab Republic": "United Arab Republic", "French Mandate for Syria and Lebanon": "Syria (French)", "Kimek-Kipchak confederation": "Kimek-Kipchaks", "Revolutionary Roman Republic": "Roman Republic", "Macedonian Empire": "Macedonia", "Former Yugoslav Republic of Macedonia": "North Macedonia" };
+  const cut = n => {
+    let s = n.replace(/^(\w+-\w+|\w+) Dynasty of Egypt$|^(Old|Middle|New) Kingdom of Egypt$/, "Egypt").replace(/^((First|Second|Third|Old|People's|Democratic|Socialist|Federal|Federated|Islamic|Arab|Plurinational|Co-operative) )*(Kingdom|Republic|Emirate|Sultanate|Khanate|Principality|Grand Duchy|Duchy|Archduchy|County|Margraviate|Electorate|Janapada|State|Dominion|Commonwealth|Tsardom|Union|Landgraviate|Bishopric|Prince-Bishopric|Archbishopric|Taifa|Lordship|Free City|Despotate|Patriarchate|Grand Principality) of (the )?/, "");
+    s = s.replace(/ Dynasty$/, "").replace(/^Magadha - /, "");
+    return s.charAt(0).toUpperCase() + s.slice(1);
   };
-  const POWER_NAME = { GB: "British Empire", ES: "Spain", PT: "Portugal", FR: "France", NL: "Netherlands", RU: "Russia", CN: "China (Qing)",
-    OT: "Ottoman Empire", AT: "Austria", DE: "Prussia / Germany", IT: "Italy", BE: "Belgium", DK: "Denmark", SE: "Sweden", US: "United States",
-    JP: "Japan", PE: "Persia", MU: "Mughal Empire", MR: "Marathas" };
-  const TAG = { UK: "GB", GB: "GB", British: "GB", FR: "FR", France: "FR", "Fr.": "FR", Spain: "ES", "Sp.": "ES", Portugal: "PT", Dutch: "NL",
-    Netherlands: "NL", Belgium: "BE", IT: "IT", Italy: "IT", Danemark: "DK", Denmark: "DK", RU: "RU", US: "US" };
-  // colonies the data names without saying who held them: [pattern, power, last year it applies]
-  const COLONY = [
-    [/^Portuguese |^Viceroyalty of Brazil|^Portuguese Brazil|^Angola|^Mozambique|^Delagoa Bay|^Guinea-Bissau/, "PT", 1960],
-    [/^British |^Rupert's Land|^Hudson|^Acadian|^Newfoundland|^Dominion of Newfoundland|^New South Wales|^Western Australia|^Queensland|^Victoria|^South Australia|^Northern Territory|^Cape Colony|^Natal$|^Gold Coast|^Lagos$|^Sierra Leone|^Gambia|^Malaya$|^Ceylon$|^Belize|^Jamaica|^Trinidad|^Mesopotamia|^Mandatory Palestine|^Anglo-Egyptian/, "GB", 1938],
-    [/^(Canada|Australia|New Zealand|Union of South Africa|South Africa|Rhodesia|Southern Rhodesia|Northern Rhodesia|Kenya|Uganda|Nigeria|Ghana|Sudan|Botswana|Swaziland|Lesotho|Basutoland|Malawi|Zambia|Zimbabwe|Malaysia|Guyana)$/, "GB", 1938],
-    [/^(India)$/, "GB", 1938],
-    [/^French |^Saint-Domingue|^Louisiana$|^New France|^Cayenne|^Senegal \(FR\)|^Djibouti|^Syria/, "FR", 1960],
-    [/^(Algeria|Tunisia|Morocco \(France\)|Madagascar|Ivory Coast|Gabon|Cochin China|Annam|Laos|Cambodia|French Guiana)$/, "FR", 1938],
-    [/^Viceroyalty of|^Florida|^Luisiana$|^Cuba \(Spain\)|^Hispaniola|^Santo Domingo|^Spanish |^Rio De Oro|^Philippines$/, "ES", 1880],
-    [/^Spanish |^Rio De Oro/, "ES", 1960],
-    [/^Dutch |^Netherlands Indies|^Ceylon \(Dutch\)|^Surinam|^Suriname|^Essequibo|^New Amsterdam|^Guyana \(Netherlands\)/, "NL", 1938],
-    [/^German |^Kamerun|^Togoland/, "DE", 1914],
-    [/^Italian |^Libya|^Eritrea/, "IT", 1938],
-    [/^Belgian |^Zaire \(Belgium\)|^Rwanda \(Belgium\)|^Congo Free State/, "BE", 1938],
-    [/^(Greenland|Iceland|Virgin Islands|Finnmark)/, "DK", 1938],
-    [/^(Puerto Rico|Philippines)$/, "US", 1938],
-    [/^(Korea|Taiwan|Manchuria)$/, "JP", 1938],
-    [/^Grand Duchy of Finland/, "RU", 1914],
-  ];
-  // peoples without a state of their own: shown as light grey land like on the reference maps
-  const STATELESS = /None|[Cc]ulture|[Cc]omplex$|[Ff]ocus$|farmers|foraging|fishing|gatherers|pastoral|nomads|chiefdoms? and|Aborigin|Paleo-|Tasmanian|Bantu|Khoisan|Saami|S[áa]mi|Ainus?$|Austronesian|Dravidians|Semites|Yamnaya|Afanasevo|Guanches|J[ōo]mon|Thule|Dorset|Inuit|Arawaks|Tupis|Ge$|Siberians|Tungus|hunter|gatherer|cultures|peoples|tribes|Aboriginal|Polynesians|Papuans|^Papu$|^Africa$|Chukchi|Koryaks|Itelmen|Ainu|Inupiaq|Suspiaq|Yup'ik|Eyaq|Athabascan|T'atsaot'ine|Sahtu|Cree|Innu|Mi'kma'ki|Mapuche|Shuar|^Mayas?$|^Ma[oā]ori$/i;
-  const inNorthAmerica = ll => ll && ll[0] > -170 && ll[0] < -52 && ll[1] > 24 && ll[1] < 75;
-  const inAustralia = ll => ll && ll[0] > 112 && ll[0] < 155 && ll[1] > -45 && ll[1] < -10;
-  const NA_STATES = /^(United States( of America)?|Canada|Mexico|Greenland)$/;
-  const powerOf = name => Object.keys(POWERS).find(k => POWERS[k].self.test(name));
-  const SHORT = { "United States of America": "United States", "United Kingdom of Great Britain and Ireland": "United Kingdom",
-    "Polish–Lithuanian Commonwealth": "Poland-Lithuania", "central Asian khanates": "Central Asian khanates", "Austro-Hungarian Empire": "Austria-Hungary",
-    "Austria Hungary": "Austria-Hungary", "Kingdom of the Two Sicilies": "Two Sicilies" };
-  const shortName = n => (SHORT[n] || n).replace(/\s*\((UK|GB|FR|France|Fr\.|Spain|Sp\.|Portugal|Dutch|Netherlands|Belgium|IT|Italy|Danemark|Denmark|RU|US|Egypt)\)$/, "").replace(/^Viceroyalty of (the )?/, "");
-  const STRONG = ["#d1495b", "#e9a93b", "#5b9e78", "#00798c", "#30638e", "#8d6a9f", "#c46a7c", "#9aae5e", "#e76f51", "#4f86b0", "#a7766a", "#6d597a", "#b07b3c", "#2a9d8f"];
-  const hashOf = s => [...s].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
-  const lighter = hex => d3.interpolateRgb(hex, "#ffffff")(0.38);
+  const names = [];
+  const full = s => DR.D.states[s][0], short = s => (names[s] ||= SHORT[full(s)] || cut(full(s))), colour = s => DR.D.states[s][2];
+  const noteOf = s => NOTES.find(([re]) => re.test(full(s)))?.[1] || "";
+  const LAND = 134.9e3;   // land without Antarctica, in 1000 km²
+  const area = km => (km >= 1000 ? `${(km / 1000).toFixed(km >= 9950 ? 0 : 1)} million km²` : km >= 1 ? `${d3.format(",")(km * 1000)} km²` : "under 1,000 km²");
+  const share = km => { const p = km / LAND * 100; return p >= 10 ? `${Math.round(p)}%` : p >= 1 ? `${p.toFixed(1)}%` : p >= .1 ? `${p.toFixed(1)}%` : "<0.1%"; };
+  const lifeOf = s => { const l = DR.D.of[s]; return { a: Math.min(...l.map(r => r.a)), b: Math.max(...l.map(r => r.b)), max: l.reduce((m, r) => (r.km > m.km ? r : m)) }; };
+  const now = s => DR.D.of[s].find(r => r.a <= year && r.b >= year);
+  const span = (a, b) => (b >= LAST ? `since ${ylab(a)}` : a === b ? ylab(a) : a < 0 && b < 0 ? `${-a} to ${-b} BC` : a >= 0 && b >= 0 && a < 1000 && b < 1000 ? `AD ${a} to ${b}` : `${ylab(a)} to ${b < 1000 ? ylab(b) : b}`);
 
-  function colourYear(t, feats, y) {
-    const yr = Number(y) || 2000, old = yr < 1530;
-    feats.forEach(f => {
-      const n = f.properties.n || "", r = f.properties.r || "";
-      f.pw = null; f.colony = false; f.tag = "";
-      if (!n) { f.grey = true; return; }
-      // v0.14: before the age of empires nobody is anybody's colony, and in 1492 the Americas are peoples, not states
-      if (old) {
-        if (STATELESS.test(n) || (yr === 1492 && f.lab && f.lab[0] < -30 && !/Inca|Aztec|Tarasc|Triple|Maya|Chim/.test(n)) || inAustralia(f.lab)) f.grey = f.people = true;
-        else if (r === "Mongol Empire" || (yr === 1279 && /^Ilkhanate/.test(n))) f.mongol = true;   // its four khanates and the lands that paid tribute share one colour
-        return;
-      }
-      let pw = r ? powerOf(r) : null;
-      const m = n.match(/\(([^)]+)\)$/);
-      if (!pw && m && TAG[m[1]]) pw = TAG[m[1]];
-      if (!pw) for (const [re, k, last] of COLONY) if (yr <= last && re.test(n)) { pw = k; break; }
-      const own = powerOf(n);
-      if (own && (!pw || pw === own)) { f.pw = own; return; }
-      if (pw) { f.pw = pw; f.colony = true; f.tag = POWERS[pw].a; return; }
-      if (r && STATELESS.test(r)) { f.grey = true; return; }
-      if (STATELESS.test(n) || (inAustralia(f.lab) && yr <= 1815) || (inNorthAmerica(f.lab) && yr <= 1815 && !NA_STATES.test(n))) f.grey = true;
-    });
-    // strong colours for the other states, different from every neighbour
-    const nb = topojson.neighbors(t.objects.b.geometries);
-    feats.forEach(f => { f.fill = f.grey ? null : f.pw ? (f.colony ? lighter(POWERS[f.pw].c) : POWERS[f.pw].c) : undefined; });
-    feats.forEach(f => { if (f.mongol) f.fill = "#c0583f"; });
-    const order = feats.map((f, i) => i).filter(i => feats[i].fill === undefined).sort((a, b) => (nb[b] || []).length - (nb[a] || []).length);
-    for (const i of order) {
-      const f = feats[i];
-      // a colour counts as taken when it is close to a neighbour's (not only the same), so neighbours always look different
-      const used = (nb[i] || []).map(j => feats[j].fill).filter(Boolean).map(c => d3.lab(c));
-      const far = c => { const a = d3.lab(c); return used.every(u => Math.hypot(a.l - u.l, a.a - u.a, a.b - u.b) > 28); };
-      const start = hashOf(f.properties.n) % STRONG.length;
-      f.fill = STRONG[start];
-      for (let k = 0; k < STRONG.length; k++) { const c = STRONG[(start + k) % STRONG.length]; if (far(c)) { f.fill = c; break; } }
-    }
-    feats.forEach(f => {
-      if (!f.fill) return;
-      const c = d3.rgb(f.fill), lum = (0.299 * c.r + 0.587 * c.g + 0.114 * c.b) / 255;
-      f.ink = lum < 0.55 ? "#ffffff" : "#1d1a17";
-      const nm = f.properties.n === "Manchu Empire" && yr >= 1912 ? "China" : shortName(f.properties.n);   // the data keeps the old name after 1912
-      f.text = f.colony ? `${nm} (${f.tag})` : nm;
-    });
+  // ---- the year ----------------------------------------------------------------------------------------------------------
+  // the timeline gives recent centuries more room, because far more changed (and is known)
+  const AT = d3.scaleLinear([FIRST, -1000, 1, 1000, 1500, 1800, 1950, LAST, TODAY], [0, .1, .26, .46, .62, .79, .94, .985, 1]).clamp(true);
+  const fix = y => { y = Math.max(FIRST, Math.min(TODAY, Math.round(y))); return y === 0 ? 1 : y; };
+  const fromHash = () => { const m = /[#&]y=(-?\d+|today)/i.exec(location.hash); return m ? (/today/i.test(m[1]) ? TODAY : fix(+m[1])) : null; };
+  let year = fromHash() ?? fix(Number(ls("atlas.histyear") === "Today" ? TODAY : ls("atlas.histyear") || 1650));
+  let ready = false, failed = false, story = null, at = 0, sel = null, spot = null, hashTimer = 0;   // sel: state on the card, spot: { ll, id } the place that was tapped
+  const isToday = () => year >= TODAY;
+
+  function set(y, { fade = 160, by } = {}) {
+    y = fix(y);
+    const was = year; year = y;
+    if (by !== "play") stop();
+    if (by !== "story" && by !== "play" && story) endStory();
+    const flip = was >= TODAY !== y >= TODAY;
+    document.body.classList.toggle("hist-today", active() && isToday());
+    if (ready) { DR.setYear(Math.min(LAST, y), fade); if (active()) DR.show2(!isToday()); }
+    if (flip && active()) { if (isToday()) close(); else if (APP.state.selected || APP.state.part) APP.select(null); }
+    bar?.sync(); if (flip && active()) APP.refresh(); else panel();
+    if (sel != null || spot) card();
+    ls("atlas.histyear", isToday() ? "Today" : String(y));
+    clearTimeout(hashTimer); hashTimer = setTimeout(() => { if (active()) APP.writeHash(); }, 400);
+  }
+  DR.show2 = v => { if (DR.on !== v) DR.show(v); };
+
+  // events stay on the map for a while: longer in ages where less is known
+  const linger = y => (y < -500 ? 60 : y < 500 ? 25 : y < 1500 ? 14 : y < 1900 ? 7 : 3);
+  const eventsAt = y => EVENTS.filter(e => e.y <= y && y <= e.y + linger(e.y)).slice(-4).reverse();
+
+  // ---- play -----------------------------------------------------------------------------------------------------------------
+  let raf = 0, speed = Number(ls("atlas.histspeed")) || 1, only = null;
+  function play(until = TODAY, from) {
+    stop(); if (from != null) set(from, { by: "play" }); else if (year >= until) set(FIRST, { by: "play" });
+    let t = AT(year), last = performance.now(), drawn = 0; const end = AT(until);
+    const step = n => {
+      t += Math.min(80, n - last) / 1000 * speed / 80; last = n;     // 80 seconds from the first cities to today
+      const y = Math.min(until, fix(AT.invert(t)));
+      if (y !== year && n - drawn > 110) { drawn = n; set(y, { fade: 150, by: "play" }); }
+      if (t >= end || y >= until) { stop(); if (only) { only = null; DR.pick(null); card(); } return; }
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step); bar?.sync();
+  }
+  function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; if (only) { only = null; if (!story) DR.pick(null); } bar?.sync(); } }
+  // run through the years to y (stories)
+  function glide(y, done) {
+    cancelAnimationFrame(raf); raf = 0;
+    if (calm) { set(y, { by: "story" }); return done?.(); }
+    const a = AT(year), b = AT(y), t0 = performance.now(), ms = Math.min(2600, 700 + Math.abs(b - a) * 9000); let drawn = 0;
+    const step = n => {
+      const u = Math.min(1, (n - t0) / ms), q = u >= 1 ? y : fix(AT.invert(a + (b - a) * d3.easeCubicInOut(u)));
+      if (q !== year && (u >= 1 || n - drawn > 110)) { drawn = n; set(q, { fade: 140, by: "story" }); }
+      if (u < 1) raf = requestAnimationFrame(step); else { raf = 0; bar?.sync(); done?.(); }
+    };
+    raf = requestAnimationFrame(step);
   }
 
-  function drawHistory(lg, path, moving) {
-    const on = APP.state.mode.id === "history" && !isToday();
-    const data = on ? cache[year()] : null;
-    lg.style("display", data ? null : "none");
+  // ---- timeline --------------------------------------------------------------------------------------------------------------
+  const ICON = { play: `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>`, pause: `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M7 5.5h3.5v13H7zM13.5 5.5H17v13h-3.5z"/></svg>` };
+  let bar = null;
+  function timeline() {
+    const el = document.createElement("div"); el.className = "hbar"; el.hidden = true;
+    el.innerHTML = `<div class="hb-top"><button type="button" class="hb-play" aria-label="Play through history">${ICON.play}</button>
+        <button type="button" class="hb-year" title="Type a year"></button><form class="hb-form" hidden><input type="text" inputmode="text" aria-label="Go to year, for example 1453 or 44 BC" placeholder="1453 or 44 BC" enterkeyhint="go"></form>
+        <p class="hb-now" aria-live="polite"></p>
+        <button type="button" class="hb-speed" title="Speed" aria-label="Speed"></button><button type="button" class="hb-prev" aria-label="One change back" title="One change back (←)">‹</button><button type="button" class="hb-next" aria-label="One change on" title="One change on (→)">›</button></div>
+      <div class="hb-line"><svg aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 1000 30"></svg><div class="hb-labels" aria-hidden="true"></div><i class="hb-knob"></i>
+        <input type="range" min="0" max="2000" step="1" aria-label="Year"></div>`;
+    document.querySelector(".map-wrap").appendChild(el);
+    const $ = s => el.querySelector(s), range = $("input[type=range]"), yb = $(".hb-year"), form = $(".hb-form"), inp = form.querySelector("input");
+    $(".hb-labels").innerHTML = [[-3000, "3000 BC"], [-1000, "1000 BC"], [1, "AD 1"], [500, "500"], [1000, "1000"], [1500, "1500"], [1800, "1800"], [1900, "1900"], [TODAY, "Today"]].map(([y, t]) => `<span style="left:${AT(y) * 100}%"${[-3000, 500, 1900].includes(y) ? ' class="wide"' : ""}>${t}</span>`).join("");
+    range.addEventListener("input", () => { let y = AT.invert(range.value / 2000); if (range.value >= 1994) y = TODAY; set(y, { fade: 0 }); });
+    range.addEventListener("keydown", ev => { if (/^Arrow(Left|Right)$/.test(ev.key)) { ev.preventDefault(); ev.stopPropagation(); change(ev.key === "ArrowLeft" ? -1 : 1); } });
+    $(".hb-play").onclick = () => (raf && !story ? stop() : (endStory(), play()));
+    $(".hb-prev").onclick = () => change(-1); $(".hb-next").onclick = () => change(1);
+    $(".hb-speed").onclick = () => { speed = { .5: 1, 1: 2, 2: 4, 4: .5 }[speed] || 1; ls("atlas.histspeed", String(speed)); sync(); };
+    yb.onclick = () => { stop(); yb.hidden = true; form.hidden = false; inp.value = ""; inp.focus(); };
+    const closeForm = () => { form.hidden = true; yb.hidden = false; };
+    form.onsubmit = ev => { ev.preventDefault(); const m = /(-?\d+)\s*(b\.?\s*c|v\.?\s*chr)?/i.exec(inp.value); if (/today|heute/i.test(inp.value)) set(TODAY); else if (m) set(m[2] ? -Math.abs(+m[1]) : +m[1]); closeForm(); };
+    inp.onblur = closeForm; inp.addEventListener("keydown", ev => { ev.stopPropagation(); if (ev.key === "Escape") closeForm(); });
+    function draw() {   // how much changed when, and a tick for every event
+      const n = new Array(100).fill(0);
+      DR.D.recs.forEach(r => { n[Math.min(99, AT(r.a) * 100 | 0)]++; });
+      const m = d3.max(n), h = v => 22 * Math.sqrt(v / m), x = i => i * 10 + 5;
+      $(".hb-line svg").innerHTML = `<path class="hb-hill" d="M0 26${n.map((v, i) => `L${x(i)} ${(26 - h(v)).toFixed(1)}`).join("")}L1000 26Z"/>` + EVENTS.map(e => `<rect class="hb-ev" x="${(AT(e.y) * 1000 - 1).toFixed(1)}" y="22" width="1.6" height="8"/>`).join("");
+    }
+    function sync() {
+      range.value = Math.round(AT(year) * 2000); range.setAttribute("aria-valuetext", ylab(year)); $(".hb-knob").style.left = AT(year) * 100 + "%";
+      yb.textContent = ylab(year); const pb = $(".hb-play"), p = !!raf && !story; if (pb.dataset.on !== String(p)) { pb.dataset.on = p; pb.innerHTML = p ? ICON.pause : ICON.play; pb.setAttribute("aria-label", p ? "Pause" : "Play through history"); }
+      $(".hb-speed").textContent = speed === .5 ? "½×" : speed + "×";
+      const e = !isToday() && eventsAt(year)[0], t = e ? `<b>${esc(e.t)}</b><small>${ylab(e.y)}</small>` : `<b>${esc(era(year))}</b>`; const now = $(".hb-now"); if (now.dataset.t !== t) { now.dataset.t = t; now.innerHTML = t; }
+    }
+    return { el, sync, draw };
+  }
+  // to the next year in which a border moved
+  function change(d) {
+    if (!ready) return;
+    if (d > 0) { const n = DR.steps.find(s => s > year); set(n ?? TODAY); }
+    else { if (isToday()) return set(LAST); const k = DR.stepOf(year); set(DR.steps[k] < year ? DR.steps[k] : DR.steps[Math.max(0, k - 1)]); }
+  }
+
+  // ---- panel (the map's key) ---------------------------------------------------------------------------------------------------
+  const SW = [["names", "Names"], ["cities", "Cities"], ["events", "Events"], ["today", "Today's borders"]];
+  SW.forEach(([k]) => { const v = ls("atlas.hist." + k); if (v) DR.opt[k] = v === "1"; });
+  const title = () => (isToday() ? "Borders today" : `The world in ${ylab(year)}`);
+  function top() {
+    if (isToday()) return "";
+    if (failed) return `<p class="hp-note">The old borders could not be loaded. <button type="button" class="link" data-h="retry">Try again</button></p>`;
+    if (!ready) return `<p class="hp-note">Loading 5,400 years of borders…</p>`;
+    const S = DR.slice(year), by = d3.rollups(S.recs, v => d3.sum(v, r => r.km), r => short(r.s)).slice(0, 7).sort((a, b) => b[1] - a[1]), m = by[0]?.[1] || 1;
+    return `<ol class="hp-top">${by.map(([n, km]) => { const s = S.recs.find(r => short(r.s) === n).s; return `<li><button type="button" data-h="state" data-s="${s}"><i style="background:${colour(s)}"></i><span>${esc(n)}</span><small>${share(km)}</small><b style="width:${Math.max(2, km / m * 100)}%;background:${colour(s)}"></b></button></li>`; }).join("")}</ol>
+      <p class="hp-note">Largest by share of the world's land. ${S.recs.length} ${S.recs.length === 1 ? "state" : "states"} on the map${year < 1500 ? ". Plain land: peoples without a state, or nothing known" : ""}.</p>`;
+  }
+  const chips = () => `<div class="hp-chips">${SW.map(([k, t]) => `<button type="button" data-h="opt" data-k="${k}" aria-pressed="${DR.opt[k]}">${t}</button>`).join("")}</div>`;
+  const header = () => `<div class="hp"><div class="hp-live">${top()}</div>${isToday() ? "" : chips()}
+      <button type="button" class="hp-stories" data-h="stories"><span>Stories</span><small>${STORIES.length} journeys through time</small></button>
+      <label class="hp-find"><span class="visually-hidden">Find a state of the past</span><input type="search" placeholder="Find a state, e.g. Inca Empire" autocomplete="off" data-h-find></label><div class="hp-hits"></div></div>`;
+  let panelKey = "";
+  function panel() {   // only the part that changes with the year, so typing in the search field isn't interrupted
+    const lg = document.getElementById("legend"); if (!active() || !lg) return;
+    const h = lg.querySelector("h2"), l = lg.querySelector(".hp-live"); if (h) h.textContent = title();
+    const key = ready ? DR.stepOf(year) + "|" + (year < 1500) + isToday() : ""; if (!l || (key && key === panelKey && l.childElementCount)) return;
+    panelKey = key; l.innerHTML = top();
+  }
+
+  // ---- card: a state, or a place ---------------------------------------------------------------------------------------------------
+  const el = document.createElement("aside"); el.id = "hcard"; el.className = "hcard"; el.hidden = true; el.setAttribute("aria-label", "History card");
+  function chart(s) {   // its size over time
+    const l = [...DR.D.of[s]].sort((p, q) => p.a - q.a), L = lifeOf(s); if (L.b - L.a < 8) return "";
+    const x = d3.scaleLinear([L.a, L.b + 1], [0, 340]), y = d3.scaleLinear([0, L.max.km], [64, 4]); let d = "M0 64";
+    l.forEach((r, i) => { const p = l[i - 1]; if (p && r.a > p.b + 30) d += `V64H${x(r.a).toFixed(1)}`; d += `L${x(r.a).toFixed(1)} ${y(r.km).toFixed(1)}`; if (!l[i + 1] || l[i + 1].a > r.b + 1) d += `L${x(r.b + 1).toFixed(1)} ${y(r.km).toFixed(1)}`; });
+    const c = year >= L.a && year <= L.b ? `<line x1="${x(year)}" x2="${x(year)}" y1="0" y2="64" class="hc-cur"/>` : "";
+    return `<div class="hc-chart" data-h="scrub" data-a="${L.a}" data-b="${L.b}"><svg viewBox="0 0 340 66" preserveAspectRatio="none" role="img" aria-label="Size over time"><path d="${d}V64Z" fill="${colour(s)}"/>${c}</svg><p><span>${ylab(L.a)}</span><span>Its size over time</span><span>${L.b >= LAST ? "now" : ylab(L.b)}</span></p></div>`;
+  }
+  const heirCache = new Map();
+  function heirs(r) {   // today's countries whose cities lie inside
+    if (!heirCache.has(r.g)) { const n = new Map(); for (const c of window.NAMES?.places?.cities || []) if (COUNTRIES[c[1]] && DR.inside(r.g, c[2], c[3])) n.set(c[1], (n.get(c[1]) || 0) + 1); heirCache.set(r.g, [...n].sort((p, q) => q[1] - p[1]).map(p => p[0])); }
+    return heirCache.get(r.g);
+  }
+  function stateHtml(s) {
+    const L = lifeOf(s), r = now(s), note = noteOf(s), bl = r && DR.D.blocks[r.bl], h = r ? heirs(r) : [];
+    return `<header><i style="background:${colour(s)}"></i><div><h2>${esc(short(s))}</h2><p>${full(s) !== short(s) ? esc(full(s)) + " · " : ""}${span(L.a, L.b)}</p></div></header>
+      ${bl ? `<p class="hc-part">Part of: <b>${esc(bl)}</b></p>` : ""}${note ? `<p class="hc-note">${esc(note)}</p>` : ""}
+      ${r ? `<dl><div><dt>In ${ylab(year)}</dt><dd>${area(r.km)}</dd></div><div><dt>At its largest</dt><dd>${area(L.max.km)} <button type="button" class="link" data-h="go" data-y="${L.max.a}">${ylab(L.max.a)} ›</button></dd></div></dl>` : `<p class="hc-gone">Not on the map in ${ylab(year)}. <button type="button" class="link" data-h="go" data-y="${L.max.a}">Go to ${ylab(L.max.a)}, when it was largest ›</button></p>`}
+      ${chart(s)}
+      <div class="hc-btns"><button type="button" data-h="life">${ICON.play}Watch it rise and fall</button>${DR.D.states[s][1] ? `<a href="https://en.wikipedia.org/wiki/${encodeURIComponent(DR.D.states[s][1].replace(/ /g, "_"))}" target="_blank" rel="noopener">Wikipedia ↗</a>` : ""}</div>
+      ${h.length ? `<h3>Today here</h3><p class="hc-heirs">${h.slice(0, 12).map(id => `<button type="button" data-h="country" data-id="${id}">${window.FLAGS?.img?.(id) || ""}${esc(COUNTRIES[id].name)}</button>`).join("")}${h.length > 12 ? `<span>and ${h.length - 12} more</span>` : ""}</p>` : ""}`;
+  }
+  const spotName = () => { const c = spot.id && COUNTRIES[spot.id], n = (window.NAMES?.places?.cities || []).map(q => [q, d3.geoDistance([q[2], q[3]], spot.ll) * 6371]).filter(q => q[1] < 130).sort((p, q) => p[1] - q[1])[0]; return n ? `Near ${n[0][0].split(",")[0]}${c ? `, ${c.name}` : ""}` : c ? c.name : "This place"; };
+  function spotHtml() {
+    const l = spot.list ||= DR.rulers(spot.ll); if (!l.length && !spot.id) return "";
+    const nm = spot.name ||= spotName();
+    return `<h3>Who ruled here</h3><p class="hc-where">${esc(nm)}</p><ol class="hc-rulers">${l.map(q => `<li class="${q.a <= year && q.b >= year ? "on" : ""}"><button type="button" data-h="ruler" data-y="${q.a}" data-b="${q.b}" data-s="${q.s}"><i style="background:${colour(q.s)}"></i><span>${esc(short(q.s))}</span><small>${span(q.a, q.b)}</small></button></li>`).join("")}
+      ${spot.id ? `<li class="${isToday() ? "on" : ""}"><button type="button" data-h="country" data-id="${spot.id}"><i class="hc-now"></i><span>${esc(COUNTRIES[spot.id].name)}</span><small>today ›</small></button></li>` : ""}</ol>${l.length ? "" : `<p class="hc-note">No state is recorded here before today's.</p>`}`;
+  }
+  let ev = null;
+  function card(fresh) {
+    const wasScroll = el.scrollTop, on = active() && ready && (sel != null || spot || ev);
+    el.hidden = !on; document.body.classList.toggle("hcard-open", !!on && !el.hidden);
     if (!on) return;
-    if (!data) { load(year()); return; }
-    lg.selectAll("path.hist").data(data.feats, d => d.properties.n + "|" + year()).join("path")
-      .attr("class", d => `hist${d.fill ? "" : d.people ? " hist-none hist-people" : " hist-none"}${d.colony ? " hist-col" : ""}`)
-      .style("fill", d => (d.fill ? `color-mix(in srgb, #000 var(--hist-dim, 0%), ${d.fill})` : null))
-      .attr("d", path);
-    if (moving) { lg.selectAll("g.hist-lab").style("display", "none"); return; }
-    const proj = path.projection();
-    const front = ll => { if (!APP.globe) return true; const r = proj.rotate(); return d3.geoDistance(ll, [-r[0], -r[1]]) < Math.PI / 2 - 0.1; };
-    // labels that don't overlap: the biggest countries first, more as you zoom in. The flat map zooms by
-    // scaling the drawing, so it works out which labels fit at 1x, 2x and 4x once; the globe redraws anyway.
-    // v0.10.1: big states get big serif names (sized to fit inside), colonies a smaller "Name (GB)"
-    const S = proj.scale();
-    const cands = [];
-    data.feats.forEach(f => {
-      if (!f.text || !f.lab || f.lab[1] < -60 || !front(f.lab)) return;
-      const p = proj(f.lab); if (p) cands.push({ f, p });
-    });
-    cands.sort((x, y) => y.f.labArea - x.f.labArea);
-    const tiers = APP.globe ? [1] : [1, 2, 4];
-    const labs = [];
-    for (const k of tiers) {
-      const placed = [];
-      for (const { f, p } of cands) {
-        const side = Math.sqrt(f.labArea) * S * k, len = f.text.length;
-        const lo = f.colony ? 7.5 : 8.5, hi = f.colony ? 13 : 30;
-        let size = Math.min(hi, side * 1.1 / (len * 0.56), side * 0.42);
-        if (size < lo * 0.7) continue;
-        size = Math.max(lo, size);
-        const w = (len * 0.56 * size + 4) / k / 2, h = size * 0.62 / k;
-        const box = [p[0] - w, p[1] - h, p[0] + w, p[1] + h];
-        if (placed.some(q => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1])) continue;
-        placed.push(box);
-        labs.push({ f, p, k, size: Math.round(size * 2) / 2, cls: APP.globe ? " s1 s2 s4" : ` s${k}` });
-      }
-    }
-    lg.selectAll("g.hist-lab").data(labs, d => d.f.properties.n + "|" + d.k).join(en => { const g = en.append("g"); g.append("text"); return g; })
-      .attr("class", d => `hist-lab${d.cls}${d.f.colony ? " col" : ""}`).style("display", null)
-      .attr("transform", d => `translate(${d.p[0]},${d.p[1]})`)
-      .select("text").text(d => d.f.text)
-      .style("font-size", d => `calc(${d.size}px / var(--zk, 1))`)
-      .style("fill", d => d.f.ink)
-      .style("stroke", d => `color-mix(in srgb, #000 var(--hist-dim, 0%), ${d.f.fill})`);
-    lg.selectAll("g.hist-lab").raise();
+    if (APP.state.selected || APP.state.part) APP.select(null); // one card at a time
+    const none = sel == null && spot && !ev ? `<header><i class="hc-now"></i><div><h2>No state here</h2><p>${ylab(year)}</p></div></header><p class="hc-note">People lived almost everywhere. The sources just know no state with borders here at this time.</p>` : "";
+    el.innerHTML = `<button type="button" class="card-close" data-h="close" aria-label="Close">×</button><button type="button" class="hc-grip" data-h="grip" aria-label="Larger or smaller"></button>${ev ? `<div class="hc-event"><small>${ylab(ev.y)}</small><h2>${esc(ev.t)}</h2><p>${esc(ev.d)}</p></div>` : ""}${sel != null ? stateHtml(sel) : none}${spot ? spotHtml() : ""}`;
+    el.scrollTop = fresh ? 0 : wasScroll;
+    if (fresh && spot) { const o = el.querySelector(".hc-rulers .on"), b = el.querySelector(".hc-rulers"); if (o && b) b.scrollTop = o.offsetTop - b.offsetTop - 60; }
   }
-  function historyAt(ll) {
-    const data = cache[year()];
-    if (!data || !ll) return null;
-    const [lon, lat] = ll;
-    for (const f of data.feats) {
-      const [[w, s], [e, n]] = f.box;
-      if (lat < s || lat > n || (w <= e ? lon < w || lon > e : lon < w && lon > e)) continue;
-      if (d3.geoContains(f, ll)) return f;
-    }
-    return null;
+  function open(s, { go = false } = {}) {
+    sel = s; spot = null; ev = null;
+    const L = lifeOf(s); if (go && !now(s)) set(L.max.a);
+    card(true); if (go) look(s);
+    document.getElementById("legend").classList.remove("open");
+  }
+  function look(s) {   // bring the state into view
+    const r = now(s) || lifeOf(s).max, b = d3.geoBounds({ type: "MultiPoint", coordinates: big(r) }), w = (b[1][0] - b[0][0] + 360) % 360 || 1, h = b[1][1] - b[0][1] || 1;
+    APP.flyTo([b[0][0] + w / 2, (b[0][1] + b[1][1]) / 2], Math.max(1, Math.min(7, Math.min(170 / w, 80 / h) * (small() ? .8 : 1))));
+  }
+  const big = r => { const g = DR.D.shapes[r.g]; let best = null, m = 0; for (const po of g) { const n = d3.sum(po[0], i => DR.D.arcs[i < 0 ? ~i : i].length); if (n > m) { m = n; best = po[0]; } } return best.flatMap(i => DR.D.arcs[i < 0 ? ~i : i]); };
+  function close() { sel = null; spot = null; ev = null; card(); }
+
+  // a click on the map
+  function click(ll, e) {
+    document.getElementById("tooltip").hidden = true;
+    if (isToday()) { const p = ll && APP.placeAt(ll); APP.select(p?.id || null); return; }
+    if (!ready) return;
+    const b = document.getElementById("map").getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, m = DR.marks.find(q => x >= q.x0 && x <= q.x1 && Math.abs(q.y - y) < 14);
+    if (story) { if (m) return; endStory(); }
+    if (m) { ev = m.e; sel = DR.hit(ev.ll)?.s ?? null; spot = null; return card(true); }
+    if (!ll || !DR.isLand(ll) && !DR.hit(ll)) return close();
+    ev = null; sel = DR.hit(ll)?.s ?? null; spot = { ll, id: APP.placeAt(ll)?.id };
+    if (!raf) DR.pick(null);
+    card(true);
   }
 
-  const histMode = {
-    id: "history", noRows: true, tapInfo: true, label: "Borders in history", start: true,
-    get title() { return isToday() ? "Borders today" : `Borders in ${ylab(year())}`; },
-    legend: [{ key: "c", label: "Countries", color: "var(--pol-1)" }],
-    get header() {
-      if (isToday()) return `<p class="pol-swatches">${[1, 2, 3, 4, 5, 6].map(i => `<span style="background:var(--pol-${i})"></span>`).join("")}</p>`;
-      // v0.10.1: key of the big powers of that year, biggest first; colonies are the lighter shade
-      const data = cache[year()];
-      if (!data) return `<p class="hist-key-note">Loading ${ylab(year())}…</p>`;
-      const size = {};
-      data.feats.forEach(f => { if (f.pw) size[f.pw] = (size[f.pw] || 0) + f.area; });
-      const top = Object.keys(size).sort((a, b) => size[b] - size[a]).slice(0, 8);
-      const anyCol = data.feats.some(f => f.colony);
-      return `<ul class="hist-key">${top.map(k => `<li><span class="sw2"><i style="background:${POWERS[k].c}"></i><i style="background:${lighter(POWERS[k].c)}"></i></span>${esc(POWER_NAME[k])}</li>`).join("")}</ul>` +
-        (year() < 1530 ? `<p class="hist-key-note">Strong colours: states and empires. Sand: land of peoples and cultures without a state. Point at one, or hold your finger on it, for its name.</p>` : "") +
-        (anyCol ? `<p class="hist-key-note">Lighter shade: colonies and lands ruled by that power, labelled like “(GB)”. Grey: no state.</p>` : "");
-    },
-    classify: c => (c ? "c" : null),
-    shade: c => (isToday() ? `var(--pol-${window.V10_POL?.[c.id] || 1})` : "var(--plain-land)"),
-    value: c => (isToday() ? c.capital && "Capital: " + c.capital : null),
-    // the tooltip names the country of that year, and today's country under the pointer
-    hover(ll, c) {
-      if (isToday()) return null;
-      const f = historyAt(ll);
-      const then = f?.properties.n?.replace(/^(.)/, x => x.toUpperCase()) || "No state borders on the map";
-      const r = f?.properties.r && !then.startsWith(f.properties.r) ? f.properties.r : "";
-      return `<strong>${esc(then)}</strong> <span class="tt-value">in ${ylab(year())}</span>` +
-        (f && noteOf(then) ? `<br><span class="tt-note">${esc(noteOf(then))}</span>` : "") +
-        (r ? `<br><span class="tt-value">Part of: ${esc(r)}</span>` : "") +
-        (c ? `<br><span class="tt-value">Today: ${esc(c.name)}</span>` : "");
-    },
-    note: "The world's borders as they were in that year. Drag the slider at the bottom to travel through time. Each big power has its own colour and its colonies a lighter shade of it, labelled like “(GB)”. Older borders are approximate, the ones before AD 1000 very much so, areas without a state show in grey, and some names are given as they are known today. Tap anywhere for today's country card. Borders: historical-basemaps by André Ourednik (GPL-3.0).",
-  };
-  MODES.push(histMode);
-  if (window.MAP_INFO) MAP_INFO.history = { what: "Country borders in 43 steps from 3000 BC to today.", src: "historical-basemaps, André Ourednik and contributors (GPL-3.0)", url: "https://github.com/aourednik/historical-basemaps", ed: "2025", taken: "2026-12-19" };
+  // ---- stories ----------------------------------------------------------------------------------------------------------------------
+  const box = document.createElement("section"); box.className = "hstory"; box.hidden = true; box.setAttribute("aria-label", "Story");
+  function stories() {
+    stop(); close(); endStory(); document.getElementById("legend").classList.remove("open");
+    box.className = "hstory list"; box.hidden = false; document.body.classList.add("hstory-open");
+    box.innerHTML = `<button type="button" class="card-close" data-h="endstory" aria-label="Close">×</button><h2>Stories</h2><div>${STORIES.map(s => `<button type="button" data-h="story" data-id="${s.id}"><i style="background:${s.c}"></i><span><b>${esc(s.title)}</b><small>${esc(s.sub)}</small></span><em>${ylab(s.steps[0].y)}</em></button>`).join("")}</div>`;
+  }
+  function tell(id, i = 0) {
+    stop(); close(); story = STORIES.find(s => s.id === id); at = i; if (isToday()) { set(story.steps[0].y, { by: "story" }); }
+    const s = story.steps[i], n = story.steps.length;
+    box.className = "hstory"; box.hidden = false; document.body.classList.add("hstory-open"); document.getElementById("legend").classList.remove("open");
+    box.style.setProperty("--c", story.c);
+    box.innerHTML = `<button type="button" class="card-close" data-h="endstory" aria-label="End the story">×</button><p class="hs-of">${esc(story.title)}<span>${i + 1} of ${n}</span></p><div class="hs-dots">${story.steps.map((q, j) => `<button type="button" data-h="step" data-i="${j}" class="${j === i ? "on" : j < i ? "done" : ""}" aria-label="${esc(q.t)}"></button>`).join("")}</div>
+      <h2><small>${ylab(s.y)}</small>${esc(s.t)}</h2><p>${esc(s.d)}</p><div class="hs-nav"><button type="button" data-h="step" data-i="${i - 1}" ${i ? "" : "disabled"}>Back</button><button type="button" class="next" data-h="${i < n - 1 ? "step" : "stories"}" data-i="${i + 1}">${i < n - 1 ? "Next" : "More stories"}</button></div>`;
+    const pick = () => { if (story && story.steps[at] === s) DR.pick(s.s ? new Set(DR.D.states.map((q, j) => j).filter(j => s.s.test(full(j)))) : null); };
+    const k = small() ? Math.max(1, s.k * 1.15) : s.k;
+    DR.pick(null); APP.stopSpin(); APP.flyTo(small() ? [s.ll[0], s.ll[1] - 14 / k] : s.ll, k); glide(s.y, pick);
+  }
+  function endStory() { if (box.hidden) return; box.hidden = true; document.body.classList.remove("hstory-open"); if (story) { story = null; DR.pick(null); cancelAnimationFrame(raf); raf = 0; } }
 
-  // year bar at the bottom of the map
-  const PLAY = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>`;
-  const PAUSE = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7 5.5h3.5v13H7zM13.5 5.5H17v13h-3.5z"/></svg>`;
-  function yearBar() {
-    const host = document.querySelector(".zoom")?.parentElement;
-    if (!host) return;
-    const bar = document.createElement("div");
-    bar.className = "year-bar hist-bar"; bar.hidden = true;
-    bar.innerHTML = `<button type="button" class="yb-play" title="Play through history" aria-label="Play through history">${PLAY}</button><button type="button" class="yb-prev" aria-label="Earlier">‹</button>
-      <div class="yb-mid"><output class="yb-year" aria-live="polite"></output>
-      <input type="range" min="0" max="${YEARS.length - 1}" step="1" aria-label="Year" list="yb-ticks">
-      <div class="yb-ends"><span class="yb-era"></span></div></div>
-      <button type="button" class="yb-next" aria-label="Later">›</button>`;
-    host.appendChild(bar);
-    const input = bar.querySelector("input"), out = bar.querySelector(".yb-year"), era = bar.querySelector(".yb-era"), pb = bar.querySelector(".yb-play");
-    // play: the next step waits until its borders have arrived
-    let timer = 0;
-    const stop = () => { clearTimeout(timer); timer = 0; pb.innerHTML = PLAY; pb.setAttribute("aria-label", "Play through history"); };
-    const step = () => { if (yi >= YEARS.length - 1) return stop(); const nx = YEARS[yi + 1]; if (nx !== "Today" && !cache[nx]) { load(nx); timer = setTimeout(step, 150); return; } set(yi + 1); timer = setTimeout(step, 1500); };
-    pb.onclick = () => { if (timer) return stop(); if (yi >= YEARS.length - 1) set(0); pb.innerHTML = PAUSE; pb.setAttribute("aria-label", "Pause"); timer = setTimeout(step, 900); };
-    const set = i => {
-      yi = Math.max(0, Math.min(YEARS.length - 1, i));
-      input.value = yi; out.textContent = ylab(year()); era.textContent = isToday() ? "The map as it is now" : ERA[year()] || "";
-      input.setAttribute("aria-valuetext", String(year()));
-      ls("atlas.histyear", String(year()));
-      load(year());
-      // fetch the neighbouring years in the background so the slider feels instant
-      [yi - 1, yi + 1].forEach(j => YEARS[j] && setTimeout(() => load(YEARS[j]), 400));
-      document.body.classList.toggle("hist-today", isToday());
-      APP.refresh();
-    };
-    input.addEventListener("input", () => { stop(); set(Number(input.value)); });
-    bar.querySelector(".yb-prev").onclick = () => { stop(); set(yi - 1); };
-    bar.querySelector(".yb-next").onclick = () => { stop(); set(yi + 1); };
-    document.addEventListener("keydown", ev => {
-      if (bar.hidden || ev.target.closest?.("input, select, textarea, [contenteditable]")) return;
-      if (ev.key === "ArrowLeft") set(yi - 1);
-      if (ev.key === "ArrowRight") set(yi + 1);
-    });
-    const show = () => {
-      const on = APP.state.mode.id === "history";
-      bar.hidden = !on; if (!on) stop();
-      if (on) document.body.classList.add("has-year-bar"); else if (!["explorers", "population", "age", "life", "fert"].includes(window.ACTIVE_MODE?.id)) document.body.classList.remove("has-year-bar");
-      document.body.classList.toggle("hist-today", isToday());
-      if (on) { input.value = yi; out.textContent = ylab(year()); era.textContent = isToday() ? "The map as it is now" : ERA[year()] || ""; load(year()); }
-    };
-    document.addEventListener("atlas:mode", show);
-    show();
-  }
+  // ---- buttons -------------------------------------------------------------------------------------------------------------------------
+  document.addEventListener("click", e => {
+    const b = e.target.closest?.("[data-h]"); if (!b) return;
+    const d = b.dataset;
+    ({
+      state: () => open(+d.s, { go: true }), go: () => { const s = sel; set(+d.y); if (s != null) look(s); }, close, retry: () => { failed = false; start(); },
+      ruler: () => { sel = +d.s; ev = null; if (year < +d.y || year > +d.b) set(+d.y); card(); }, country: () => { const id = d.id; close(); endStory(); APP.select(id, { zoomIn: false }); },
+      opt: () => { const k = d.k, v = DR.opt[k] = !DR.opt[k]; ls("atlas.hist." + k, v ? "1" : "0"); b.setAttribute("aria-pressed", v); DR.frame(true, k === "today" ? 200 : 0); },
+      stories, story: () => tell(d.id), step: () => tell(story.id, +d.i), endstory: endStory, grip: () => el.classList.toggle("tall"),
+      life: () => { const s = sel, L = lifeOf(s); look(s); play(Math.min(TODAY - 1, L.b), L.a); only = s; DR.pick(new Set([s])); if (small()) { close(); } else { sel = s; card(); } },
+      scrub: () => { const r = b.querySelector("svg").getBoundingClientRect(); set(+d.a + (+d.b - +d.a) * Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))); },
+    }[d.h] || (() => {}))();
+  });
+  document.addEventListener("input", e => {
+    if (!e.target.matches?.("[data-h-find]")) return;
+    const q = e.target.value.trim().toLowerCase(), out = e.target.closest(".hp").querySelector(".hp-hits"); if (!ready || q.length < 2) { out.innerHTML = ""; return; }
+    const l = DR.D.states.map((s, i) => [i, (s[0] + " " + short(i)).toLowerCase()]).filter(s => s[1].includes(q)).map(([i, n]) => [i, (n.startsWith(q) ? 1e6 : 0) + lifeOf(i).max.km]).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    out.innerHTML = l.map(([i]) => { const L = lifeOf(i); return `<button type="button" data-h="state" data-s="${i}"><i style="background:${colour(i)}"></i><span>${esc(full(i))}</span><small>${span(L.a, L.b)}</small></button>`; }).join("") || `<p class="hp-note">No state with that name.</p>`;
+  });
+  document.addEventListener("keydown", e => {
+    if (!active() || e.target.closest?.("input, select, textarea, dialog, [contenteditable]")) return;
+    if (e.key === "Escape") { if (!box.hidden) endStory(); else close(); }
+    if (story && /^Arrow(Left|Right)$/.test(e.key)) { const i = at + (e.key === "ArrowLeft" ? -1 : 1); if (story.steps[i]) tell(story.id, i); return; }
+    if (e.key === "ArrowLeft") change(-1); if (e.key === "ArrowRight") change(1);
+    if (e.key === " " && !e.target.closest?.("button, a, summary")) { e.preventDefault(); raf ? stop() : play(); }
+  });
 
-  // ---- Climate zones overlay ------------------------------------------------------------------------
-  const ZONES = [null,
-    { n: "Tropical", d: "Hot all year, wet or with a rainy season", c: "#2f86c9" },
-    { n: "Dry", d: "Desert and steppe, little rain", c: "#e0a13a" },
-    { n: "Temperate", d: "Mild winters, warm or hot summers", c: "#5aa65a" },
-    { n: "Continental", d: "Cold winters with snow, warm summers", c: "#8e6cc6" },
-    { n: "Polar and high mountain", d: "Cold all year", c: "#9db5c8" }];
-  // v0.11.1: climate zones are their own map (Weather group) instead of an overlay with a layers button
-  let CLIM = null, climLoading = false;
-  const climShown = () => APP.state.mode.id === "climate";
-  function loadClimate() {
-    if (CLIM || climLoading) return;
-    climLoading = true;
-    fetch("data/climate.topo.json").then(r => r.json()).then(t => {
-      CLIM = { feats: topojson.feature(t, t.objects.z).features, grid: t.grid };
-      APP.redrawLayers(); dom.clear();
-      if (climShown()) APP.refresh();
-    }).catch(() => { climLoading = false; });
-  }
-  function drawClimate(lg, path) {
-    // the climate colours go UNDER the countries, so today's borders stay on top as thin lines
-    const countries = document.querySelector("#map path.country")?.parentNode;
-    if (countries && lg.node().nextSibling !== countries) countries.parentNode.insertBefore(lg.node(), countries);
-    lg.style("display", climShown() && CLIM ? null : "none").style("pointer-events", "none");
-    document.body.classList.toggle("climate-on", !!(climShown() && CLIM));
-    if (!climShown()) return;
-    if (!CLIM) { loadClimate(); return; }
-    lg.selectAll("path.clim").data(CLIM.feats).join("path")
-      .attr("class", "clim").style("fill", d => ZONES[d.properties.z]?.c || "none").attr("d", path);
-  }
-  function climateAt(ll) {
-    if (!climShown() || !CLIM || !ll) return null;
-    const { w, h, s } = CLIM.grid;
-    const lon = ((ll[0] + 180) % 360 + 360) % 360, lat = Math.max(-89.99, Math.min(89.99, ll[1]));
-    const v = Number(s[Math.floor((90 - lat) / 180 * h) * w + Math.floor(lon / 360 * w)]);
-    return ZONES[v] || null;
-  }
-
-  // the main climate zone of a country: sampled on a grid over its shape (cached)
-  const dom = new Map();
-  dom.clear = Map.prototype.clear;
-  function mainZones(c) {
-    if (!CLIM || !c || !APP.featuresOf) return null;
-    if (dom.has(c.id)) return dom.get(c.id);
-    const fs = APP.featuresOf(c.id), n = {};
-    let total = 0;
-    // every part (mainland, islands) counts by its area, so Hawaii doesn't outweigh the mainland
-    for (const f of fs) {
-      const [[w, s0], [e, nn]] = d3.geoBounds(f), span = e >= w ? e - w : e + 360 - w, here = {};
-      let k = 0;
-      for (let i = 0; i < 14; i++) for (let j = 0; j < 14; j++) {
-        const ll = [w + span * (i + 0.5) / 14, s0 + (nn - s0) * (j + 0.5) / 14];
-        if (!d3.geoContains(f, ll)) continue;
-        const z = rawZone(ll); if (z) { here[z] = (here[z] || 0) + 1; k++; }
-      }
-      if (!k) { const z = rawZone(d3.geoCentroid(f)); if (z) { here[z] = 1; k = 1; } }
-      const a = d3.geoArea(f);
-      for (const z in here) { n[z] = (n[z] || 0) + a * here[z] / k; total += a * here[z] / k; }
-    }
-    const list = Object.keys(n).sort((a, b) => n[b] - n[a]).map(k => [ZONES[k], n[k] / total]);
-    dom.set(c.id, list.length ? list : null);
-    return dom.get(c.id);
-  }
-  function rawZone(ll) {
-    const { w, h, s } = CLIM.grid;
-    const lon = ((ll[0] + 180) % 360 + 360) % 360, lat = Math.max(-89.99, Math.min(89.99, ll[1]));
-    return Number(s[Math.floor((90 - lat) / 180 * h) * w + Math.floor(lon / 360 * w)]) || 0;
-  }
+  // ---- the map in the list of maps ---------------------------------------------------------------------------------------------------------
   MODES.push({
-    id: "climate", noRows: true, tapInfo: true, label: "Climate zones", title: "Climate zones · Köppen-Geiger",
-    legend: [{ key: "z", label: "Climate zones", color: "transparent" }],
-    get header() {
-      return `<ul class="clim-legend">${ZONES.slice(1).map(z => `<li><i style="background:${z.c}"></i><span>${esc(z.n)}<small>${esc(z.d)}</small></span></li>`).join("")}</ul>`;
+    id: "history", noRows: true, label: "Borders in history", start: true, get title() { return title(); }, get header() { panelKey = ""; return header(); },
+    legend: [{ key: "c", label: "Countries", color: "var(--pol-1)" }], classify: c => (c ? "c" : null), shade: c => (isToday() ? `var(--pol-${window.V10_POL?.[c.id] || 1})` : "var(--hist-land)"),
+    value: c => (isToday() ? c.capital && "Capital: " + c.capital : null), click, hash: p => p.set("y", isToday() ? "today" : year),
+    hover(ll, c) {
+      if (isToday()) return null; if (!ready || !ll) return "";
+      const r = DR.hit(ll), bl = r && DR.D.blocks[r.bl];
+      return `${r ? `<strong><span class="tt-sw" style="background:${colour(r.s)}"></span>${esc(short(r.s))}</strong>` : `<strong>No state known here</strong>`} <span class="tt-value">${ylab(year)}</span>${bl ? `<br><span class="tt-value">Part of: ${esc(bl)}</span>` : ""}${r && noteOf(r.s) ? `<span class="tt-note">${esc(noteOf(r.s))}</span>` : ""}${c ? `${r && noteOf(r.s) ? "" : "<br>"}<span class="tt-value">Today: ${esc(c.name)}</span>` : ""}`;
     },
-    classify: c => (c ? "z" : null),
-    shade: () => "transparent",
-    value: c => { const z = mainZones(c); if (!z) return null; const [a, b] = z; return `Mostly ${a[0].n.toLowerCase()}` + (b && b[1] >= 0.15 ? `, partly ${b[0].n.toLowerCase()}` : ""); },
-    hover(ll, c) { const z = climateAt(ll); return `${c ? `<strong>${esc(c.name)}</strong><br>` : ""}<span class="tt-value tt-clim">${z ? `<i style="background:${z.c}"></i>${esc(z.n)}: ${esc(z.d.toLowerCase())}` : "Climate: no data"}</span>`; },
-    note: "The five main climate groups of the Köppen-Geiger system. Hover or tap anywhere to see the zone there; a country's card names its main zone. Map: Beck et al. 2018 (CC BY 4.0).",
+    note: "Every change of borders the sources know, from the first cities to today. Click anywhere to see who ruled there through the ages. Old borders are approximate: they were rarely lines, and before AD 1000 much is unknown. Dates can be a few years off, and some states are left out. States that carry on from one another keep their colour, and lands held by a large empire take shades of its colour. Events, cities and stories are written by us.",
   });
-  // search "climate zones" still works (v10.js)
-  window.CLIMATE_ZONES = { set: on => { if (on) APP.setMode("climate"); }, get on() { return climShown(); } };
-  document.addEventListener("atlas:mode", () => APP.redrawLayers());
+  if (window.MAP_INFO) MAP_INFO.history = { what: "States and their borders from 3400 BC to 2012, then today's countries.", src: "Cliopatria, Seshat Global History Databank (CC BY 4.0), simplified and drawn by us", url: "https://github.com/Seshat-Global-History-Databank/cliopatria", ed: "Bennett et al. 2025", taken: "2026-12-25" };
 
+  function start() {
+    if (ready) return;
+    DR.load().then(() => { ready = true; bar.draw(); DR.setYear(Math.min(LAST, year)); if (active()) { DR.show(!isToday()); APP.refresh(); } bar.sync(); }).catch(e => { console.warn("old borders", e); failed = true; panelKey = ""; panel(); });
+  }
+  function mode() {
+    const on = active();
+    document.body.classList.toggle("hist-on", on); document.body.classList.toggle("hist-today", on && isToday());
+    bar.el.hidden = !on;
+    // the globe turns to the old world, where most of the oldest states are, and holds still
+    if (on && APP.globe) setTimeout(() => { if (active() && APP.globe && !story) { APP.stopSpin(); APP.flyTo([48, 32], Math.max(1, APP.k)); } }, 60);
+    if (on) { document.body.classList.add("has-year-bar"); start(); if (ready) DR.show(!isToday()); bar.sync(); }
+    else { stop(); endStory(); close(); DR.show(false); if (!["explorers", "population", "age", "life", "fert"].includes(window.ACTIVE_MODE?.id)) document.body.classList.remove("has-year-bar"); }
+  }
   whenApp(() => {
-    APP.addLayer(drawHistory);
-    APP.addLayer(drawClimate);
-    yearBar();
+    bar = timeline(); const wrap = document.querySelector(".map-wrap"); wrap.append(box); document.querySelector(".layout").append(el);
+    // redraw with the map: after a resize, a turn of the globe, a change of projection
+    APP.addLayer((g, path, moving) => DR.frame(true, 0, !!moving || !!document.body.classList.contains("map-moving")));
+    document.addEventListener("atlas:mode", mode);
+    addEventListener("hashchange", () => { const y = fromHash(); if (y != null && y !== year) set(y); });
+    new MutationObserver(() => DR.frame(true)).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    // the country card and the history card never lie on top of each other
+    new MutationObserver(() => { if (!document.getElementById("card").hidden) { close(); endStory(); } }).observe(document.getElementById("card"), { attributes: true, attributeFilter: ["hidden"] });
+    mode();
   });
+  return { eventsAt, short, set, tell, get year() { return year; }, get ready() { return ready; }, play, stop, open };
 })();
