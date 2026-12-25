@@ -17,7 +17,7 @@
     note: "In international dollars: what the money buys locally, so poorer countries look less poor than at market rates." });
 
   // ---- Population: how much of the country lives in the capital ----
-  mode({ id: "capital", label: "Life in the capital", title: "Share of people living in the capital's city area", filterable: true, greyNoData: true,
+  mode({ id: "capital", label: "Urban population in the capital", title: "Urban population", listTitle: "Urban population in the capital", filterable: true, greyNoData: true,
     legend: [["0", "Under 5%", "#eef3e6"], ["1", "5–15%", "#c6dba6"], ["2", "15–25%", "#93bf6b"], ["3", "25–40%", "#5a9a3c"], ["4", "Over 40%", "#2d6a1f"]].map(([key, label, color]) => ({ key, label, color })),
     classify: c => (v(c).capshare == null ? null : band(v(c).capshare, [5, 15, 25, 40])),
     value: c => (v(c).capshare == null ? null : `${v(c).capshare}% live in ${v(c).capcity}`),

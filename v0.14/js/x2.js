@@ -52,7 +52,7 @@ window.X2 = (() => {
   });
 
   // ---- clearer names for some maps --------------------------------------------------
-  const RENAME = { hdi: "Quality of life (HDI)", urban: "Living in cities", gini: "Income inequality", friendly: "Friendliness to visitors",
+  const RENAME = { hdi: "Quality of life (HDI)", gini: "Income inequality", friendly: "Friendliness to visitors",
     age: "Median age", life: "Life expectancy", corruption: "Corruption", fx: "Good time to exchange money?", budget: "Daily budget",
     tipping: "Tipping", vaccines: "Vaccines", malaria: "Malaria", drive: "Driving side", langfamily: "Language family", sun: "Sunshine",
     weather: "Temperature and rain", timezone: "Time difference", english: "English spoken", air: "Air quality", risk: "Travel warnings" };
