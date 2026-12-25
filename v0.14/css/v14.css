@@ -70,6 +70,8 @@
 .journeys .stop { fill: var(--panel); stroke: var(--ink); stroke-width: 1.6px; vector-effect: non-scaling-stroke; }
 .journeys .stop.start { fill: var(--ink); stroke: none; }
 .jr-list { max-height: min(42vh, 380px); overflow-y: auto; margin: 0 -6px 8px; overscroll-behavior: contain; }
+.journeys .stop { r: calc(3.4px / var(--zk, 1)); } .journeys .stop.start { r: calc(2.2px / var(--zk, 1)); }   /* the same size at any zoom */
+.jr-note { margin: 14px 0 6px; padding: 8px 10px; border-radius: 8px; background: var(--paper); font-size: 12.5px; line-height: 1.45; } .jr-note b { font-weight: 600; }
 .jr-era { margin: 10px 6px 2px; font: 600 11px/1.6 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 8px; }
 .jr-era .sw { height: 4px; width: 16px; border-radius: 2px; }
 .jr-item { display: flex; justify-content: space-between; gap: 10px; width: 100%; padding: 5px 6px; border: 0; border-radius: 6px; background: none; color: var(--ink); font: 400 13.5px/1.35 var(--sans); text-align: left; cursor: pointer; }
@@ -135,7 +137,7 @@ dialog.st[open] { display: flex; flex-direction: column; }
   .fam-strip button { height: 34px; padding: 0 14px; font-size: 13.5px; background: var(--panel); box-shadow: 0 1px 4px rgba(0, 0, 0, .08); }
   .topbar > #month-wrap { order: 6; margin-top: 8px; }
   .topbar:has(#month-wrap:not([hidden])) .fam-strip { margin-left: 0; padding-left: 0; }
-  .legend .fam-tabs, .legend:not(.open) .jr-list, .legend:not(.open) .jr-story { display: none; }
+  .legend .fam-tabs, .legend:not(.open) .jr-list, .legend:not(.open) .jr-note, .legend:not(.open) .jr-story { display: none; }
   .legend .fav-star { display: none; } .legend.open .fav-star { display: grid; }
   /* the map list fills the screen, one column, big rows */
   .mode-panel { top: calc(8px + env(safe-area-inset-top)); max-height: none; grid-template-columns: 1fr 1fr; gap: 16px 10px; padding: 16px 12px calc(20px + env(safe-area-inset-bottom)); }
