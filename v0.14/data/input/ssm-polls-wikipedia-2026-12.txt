@@ -1,0 +1,99 @@
+Albania|26|Ipsos|2023
+Andorra|70|Institut d'Estudis Andorrans|2013
+Antigua and Barbuda|12|AmericasBarometer|2017
+Argentina|69|Ipsos|2024
+Armenia|3|Pew Research Center|2015
+Australia|64|Ipsos|2024
+Austria|65|Eurobarometer|2023
+Bahamas|11|AmericasBarometer|2015
+Belarus|16|Pew Research Center|2015
+Belgium|69|Ipsos|2024
+Belize|8|AmericasBarometer|2014
+Bolivia|35|AmericasBarometer|2017
+Bosnia and Herzegovina|26|Ipsos|2023
+Brazil|51|Ipsos|2024
+Bulgaria|17|Eurobarometer|2023
+Cambodia|57|Pew Research Center|2023
+Canada|65|Ipsos|2024
+Chile|77|Cadem|2024
+China|43|Ipsos|2021
+Colombia|46|Ipsos|2024
+Costa Rica|35|CIEP|2018
+Croatia|42|Eurobarometer|2023
+Cuba|63|Apretaste|2019
+Cyprus|50|Eurobarometer|2023
+Czechia|60|Eurobarometer|2023
+Denmark|93|Eurobarometer|2023
+Dominica|10|AmericasBarometer|2017
+Dominican Republic|45|CDN 37|2018
+Ecuador|23|AmericasBarometer|2019
+Estonia|41|Eurobarometer|2023
+Finland|76|Eurobarometer|2023
+France|62|Ipsos|2024
+Georgia|10|Women's Initiatives Supporting Group|2021
+Germany|73|Ipsos|2024
+Greece|48|Pew Research Center|2023
+Grenada|12|AmericasBarometer|2017
+Guatemala|23|AmericasBarometer|2017
+Guyana|21|AmericasBarometer|2017
+Haiti|5|AmericasBarometer|2017
+Honduras|17|CID Gallup|2018
+Hungary|44|Ipsos|2024
+Iceland|89|Gallup|2006
+India|53|Pew Research Center|2023
+Indonesia|5|Pew Research Center|2023
+Ireland|68|Ipsos|2024
+Israel|36|Pew Research Center|2023
+Italy|58|Ipsos|2024
+Jamaica|16|AmericasBarometer|2017
+Japan|42|Ipsos|2024
+Kazakhstan|7|Pew Research Center|2016
+Kenya|9|Pew Research Center|2023
+Kosovo|20|Ipsos|2023
+Latvia|36|Eurobarometer|2023
+Liechtenstein|72|Liechtenstein Institut|2021
+Lithuania|39|Eurobarometer|2023
+Luxembourg|84|Eurobarometer|2023
+Malaysia|17|Pew Research Center|2023
+Malta|74|Eurobarometer|2023
+Mexico|55|Ipsos|2024
+Moldova|14|Europa Libera Moldova|2022
+Montenegro|36|Ipsos|2023
+Netherlands|77|Ipsos|2024
+New Zealand|70|Ipsos|2023
+Nicaragua|25|AmericasBarometer|2017
+Nigeria|2|Pew Research Center|2023
+North Macedonia|20|Ipsos|2023
+Norway|72|Pew Research Center|2017
+Panama|22|AmericasBarometer|2017
+Paraguay|26|AmericasBarometer|2017
+Peru|36|Ipsos|2024
+Philippines|22|SWS|2018
+Poland|54|ABR Sesta|2025
+Portugal|80|Ipsos|2023
+Romania|25|Ipsos|2023
+Russia|17|Ipsos|2021
+Saint Kitts and Nevis|9|AmericasBarometer|2017
+Saint Lucia|11|AmericasBarometer|2017
+Saint Vincent and the Grenadines|4|AmericasBarometer|2017
+Serbia|24|Ipsos|2023
+Singapore|33|Ipsos|2024
+Slovakia|36|Focus|2024
+Slovenia|62|Eurobarometer|2023
+South Africa|53|Ipsos|2024
+South Korea|36|Ipsos|2024
+Spain|73|Ipsos|2024
+Sri Lanka|23|Pew Research Center|2023
+Suriname|18|AmericasBarometer|2014
+Sweden|78|Ipsos|2024
+Switzerland|54|Ipsos|2023
+Taiwan|63|CNA|2023
+Thailand|58|Ipsos|2024
+Trinidad and Tobago|16|AmericasBarometer|2014
+Turkey|18|Ipsos|2024
+Ukraine|44|Kyiv International Institute of Sociology|2023
+United Kingdom|66|Ipsos|2024
+United States|68|Gallup|2025
+Uruguay|78|LatinoBarómetro|2023
+Venezuela|55|Equilibrium Cende|2023
+Vietnam|65|Pew Research Center|2023

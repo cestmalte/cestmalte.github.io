@@ -1,0 +1,198 @@
+/* v0.13: one search box for everything: countries (also by nickname, old name, local name or capital), cities, islands
+   and regions, maps, and actions ("quiz", "compare"). Small typing mistakes are forgiven.
+   Replaces the browser's own suggestion list, which looked different on every phone and only knew exact names. */
+window.SEARCH = (() => {
+  const esc = s => Card.esc(s);
+  const input = document.getElementById("search");
+  const norm = s => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/ß/g, "ss").replace(/ı/g, "i").replace(/&/g, "and").replace(/[^a-z0-9\u0370-\uffff]+/g, " ").trim();
+  // nicknames, old names and places people search for that aren't countries on this map
+  const NICK = { USA: "usa us america united states of america states", GBR: "uk britain great britain england scotland wales northern ireland", NLD: "holland", CZE: "czech republic",
+    MMR: "burma", SWZ: "swaziland", CIV: "cote d ivoire ivory coast", ARE: "uae emirates", COD: "congo kinshasa drc zaire", COG: "congo brazzaville", TUR: "turkey türkiye",
+    MKD: "macedonia", TLS: "east timor", CPV: "cape verde cabo verde", KOR: "south korea korea", PRK: "north korea dprk", VAT: "holy see vatican", LAO: "laos", RUS: "russia", IRN: "persia", LKA: "ceylon",
+    BIH: "bosnia", THA: "siam", CHN: "prc china", TWN: "formosa taiwan", NZL: "aotearoa", PSE: "palestine west bank gaza", XKX: "kosovo", CYN: "trnc north cyprus" };
+  const SPOTS = { ESP: ["Mallorca", "Ibiza", "Menorca", "Canary Islands", "Tenerife", "Gran Canaria", "Lanzarote", "Fuerteventura", "Andalusia", "Catalonia"], PRT: ["Madeira", "Azores", "Algarve"],
+    ITA: ["Sicily", "Sardinia", "Tuscany"], GRC: ["Crete", "Rhodes", "Santorini", "Mykonos", "Corfu"], FRA: ["Corsica", "Réunion", "Martinique", "Guadeloupe", "French Polynesia", "Tahiti", "New Caledonia", "French Guiana", "Provence"],
+    IDN: ["Bali", "Lombok", "Java", "Sumatra"], THA: ["Phuket", "Koh Samui", "Krabi", "Koh Phangan"], TZA: ["Zanzibar", "Serengeti"], USA: ["Hawaii", "Alaska", "Florida", "California", "Puerto Rico", "Guam", "Texas"],
+    DNK: ["Greenland", "Faroe Islands"], CHN: ["Hong Kong", "Macao", "Tibet"], MEX: ["Yucatán", "Cancún", "Tulum"], ECU: ["Galápagos Islands"], CHL: ["Easter Island", "Patagonia"], NLD: ["Aruba", "Curaçao", "Bonaire"],
+    GBR: ["Bermuda", "Gibraltar", "Cayman Islands", "Falkland Islands", "Scotland", "Wales", "England", "Northern Ireland"], IND: ["Goa", "Kerala", "Rajasthan"], MYS: ["Borneo", "Langkawi", "Penang"], VNM: ["Phu Quoc", "Ha Long Bay"], PHL: ["Palawan", "Boracay", "Cebu"],
+    AUS: ["Tasmania"], KHM: ["Angkor Wat", "Siem Reap"], JPN: ["Okinawa", "Hokkaido"], KOR: ["Jeju"], HRV: ["Istria", "Dalmatia"], NOR: ["Lofoten", "Svalbard"], SWE: ["Lapland"], NZL: ["Cook Islands"], TUR: ["Cappadocia"] };
+  const COMMON = new Set("bank west east north south united states of america great republic".split(" "));   // words that say nothing on their own
+  let C = [], EXTRA = [], active = 0, rows = [];
+
+  const whenApp = f => (window.APP && window.COUNTRIES ? f() : setTimeout(() => whenApp(f), 60));
+  whenApp(() => {
+    // country names in the visitor's languages plus the big European ones, from the browser itself
+    const langs = [...new Set([...(navigator.languages || []), "de", "fr", "es", "it", "pl", "pt", "nl"].map(l => l.slice(0, 2)))];
+    const dn = langs.map(l => { try { return new Intl.DisplayNames([l], { type: "region", fallback: "none" }); } catch { return null; } }).filter(Boolean);
+    C = Object.values(COUNTRIES).map(c => {
+      const keys = new Set();
+      for (const d of dn) { try { const n = d.of(c.iso2); if (n) keys.add(norm(n)); } catch { /* N. Cyprus has no code */ } }
+      (NICK[c.id] || "").split(" ").filter(w => w && !COMMON.has(w)).forEach(w => keys.add(norm(w)));
+      if (NICK[c.id]) keys.add(norm(NICK[c.id]));
+      return { type: "country", id: c.id, name: norm(c.name), keys: [...keys], cap: c.capital ? norm(c.capital) : "" };
+    });
+    // v0.14: territories open their own card
+    const own = TERR.all().map(part => ({ type: "place", id: TERR.ownerOf(part) || "", part, label: TERR.nameOf(part), name: norm(TERR.nameOf(part)), pop: 1500 })), known = new Set(own.map(p => p.name));
+    EXTRA = [...own, ...Object.entries(SPOTS).flatMap(([id, ns]) => ns.filter(n => !known.has(norm(n))).map(n => ({ type: "place", id, label: n, name: norm(n), pop: 1500 })))];
+    window.NAMES?.ready.then(P => {
+      const seen = new Set(EXTRA.map(p => p.id + p.name));
+      for (const [n, id, lon, lat, kind, pop, alt] of P?.cities || []) {
+        const name = norm(n.split(",")[0]);
+        if (seen.has(id + name)) continue;
+        EXTRA.push({ type: "place", id, label: n.split(",")[0], name, keys: (alt || "").split("|").filter(Boolean).map(norm), ll: [lon, lat], pop: kind === 0 ? pop + 3000 : pop, cap: kind === 0 });
+      }
+    });
+    wire();
+  });
+
+  const maps = () => APP.groups().flatMap(([g, ids]) => ids.map(id => [id, g])).filter(([id]) => APP.modeById(id))
+    .map(([id, g]) => ({ type: "map", id, label: FAMILIES.nameOf(id), name: norm(APP.modeById(id).label), keys: [norm(APP.modeById(id).title.split(" · ")[0]), norm(g), norm(FAMILIES.nameOf(id))] }));
+  const ACTIONS = [
+    { label: "Quiz: how well do you know the world?", keys: "quiz game play flags capitals learn test spiel", run: () => QUIZ.open() },
+    { label: "Compare countries side by side", keys: "compare comparison versus vs side by side vergleich", run: () => COMPARE.open() },
+    { label: "Surprise me with a country", keys: "surprise random anywhere lucky zufall", run: () => EXPLORE.surprise() },
+    { label: "True size: drag Greenland to Africa", keys: "true size compare big drag greenland real area", run: () => TRUESIZE.start("DNK", "GRL") },
+    { label: "This map as a list", keys: "list ranking table rank top best worst highest lowest", run: () => LIST.open() },
+    { label: "My travels", keys: "my travels visited countries been statistics", run: () => X2.visited() },
+    { label: "Settings: passport, home, plug", keys: "settings passport home plug options einstellungen", run: () => PROFILE.openSettings() },
+    { label: "Settings: your favourite maps", keys: "favourites favorites favourite favorite star edit", run: () => SETTINGS.open("favs") },
+    { label: "Settings: shape of the map (Mercator or Equal Earth)", keys: "projection mercator equal earth true size dark light appearance", run: () => SETTINGS.open("look") },
+    { label: "Settings: what counts as a country", keys: "recognise recognize un members disputed", run: () => SETTINGS.open("states") },
+    { label: "Globe", keys: "globe", quiet: true, run: globe },
+  ].map(a => ({ ...a, type: "action", words: a.keys.split(" ") }));
+  function globe() {   // on phones this is the hidden switch from v0.10.1
+    if (!APP.phone) return APP.setGlobe(true);
+    const on = APP.setPhoneGlobe(!APP.phoneGlobe);
+    if (on) APP.setGlobe(true);
+    V10.toast(on ? "Globe on for this phone. Search “globe” again to switch it off." : "Globe off. This phone shows the flat map.");
+  }
+
+  // how many letters differ (swapped neighbours count once); stops early above max
+  function typos(a, b, max) {
+    if (Math.abs(a.length - b.length) > max) return 99;
+    let p2, p = [...Array(b.length + 1).keys()];
+    for (let i = 1; i <= a.length; i++) {
+      const r = [i];
+      for (let j = 1; j <= b.length; j++) {
+        r[j] = Math.min(p[j] + 1, r[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) r[j] = Math.min(r[j], p2[j - 2] + 1);
+      }
+      if (Math.min(...r) > max) return 99;
+      p2 = p; p = r;
+    }
+    return p[b.length];
+  }
+  const hit = (q, s) => (!s ? 0 : s === q ? 100 : s.startsWith(q) ? 80 - Math.min(20, s.length - q.length) * .5 : (" " + s).includes(" " + q) ? 55 : q.length > 3 && s.includes(q) ? 30 : 0);
+
+  function find(raw) {
+    const q = norm(raw);
+    if (!q) return [];
+    const out = [];
+    const add = (o, s, why) => { if (s > 0) out.push({ ...o, s, why }); };
+    for (const c of C) {
+      const n = hit(q, c.name) * 1.1, k = Math.max(0, ...c.keys.map(x => hit(q, x) * .95));
+      add(c, Math.max(n, k), null);
+    }
+    const alias = V10.ALIAS[q] || V10.ALIAS[raw.trim().toLowerCase()];
+    for (const m of maps()) add(m, Math.max(hit(q, m.name), hit(q, m.keys[0]) * .5, hit(q, m.keys[1]) * .55, hit(q, m.keys[2]) * .7, m.id === alias ? 97 : 0));
+    for (const a of ACTIONS) add(a, a.quiet ? (a.words.includes(q) ? 90 : 0) : Math.max(...a.words.map(w => hit(q, w))) * .85);
+    if (q.length > 1) for (const p of EXTRA) add(p, Math.max(hit(q, p.name), ...(p.keys || []).map(k => hit(q, k) * .9)) * .8 + Math.min(8, Math.log10(p.pop + 1) * 2) * (hit(q, p.name) ? 1 : 0));
+    if (!out.some(o => o.s >= 45) && q.length >= 4) {   // nothing fits: allow for typing mistakes
+      const max = q.length > 7 ? 2 : 1;
+      for (const o of [...C, ...EXTRA.filter(p => p.pop > 400)]) {
+        const d = Math.min(...[o.name, ...(o.keys || [])].map(n => Math.min(typos(q, n, max), typos(q, n.slice(0, q.length), max) + .5)));
+        if (d <= max + .5) add(o, 50 - d * 10 + (o.type === "country" ? 5 : 0));
+      }
+    }
+    out.sort((a, b) => b.s - a.s);
+    const seen = new Set(), n = { place: 0, map: 0 };
+    return out.filter(o => {
+      const key = o.type + (o.id || o.label) + (o.type === "place" ? o.name : "");
+      if (seen.has(key) || (o.type in n && ++n[o.type] > 4)) return false;
+      return seen.add(key);
+    }).slice(0, 9);
+  }
+
+  // before typing: what you opened last, and things to try
+  const RECENT = "atlas.recent";
+  const recent = () => { try { return JSON.parse(localStorage.getItem(RECENT) || "[]").filter(id => COUNTRIES[id]); } catch { return []; } };
+  function remember(id) { try { localStorage.setItem(RECENT, JSON.stringify([id, ...recent().filter(x => x !== id)].slice(0, 4))); } catch { /* private mode */ } }
+  const start = () => [...recent().map(id => C.find(c => c.id === id)).filter(Boolean), ...ACTIONS.filter(a => !a.quiet).slice(0, 4)];
+
+  const ICON = { map: `<path d="M3 6.5l6-2 6 2 6-2v13l-6 2-6-2-6 2z"/><path d="M9 4.5v13M15 6.5v13"/>`, place: `<path d="M12 21c-.6-1.9-6-6.4-6-11a6 6 0 0 1 12 0c0 4.6-5.4 9.1-6 11z"/><circle cx="12" cy="10" r="2"/>`, action: `<path d="M12 3l2.2 6.3L21 12l-6.8 2.7L12 21l-2.2-6.3L3 12l6.8-2.7z"/>` };
+  const icon = t => `<svg class="s-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">${ICON[t]}</svg>`;
+  function rowHtml(o, i) {
+    const m = APP.state.mode, c = o.id && COUNTRIES[o.id];
+    let lead, title, sub = "", right = "";
+    if (o.type === "country") {
+      lead = c.flag || icon("place"); title = c.name; sub = c.capital || "";
+      const col = !m.noRows && APP.colorOf(m, c), v = !m.noRows && m.legend.find(l => l.key === m.classify(c))?.label;
+      if (col && v) right = `<span class="s-val"><span class="sw" style="background:${col}"></span>${esc(v)}</span>`;
+    } else if (o.type === "place") { lead = icon("place"); title = o.label; sub = !c ? "Belongs to no country" : `${o.cap ? "Capital of" : o.part ? "Part of" : "in"} ${c.name}`; }
+    else if (o.type === "map") { lead = icon("map"); title = o.label; sub = "Map"; }
+    else { lead = icon("action"); title = o.label; }
+    return `<li id="s-${i}" role="option" aria-selected="${i === active}" data-i="${i}"><span class="s-lead">${lead}</span><span class="s-main"><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span>${right}</li>`;
+  }
+
+  function wire() {
+    const box = document.createElement("ul");
+    box.id = "search-list"; box.className = "search-list"; box.setAttribute("role", "listbox"); box.setAttribute("aria-label", "Search results"); box.hidden = true;
+    document.body.appendChild(box);
+    input.removeAttribute("list");
+    input.placeholder = matchMedia("(max-width: 760px)").matches ? "Search…" : "Country, city or map…";
+    for (const [k, v] of Object.entries({ role: "combobox", "aria-expanded": "false", "aria-controls": "search-list", "aria-autocomplete": "list", autocapitalize: "off", autocorrect: "off", spellcheck: "false", enterkeyhint: "go" })) input.setAttribute(k, v);
+
+    const close = () => { box.hidden = true; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); };
+    function place() {
+      const r = input.getBoundingClientRect(), phone = innerWidth <= 760, w = phone ? innerWidth - 20 : Math.max(380, r.width);
+      box.style.width = w + "px";
+      box.style.left = (phone ? 10 : Math.max(8, Math.min(r.left, innerWidth - w - 12))) + "px";
+      box.style.top = r.bottom + 8 + "px";
+      box.style.maxHeight = Math.max(160, (window.visualViewport?.height || innerHeight) - r.bottom - 20) + "px";
+    }
+    function show() {
+      const q = input.value.trim();
+      rows = q ? find(q) : start();
+      active = q ? 0 : -1;
+      paintRows(!q && recent().length ? "Recent and more" : q ? "" : "Try this");
+    }
+    function paintRows(head) {
+      box.innerHTML = (head ? `<li class="s-head" role="presentation">${head}</li>` : "") + (rows.map(rowHtml).join("") || `<li class="s-none" role="presentation">Nothing found. Try a country, a big city or a topic like “visa” or “rain”.</li>`);
+      box.hidden = false; input.setAttribute("aria-expanded", "true");
+      place(); mark();
+    }
+    function mark() {
+      box.querySelectorAll("[role=option]").forEach((li, i) => { li.setAttribute("aria-selected", i === active); if (i === active) li.scrollIntoView({ block: "nearest" }); });
+      if (active >= 0 && rows[active]) input.setAttribute("aria-activedescendant", "s-" + active); else input.removeAttribute("aria-activedescendant");
+    }
+    function choose(o) {
+      if (!o) return;
+      input.value = ""; close(); input.blur();
+      if (o.type === "map") return APP.setMode(o.id);
+      if (o.type === "action") return o.run();
+      APP.select(o.id || null, { zoomIn: true, part: o.part || null });
+    }
+    input.addEventListener("focus", show);
+    input.addEventListener("input", show);
+    input.addEventListener("keydown", ev => {
+      if (ev.isComposing) return;
+      if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+        ev.preventDefault();
+        if (box.hidden) return show();
+        const n = rows.length; if (!n) return;
+        active = ev.key === "ArrowDown" ? (active + 1) % n : (active - 1 + n) % n; mark();
+      } else if (ev.key === "Enter") { ev.preventDefault(); if (!box.hidden) choose(rows[active]); }
+      else if (ev.key === "Escape") { ev.stopPropagation(); input.value = ""; close(); input.blur(); }
+      else if (ev.key === "Tab") close();
+    });
+    box.addEventListener("pointerdown", ev => ev.preventDefault());   // keep the field focused, so blur doesn't close the list first
+    box.addEventListener("click", ev => { const li = ev.target.closest("[data-i]"); if (li) choose(rows[+li.dataset.i]); });
+    input.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== input) close(); }, 120));
+    addEventListener("resize", () => { if (!box.hidden) place(); });
+    document.addEventListener("keydown", ev => { if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "k") { ev.preventDefault(); input.focus(); } });
+    // remember every country you open, from the map too
+    let last = null;
+    new MutationObserver(() => { const id = APP.state.selected; if (id && id !== last) remember(last = id); }).observe(document.getElementById("card"), { attributes: true, childList: true });
+  }
+  return { find };
+})();
