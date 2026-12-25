@@ -23,20 +23,28 @@
     nominal: { tab: "Market rates", title: "GDP per capita · US$ at market rates", cuts: [1500, 5000, 15000, 40000],
       labels: ["Under $1,500", "$1,500–5,000", "$5,000–15,000", "$15,000–40,000", "Over $40,000"],
       get: c => c.gdp_pc_usd, year: () => "", what: "Converted at market exchange rates: what the economy is worth in dollars." },
-    ppp: { tab: "Adjusted for prices (PPP)", title: "GDP per capita · adjusted for local prices (PPP)", cuts: [5000, 15000, 30000, 50000],
+    ppp: { tab: "PPP", title: "GDP per capita · adjusted for local prices (PPP)", cuts: [5000, 15000, 30000, 50000],
       labels: ["Under $5,000", "$5,000–15,000", "$15,000–30,000", "$30,000–50,000", "Over $50,000"],
       get: c => v07(c).gdpppp, year: c => v07(c).gdpppp_y, what: "In international dollars: what the money buys locally, so poorer countries look less poor than at market rates." },
   };
-  let basis = store("atlas.gdp") === "ppp" ? "ppp" : "nominal";
+  // v0.14.8: every region against the average of its own country (js/regions.js); countries themselves stay grey
+  BASIS.within = { tab: "Vs average", title: "Wealth · compared with the country’s average", cuts: [.75, .9, 1.1, 1.25],
+    labels: ["Over 25% below", "10–25% below", "About average", "10–25% above", "Over 25% above"], colors: ["#b5552b", "#e3a77c", "#efe8d6", "#6fb8a0", "#156650"],
+    get: c => c.gdp_rel, year: () => "", what: "GDP per person in each state, province or region, compared with the average of its own country. Only for the six countries with regional figures." };
+  let basis = BASIS[store("atlas.gdp")] ? store("atlas.gdp") : "nominal";
   function applyBasis() {
     if (!gdp) return;
     const b = BASIS[basis];
     gdp.label = "GDP per capita";
     gdp.title = b.title;
     gdp.greyNoData = true;
-    gdp.legend = b.labels.map((label, i) => ({ key: String(i), label, color: `var(--dev-${i + 1})` }));
+    gdp.within = basis === "within";
+    gdp.noDataLabel = gdp.within ? "No regional figures" : undefined;
+    gdp.legend = b.labels.map((label, i) => ({ key: String(i), label, color: b.colors?.[i] || `var(--dev-${i + 1})`, keep: gdp.within }));
     gdp.classify = c => (b.get(c) == null ? null : band(b.get(c), b.cuts));
-    gdp.value = c => { const x = b.get(c); if (x == null) return null; const o = BASIS[basis === "ppp" ? "nominal" : "ppp"].get(c);
+    gdp.value = c => { const x = b.get(c);
+      if (gdp.within) { const p = Math.round((x - 1) * 100), us = BASIS.nominal.get(c); return us == null ? null : fmt$(us) + (x == null ? "" : ` · ${p ? `${Math.abs(p)}% ${p > 0 ? "above" : "below"}` : "same as"} the country’s average`); }
+      if (x == null) return null; const o = BASIS[basis === "ppp" ? "nominal" : "ppp"].get(c);
       return `${fmt$(x)}${b.year(c) ? ` (${b.year(c)})` : ""}${o != null ? ` · ${basis === "ppp" ? "market rates" : "PPP"} ${fmt$(o)}` : ""}`; };
     gdp.header = `<div class="seg" role="group" aria-label="How to count">${Object.entries(BASIS).map(([k, x]) =>
       `<button type="button" data-gdp="${k}" class="${k === basis ? "on" : ""}" aria-pressed="${k === basis}">${x.tab}</button>`).join("")}</div>`;
@@ -93,7 +101,7 @@
     for (const id of ["lgbt", "lgbt-att"]) {
       const m = MODES.find(x => x.id === id);
       if (!m) continue;
-      const L = m.legend;
+      const L = m.legend.filter(l => !l.keep);   // not the extra rows for US states
       if (!orig.has(id)) orig.set(id, L.map(l => l.color));
       // laws map lists best first; acceptance lists worst first. Rainbow runs red -> violet from worst to best.
       const n = L.length, worstFirst = id === "lgbt-att";

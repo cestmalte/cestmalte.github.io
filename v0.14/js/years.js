@@ -10,7 +10,7 @@ window.YEARS = (() => {
   const loaded = m => (isPeople(m) ? !!window.PEOPLE?.data : !!window.HISTORY);
   let year = null, timer = 0, bar = null;   // null = the latest figures, exactly as without the slider
   const cache = new Map();
-  const has = m => !!SRC[m?.id] && !(m.id === "gdp" && /PPP/.test(rawTitle(m)));   // no yearly PPP series
+  const has = m => !!SRC[m?.id] && !(m.id === "gdp" && (m.within || /PPP/.test(rawTitle(m))));   // no yearly series for PPP and regions
   const rawTitle = m => m._rawTitle?.() ?? m.title;
   const active = m => year != null && has(m) && loaded(m);
   function at(m, c) {

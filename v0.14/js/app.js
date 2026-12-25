@@ -792,14 +792,14 @@
     const m = state.mode;
     const counts = d3.rollup(Object.values(COUNTRIES), v => v.length, c => m.classify(c));
     // v0.10: rows with no country are left out ("Far right: 0"), and start maps show no rows at all
-    const items = m.noRows ? "" : m.legend.filter(l => m.keepEmpty || counts.get(l.key) || state.highlight === l.key).map(l => {
+    const items = m.noRows ? "" : m.legend.filter(l => m.keepEmpty || l.keep || counts.get(l.key) || state.highlight === l.key).map(l => {
       const kids = m.children ? m.children(l.key) : [];
       const open = expanded.has(l.key);
       const toggle = kids.length ? `<button class="expand" data-parent="${Card.esc(l.key)}" aria-expanded="${open}" title="Show branches">${open ? "▾" : "▸"}</button>` : "";
       const row = `
       <li class="${m.filterable ? "clickable" : ""} ${state.highlight === l.key ? "active" : ""}" data-key="${Card.esc(l.key)}">
         <span class="sw" style="background:${l.color}"></span>${Card.esc(l.label)}${toggle}
-        <span class="count">${counts.get(l.key) || 0}</span></li>`;
+        <span class="count">${l.keep ? "" : counts.get(l.key) || 0}</span></li>`;
       const sub = open ? kids.map(k => `
       <li class="sub clickable ${state.highlight === k.key ? "active" : ""}" data-key="${Card.esc(k.key)}">${k.color ? `<span class="sw" style="background:${k.color}"></span>` : ""}${Card.esc(k.label)}<span class="count">${k.count}</span></li>`).join("") : "";
       return row + sub;
@@ -807,8 +807,8 @@
     const nodata = m.noRows ? 0 : counts.get(null) || counts.get(undefined) || 0;
     const F = window.FAMILIES;
     legendEl.innerHTML = `${F && !m.hidden ? F.starHtml(m.id) : ""}<h2>${Card.esc(m.title)}</h2>${F ? F.tabsHtml(m.id) : ""}${m.header || ""}<ul>${items}
-      ${nodata ? `<li><span class="sw" style="background:${state.mode.noDataFill || (state.mode.greyNoData ? "var(--nodata-grey)" : null) || "repeating-linear-gradient(45deg,var(--hatch) 0 1.1px,var(--panel) 1.1px 4px)"}"></span>${Card.esc(state.mode.noDataLabel || "No data")}<span class="count">${nodata}</span></li>` : ""}
-      </ul>${m.filterable ? `<p class="note">${isMobile() ? "Tap" : "Click"} a row to highlight it.</p>` : ""}${m.noRows || m.hidden ? "" : `<button type="button" class="see-list" data-list>See the list ›</button>`}${m.footer || ""}${aboutMap(m)}`;
+      ${nodata ? `<li><span class="sw" style="background:${state.mode.noDataFill || (state.mode.greyNoData ? "var(--nodata-grey)" : null) || "repeating-linear-gradient(45deg,var(--hatch) 0 1.1px,var(--panel) 1.1px 4px)"}"></span>${Card.esc(state.mode.noDataLabel || "No data")}<span class="count">${m.within ? "" : nodata}</span></li>` : ""}
+      </ul>${m.filterable ? `<p class="note">${isMobile() ? "Tap" : "Click"} a row to highlight it.</p>` : ""}${m.noRows || m.hidden || m.within ? "" : `<button type="button" class="see-list" data-list>See the list ›</button>`}${window.REGIONS?.linkHtml(m) || ""}${m.footer || ""}${aboutMap(m)}`;
     legendEl.querySelectorAll("button.expand").forEach(b => b.onclick = ev => {
       ev.stopPropagation();
       const k = b.dataset.parent;
