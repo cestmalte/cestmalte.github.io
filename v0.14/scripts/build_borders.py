@@ -12,14 +12,15 @@ Replaces the 43 yearly files from historical-basemaps (GPL-3.0).
 
 borders.json: arcs + shapes[i] = polygons as arc numbers (like TopoJSON), states[i] = [name, Wikipedia page, colour, block],
 recs = [state, from, to, shape, area in 1000 km2, block] sorted by "from", blocks = names of the empires a state belonged to.
+border_fixes.py holds our corrections to the source and is applied by prep.
 Needs shapely, numpy, pillow and mapshaper.
 """
-import collections, colorsys, hashlib, json, re, sys
+import collections, colorsys, hashlib, json, os, re, sys
 
 # States that carry on from one another keep one colour through all of history
 FAMILIES = [
     ("rome", "#b5404a", r"^(Roman (Republic|Empire)|Western Roman Empire|Eastern Roman Empire|Byzantine Empire|Gallic Empire|Palmyrene Empire|Empire of (Nicaea|Trebizond|Thessalonica)|Despotate of Epirus)"),
-    ("britain", "#d9707f", r"^(Kingdom of (England|Great Britain)|United Kingdom|British|English|Norman England|Angevin Empire|Commonwealth of England|Anglo-Saxon England|Kingdom of Wessex|Freetown|North West Company|East Africa Protectorate)"),
+    ("britain", "#d9707f", r"^(Kingdom of (England|Great Britain)|United Kingdom|British|Mandatory|English|Norman England|Angevin Empire|Commonwealth of England|Anglo-Saxon England|Kingdom of Wessex|Freetown|North West Company|East Africa Protectorate)"),
     ("france", "#4c72b8", r"^(Kingdom of (the Franks|France)|Merovingian|Carolingian|Salian Franks|West Franks|French|First French|Second French|Bourbon Kingdom of France|Vichy France|Free French|France)"),
     ("spain", "#e3b93f", r"^(Crown of Castile|Kingdom of (Castile|Spain)|Spanish|Iberian Union|First Spanish|Second Spanish|Francoist Spain|Spain)"),
     ("portugal", "#3f9c84", r"^(Portuguese|Kingdom of Portugal|County of Portugal|Portugal|Estado Novo|First Portuguese)"),
@@ -51,15 +52,22 @@ NOT_A_BLOCK = re.compile(r"Alliance|nominally|Personal union|subject to")
 
 
 def prep(src, work):
+    import shapely
+    from shapely.geometry import mapping, shape
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I leaves this folder out
+    import border_fixes
     d = json.load(open(src))
-    rows = []
+    states = []
     for f in d["features"]:
         p = f["properties"]
         if p["Name"].startswith("("):      # groups like "(British Empire)" only repeat their members
             continue
-        g = f["geometry"]
-        polys = g["coordinates"] if g["type"] == "MultiPolygon" else [g["coordinates"]]
-        rows.append((p, [[[[round(c[0], 4), round(c[1], 4)] for c in r] for r in po] for po in polys]))
+        states.append(dict(n=p["Name"], a=p["FromYear"], b=p["ToYear"], g=shapely.make_valid(shape(f["geometry"])), w=p["Wikipedia"], m=p["MemberOf"], s=p["Area"]))
+    border_fixes.apply(states)
+    rows = []
+    for r in states:
+        polys = mapping(shapely.MultiPolygon([g for g in shapely.get_parts(border_fixes.polygons(r["g"]).normalize())]))["coordinates"]
+        rows.append((dict(Name=r["n"], FromYear=r["a"], ToYear=r["b"], MemberOf=r["m"], Area=r["s"], Wikipedia=r["w"]), [[[[round(c[0], 4), round(c[1], 4)] for c in q] for q in po] for po in polys]))
     rows.sort(key=lambda t: (t[0]["Name"], t[0]["FromYear"]))
     out = []
     for p, polys in rows:
@@ -116,9 +124,6 @@ def pack(work, data):
         g = geo[i]
         shapes.append([] if "arcs" not in g else g["arcs"] if g["type"] == "MultiPolygon" else [g["arcs"]])
     recs = [r for r in recs if shapes[r["i"]]]
-    # our corrections (Cliopatria leaves Poland to the Soviet Union until 1952)
-    for n, a, new in [("Republic of Poland", 1953, 1945)]:
-        next(r for r in recs if r["n"] == n and r["a"] == a)["a"] = new
     fill_holes(recs, shapes, t)
     # today's borders come from the atlas itself, so the history stops at LAST
     recs = [r for r in recs if r["a"] <= LAST]

@@ -65,7 +65,7 @@ window.SETTINGS = (() => {
     dlg.innerHTML = `<div class="st-head"><h2>Settings</h2><button type="button" class="card-close" data-close aria-label="Close">×</button>
         <nav class="st-nav">${SECTIONS.map(([k, t]) => `<button type="button" data-goto="${k}">${esc(t)}</button>`).join("")}</nav></div>
       <div class="st-body">${SECTIONS.map(([k]) => `<section data-part="${k}"></section>`).join("")}
-        <p class="small st-foot">Travel Atlas v0.14.5 · <button type="button" class="link" data-act="about">About</button> · <button type="button" class="link" data-act="sources">Sources</button></p></div>
+        <p class="small st-foot">Travel Atlas v0.14.6 · <button type="button" class="link" data-act="about">About</button> · <button type="button" class="link" data-act="sources">Sources</button></p></div>
       <p class="st-later" hidden>The map updates when you close this page. <button type="button" class="btn primary" data-close>Done</button></p>`;
     SECTIONS.forEach(([k]) => part(k));
     dlg.querySelector(".st-later").hidden = !reload;
