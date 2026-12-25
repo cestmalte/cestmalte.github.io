@@ -9,10 +9,12 @@ Warsaw 21 52.2 | 1580-1793 Polish-Lith | 1832-1914 Russian | 1920-1938 Polish | 
 Budapest 19.2 47.4 | 1000-1540 Hungary | 1550-1685 Ottoman | 1868-1918 Austria-Hungary | 1945-2012 Hungar
 Bucharest 26.1 44.5 | 1320-1858 Wallachia | 1880-1947 Romania | 1948-2012 Romania
 Sofia 23.3 42.7 | 1400-1877 Ottoman | 1878-2012 Bulgaria
-Berlin 13.4 52.5 | 1702-1814 Prussia | 1871-1918 German Empire | 1920-1935 Weimar | 1950-1990 German Democratic | 1991-2012 Germany
+Berlin 13.4 52.5 | 1702-1867 Prussia | 1871-1918 German Empire | 1920-1935 Weimar | 1950-1990 German Democratic | 1991-2012 Germany
 Munich 11.6 48.1 | 1352-1870 Bavaria | 1920-1935 Weimar | 1949-2012 Germany
+Cologne 7 50.9 | 1815-1867 Prussia | 1871-1918 German Empire | 1949-2012 Germany
+Hanover 9.7 52.4 | 1815-1865 Hanover | 1871-1918 German Empire
 Dresden 13.7 51 | 1500-1870 Saxony | 1949-1990 German Democratic
-Konigsberg 20.6 54.6 | 1702-1814 Prussia | 1946-1991 Soviet | 1992-2012 Russian
+Konigsberg 20.6 54.6 | 1702-1867 Prussia | 1946-1991 Soviet | 1992-2012 Russian
 Vienna 16.2 48.2 | 1300-1486 Habsburg | 1516-1805 Habsburg | 1806-1867 Austrian Empire | 1868-1918 Austria-Hungary | 1919-1937 Austria | 1945-2012 Austria
 Brussels 4.4 50.8 | 1815-1829 Netherlands | 1831-1939 Belgium | 1945-2012 Belgium
 Amsterdam 5 52.3 | 1582-1795 Dutch | 1815-1939 Netherlands | 1945-2012 Netherlands

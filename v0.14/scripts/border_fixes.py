@@ -37,6 +37,7 @@ RENAME = [
     ("Netherlands Antilles", 1820, 1975, "Dutch Guiana", (-60, 0, -50, 8)), ("Dutch East Indies", 1803, 1804, "Dutch Guiana", (-65, 0, -50, 10)),
     ("British Cape Colony", 1797, 1884, "British West Africa", (-20, 0, 5, 16)),
     ("Italian Nationalists", 1848, 1848, "Kingdom of the Two Sicilies"),
+    ("German Confederation", 1815, 1867, "Kingdom of Prussia"),     # its shape is Prussia: Bavaria, Hanover and the others are drawn apart
     ("Taliban", 2002, 2005, "Afghanistan"), ("People's Republic of Kampuchea", 1994, 1995, "Kingdom of Cambodia"),
     ("Zimbabwe Rhodesia", 1981, 1982, "Republic of Zimbabwe"), ("German Empire", 1919, 1919, "Weimar Republic"),
 ]
@@ -105,9 +106,9 @@ GIVE = [
     (RU, 1812, 1813, (RU, 1811), [FFE]), ("Principality of Moldavia", 1812, 1813, ("Principality of Moldavia", 1814), ["Bessarabia"]),
     (FFE, 1814, 1814, ("Bourbon Kingdom of France", 1815), ["Grand Duchy of Berg"]), ("Netherlands", 1814, 1814, ("Netherlands", 1815), ["Grand Duchy of Berg"]),
     ("Grand Duchy of Tuscany", 1814, 1858, ("Grand Duchy of Tuscany", 1848), ["Austrian Empire"]),
-    ("Kingdom of Hanover", 1815, 1839, ("Kingdom of Hanover", 1840), [UK, "United Kingdom", "German Confederation"]), ("Kingdom of Saxony", 1815, 1819, ("Kingdom of Saxony", 1820), ["German Confederation"]),
-    ("Kingdom of Saxony", 1866, 1867, ("Kingdom of Saxony", 1865), ["German Confederation"]), ("Grand Duchy of Hesse", 1866, 1867, ("Grand Duchy of Hesse", 1865), ["German Confederation"]),
-    ("Austrian Empire", 1866, 1867, ("Austrian Empire", 1865), ["German Confederation"]),
+    ("Kingdom of Hanover", 1815, 1839, ("Kingdom of Hanover", 1840), [UK, "United Kingdom", "Kingdom of Prussia"]), ("Kingdom of Saxony", 1815, 1819, ("Kingdom of Saxony", 1820), ["Kingdom of Prussia"]),
+    ("Kingdom of Saxony", 1866, 1867, ("Kingdom of Saxony", 1865), ["Kingdom of Prussia"]), ("Grand Duchy of Hesse", 1866, 1867, ("Grand Duchy of Hesse", 1865), ["Kingdom of Prussia"]),
+    ("Austrian Empire", 1866, 1867, ("Austrian Empire", 1865), ["Kingdom of Prussia"]),
     ("Bolivia", 1824, 1824, ("Bolivia", 1825), ["Gran Colombia"]), ("Commonwealth of Liberia", 1822, 1847, [("Republic of Liberia", 1848), (-12, 4, -7, 9)], [US]),
     ("Principality of Moldavia", 1828, 1833, ("Principality of Moldavia", 1834), [RU]), ("Principality of Wallachia", 1828, 1833, ("Principality of Wallachia", 1834), [RU]),
     (RU, 1832, 1833, ("Poles", 1833), ["Poles"]),
