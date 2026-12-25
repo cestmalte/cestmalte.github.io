@@ -75,9 +75,14 @@ window.EXPLORERS = (() => {
     j.stops = j.pts.flat();
     j.geo = { type: "MultiLineString", coordinates: j.pts.map(l => l.map(p => [p[0], p[1]])) };
     j.color = eraOf(j)[2];
+    // how far along the whole journey each stop lies, 0 to 1 (for the growing line)
+    let sum = 0; const at = j.pts.map(l => l.map((p, i) => (sum += i ? d3.geoDistance(l[i - 1], p) : 0)));
+    j.far = at.map(l => l.map(v => v / sum));
   });
   const ylab = y => (y < 0 ? `${-y} BC` : String(y));
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
+
+  const NOT_EUROPE = ["polynesia", "zhangqian", "xuanzang", "battuta", "zhenghe", "lewis", "bly"];
 
   // ---- state: at = the last journey shown (J.length = all of them), pick = one journey chosen in the legend
   let at = J.length, pick = null, g = null;
@@ -98,28 +103,56 @@ window.EXPLORERS = (() => {
     return byCountry;
   }
 
+  // v0.14.2: the newest journey grows by drawing only the part travelled so far. It used to be one dashed line with a moving gap,
+  // but dashes are measured on the screen and the line on the map, so zoomed in the end showed up before the middle.
+  let growing = null, lastPath = null;   // growing = { id, t: 0..1, timer }
+  const partOf = j => (growing?.id === j.id ? growing.t : 1);
+  function geoUpTo(j, t) {
+    if (t >= 1) return j.geo;
+    const out = [];
+    j.pts.forEach((l, n) => {
+      const far = j.far[n]; if (far[0] > t) return;
+      const c = [l[0].slice(0, 2)];
+      for (let i = 1; i < l.length; i++) {
+        if (far[i] <= t) { c.push(l[i].slice(0, 2)); continue; }
+        c.push(d3.geoInterpolate(l[i - 1], l[i])((t - far[i - 1]) / (far[i] - far[i - 1])));
+        break;
+      }
+      if (c.length > 1) out.push(c);
+    });
+    return { type: "MultiLineString", coordinates: out };
+  }
+  const reached = (j, p) => { const t = partOf(j); return t >= 1 || j.pts.some((l, n) => l.some((q, i) => q[0] === p[0] && q[1] === p[1] && j.far[n][i] <= t)); };
   function draw(sel, path) {
-    g = sel;
+    g = sel; lastPath = path;
     const on = isOn();
     sel.attr("class", "journeys").style("display", on ? null : "none");
     if (!on) return;
     const list = shown(), c = cur();
     sel.selectAll("path.jr").data(list, j => j.id).join(e => e.append("path").attr("class", "jr").attr("fill", "none"))
-      .attr("d", j => path(j.geo)).attr("stroke", j => j.color).classed("back", j => c && j !== c).classed("front", j => j === c).classed("land", j => !!j.land);
+      .attr("d", j => path(geoUpTo(j, partOf(j)))).attr("stroke", j => j.color).classed("back", j => c && j !== c).classed("front", j => j === c).classed("land", j => !!j.land);
     // where they got to, only for the journey in focus: a dot per dated stop
     const s = c ? c.stops.filter(p => p[2] != null).filter((p, i, a) => a.findIndex(q => q[0] === p[0] && q[1] === p[1]) === i) : list.map(j => j.pts[0][0]);
     const k = APP.globe ? 1 : 1 / APP.k;
     sel.selectAll("circle").data(s).join("circle").attr("r", (c ? 3.4 : 2.2) * k).attr("class", c ? "stop" : "stop start")
       .attr("transform", p => { const q = path.projection()(p); return q ? `translate(${q})` : null; })
-      .style("display", p => (APP.project(p) ? null : "none"));
+      .style("display", p => (APP.project(p) && (!c || reached(c, p)) ? null : "none"));
     sel.select("path.front").raise(); sel.selectAll("circle").raise();
   }
-  // draw the newest journey line by line
+  // let the journey in focus travel its route
+  function halt() { growing?.timer?.stop(); growing = null; }
   function grow() {
-    const n = g?.select("path.front").node(); if (!n || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const L = n.getTotalLength();
-    d3.select(n).attr("stroke-dasharray", `${L} ${L}`).attr("stroke-dashoffset", L).transition().duration(1500).ease(d3.easeCubicInOut).attr("stroke-dashoffset", 0)
-      .on("end", function () { d3.select(this).attr("stroke-dasharray", null).attr("stroke-dashoffset", null); });
+    const j = cur(); halt();
+    if (!j || !isOn() || matchMedia("(prefers-reduced-motion: reduce)").matches) { if (g) APP.redrawLayers(); return; }
+    const me = growing = { id: j.id, t: 0 };
+    me.timer = d3.timer(ms => {
+      if (growing !== me || !isOn() || cur() !== j) { me.timer.stop(); if (growing === me) { growing = null; APP.redrawLayers(); } return; }
+      me.t = d3.easeCubicInOut(Math.min(1, ms / 1700));
+      g.select("path.front").attr("d", lastPath(geoUpTo(j, me.t)));
+      g.selectAll("circle").style("display", p => (APP.project(p) && reached(j, p) ? null : "none"));
+      if (ms >= 1700) { halt(); APP.redrawLayers(); }
+    });
+    APP.redrawLayers();
   }
 
   // ---- what is under the pointer: the nearest line on the screen --------------------------------------------------
@@ -158,11 +191,12 @@ window.EXPLORERS = (() => {
     value: c => { const v = visits()[c.id]; return v ? `Stops here: ${[...v].join(", ")}` : "None of these journeys stopped here"; },
     get header() {
       const c = cur();
-      return `<div class="jr-list">${ERAS.map(([, name, color], i) => { const l = J.filter(j => eraOf(j) === ERAS[i]); return `<p class="jr-era"><span class="sw" style="background:${color}"></span>${name}</p>` +
+      const eu = J.filter(j => !NOT_EUROPE.includes(j.id)).length;
+      return `<p class="jr-note"><b>A very Eurocentric list:</b> ${eu} of the ${J.length} journeys are by Europeans. Most places they “discovered” already had people living there.</p><div class="jr-list">${ERAS.map(([, name, color], i) => { const l = J.filter(j => eraOf(j) === ERAS[i]); return `<p class="jr-era"><span class="sw" style="background:${color}"></span>${name}</p>` +
         l.map(j => `<button type="button" class="jr-item${c === j ? " on" : ""}" data-journey="${j.id}"><span>${esc(j.who)}</span><small>${ylab(j.y)}</small></button>`).join(""); }).join("")}</div>` +
         (c ? `<div class="jr-story"><strong>${esc(c.who)}</strong><span class="small">${esc(c.when)}, from ${esc(c.from)}</span><p>${esc(c.text)}</p>${pick ? `<button type="button" class="link" data-journey="">Show all journeys</button>` : ""}</div>` : "");
     },
-    note: "Routes are simplified and drawn by us through the main stops. These people were rarely the first to arrive: almost everywhere they went, others already lived there.",
+    note: "Routes are simplified and drawn by us through the main stops. The choice is very Eurocentric, like most books about explorers: great travellers from Asia, Africa and the Americas are missing because far less was written down or passed on about them in Europe.",
   });
   if (window.MAP_INFO) MAP_INFO.explorers = { what: `${J.length} famous journeys from the Polynesian canoes to 1906.`, src: "Our own drawing from general history books and encyclopedias", ed: "" };
 
