@@ -162,7 +162,7 @@ MODES.push({
   note: "Transparency International, 2025: how corrupt the public sector is seen to be by experts and business people. 0 = highly corrupt, 100 = very clean. Global average 42.",
 });
 MODES.push(bandMode({
-  id: "urban", ramp: "ppl", label: "City dwellers", title: "Share of people living in cities and towns", field: "urban_pct",
+  id: "urban", ramp: "ppl", label: "Urban population", title: "Urban population", field: "urban_pct",
   cuts: [30, 50, 70, 85],
   labels: ["Under 30%", "30–50%", "50–70%", "70–85%", "Over 85%"],
   fmt: FMT.pct, note: "World Bank (UN World Urbanization Prospects), latest year. Each country defines 'urban' its own way, so compare loosely.",

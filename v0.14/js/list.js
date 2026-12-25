@@ -47,7 +47,7 @@ window.LIST = (() => {
   const REGIONS = ["Africa", "Americas", "Asia", "Europe", "Oceania"];
   function render() {
     const m = APP.state.mode, n = numOf(m);
-    el.innerHTML = `<header><h2>${esc(m.title)}</h2><button type="button" class="card-close" data-close aria-label="Close list">×</button></header>
+    el.innerHTML = `<header><h2>${esc(m.listTitle || m.title)}</h2><button type="button" class="card-close" data-close aria-label="Close list">×</button></header>
       <div class="lp-tools"><input type="search" placeholder="Filter…" aria-label="Filter countries" value="${esc(query)}">${n ? `<button type="button" class="btn" data-sort title="Turn the order around" aria-label="Turn the order around">${up ? "↑" : "↓"}</button>` : ""}</div>
       <div class="lp-regs">${["", ...REGIONS].map(r => `<button type="button" data-reg="${r}" class="${r === region ? "on" : ""}" aria-pressed="${r === region}">${r || "World"}</button>`).join("")}</div>
       <div class="lp-rows"></div>`;

@@ -49,7 +49,7 @@ window.FAMILIES = (() => {
     ["On the ground", ["plugs", { key: "around", label: "Getting around", maps: [["drive", "Driving side"], ["rides", "Ride apps"]] }, "timezone"]],
     ["People & culture", [{ key: "lang", label: "Language", maps: [["langfamily", "Families"], ["english", "English"]] }, "religion", "friendly", { key: "sport", label: "Sport", maps: [["sport", "National sport"], ["sportpop", "Most popular"]] }]],
     ["Facts & figures", [{ key: "people", label: "Population", maps: [["population", "People"], ["age", "Median age"], ["life", "Life expectancy"], ["fert", "Children"]] },
-      { key: "city", label: "Cities", maps: [["urban", "Living in cities"], ["capital", "In the capital"]] },
+      { key: "city", label: "Urban population", maps: [["urban", "Total"], ["capital", "In the capital"]] },
       { key: "politics", label: "Politics", maps: [["democracy", "Democracy"], ["corruption", "Corruption"], ["politics", "Left or right"]] },
       { key: "economy", label: "Economy", maps: [["gdp", "Wealth"], ["growth", "Growth"], ["inflation", "Inflation"], ["gini", "Inequality"], ["hdi", "Quality of life"]] }]],
   ];
@@ -67,7 +67,7 @@ window.FAMILIES = (() => {
   const viewOf = e => { const v = ls("atlas.tab." + e.key); return e.maps.some(([m]) => m === v) ? v : e.maps[0][0]; };
   window.V09_GROUPS = () => build().map(([g, es]) => [g, es.flatMap(e => e.maps.map(([id]) => id))]);
   const nameOf = id => { const e = familyOf(id), t = tabOf(id); return !e ? mode(id)?.label || id : e.key === "visa" ? `${e.label}: ${t}` : e.maps.length < 2 ? e.label : t === e.label ? t : `${e.label}: ${t.replace(/^(?!LGBT|English)./, c => c.toLowerCase())}`; };
-  const shortName = id => { const e = familyOf(id); return !e || e.maps.length < 2 ? e?.label || mode(id)?.label || id : ["visa", "lang", "world"].includes(e.key) ? `${e.label}: ${tabOf(id)}` : tabOf(id); };
+  const shortName = id => { const e = familyOf(id); return !e || e.maps.length < 2 ? e?.label || mode(id)?.label || id : ["visa", "lang", "world", "city"].includes(e.key) ? `${e.label}: ${tabOf(id)}` : tabOf(id); };
   document.addEventListener("atlas:mode", ev => { const e = familyOf(ev.detail); if (e && e.maps.length > 1) ls("atlas.tab." + e.key, ev.detail); strip(); });
 
   function tabsHtml(id, cls = "fam-tabs") {
