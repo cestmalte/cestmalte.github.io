@@ -4,7 +4,7 @@
 :root {
   --sea: #eef2f5;
   /* homicide and growth had fixed colours; as variables they follow the colour-blind switch */
-  --hom-1: #1a7a5c; --hom-2: #7cc3a3; --hom-3: #f1d77e; --hom-4: #e8823a; --hom-5: #a8261c;
+  --hom-1: #f7e6cf; --hom-2: #efbf97; --hom-3: #d98569; --hom-4: #a8465a; --hom-5: #561b3c;
   --grow-1: #b4442f; --grow-2: #efc29b; --grow-3: #e4ecc6; --grow-4: #8cc26a; --grow-5: #2f7a3e;
   --best: #0b6e5c; --rain: #6aa3d8;
 }
@@ -13,7 +13,6 @@
 :root[data-cvd] {
   --div-pos-3: #08306b; --div-pos-2: #2166ac; --div-pos-1: #92c5de; --div-mid: #f5e8bd; --div-neg-1: #fdb863; --div-neg-2: #e08214; --div-neg-3: #7f3b08;
   --visa-free: #2166ac; --visa-easy: #92c5de; --visa-evisa: #fdb863; --visa-req: #7f3b08;
-  --hom-1: #2166ac; --hom-2: #92c5de; --hom-3: #f5e8bd; --hom-4: #e08214; --hom-5: #7f3b08;
   --grow-1: #7f3b08; --grow-2: #fdb863; --grow-3: #f5e8bd; --grow-4: #92c5de; --grow-5: #2166ac;
   --best: #2166ac;
 }

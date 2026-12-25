@@ -23,7 +23,10 @@
 .mode-panel section.mp-fav > div button { width: auto; height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--rule); font-weight: 500; display: inline-flex; align-items: center; gap: 8px; }
 .mode-panel section.mp-fav button::before { content: none; }
 .mode-panel section.mp-fav > div button.mine::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--red); box-shadow: none; }
-@media (min-width: 761px) { .mode-panel { width: min(900px, calc(100vw - 16px)); } }
+/* the groups flow in columns, so a short group leaves no hole below it */
+.mp-groups { grid-column: 1 / -1; columns: 3; column-gap: 20px; }
+.mp-groups section { break-inside: avoid; padding-bottom: 14px; }
+@media (min-width: 761px) { .mode-panel { width: min(900px, calc(100vw - 16px)); gap: 14px 20px; padding-bottom: 10px; } }
 
 /* ---- info box: extras ---- */
 .tooltip { max-width: 300px; }
@@ -138,8 +141,9 @@ dialog.st[open] { display: flex; flex-direction: column; }
   .legend .fam-tabs, .legend:not(.open) .jr-list, .legend:not(.open) .jr-note, .legend:not(.open) .jr-story { display: none; }
   .legend .fav-star { display: none; } .legend.open .fav-star { display: grid; }
   /* the map list fills the screen, one column, big rows */
-  .mode-panel { top: calc(8px + env(safe-area-inset-top)); max-height: none; grid-template-columns: 1fr 1fr; gap: 16px 10px; padding: 16px 12px calc(20px + env(safe-area-inset-bottom)); }
-  .mode-panel section:not(.mp-fav) button { padding-top: 8px; padding-bottom: 8px; }
+  .mode-panel { top: calc(8px + env(safe-area-inset-top)); max-height: none; grid-template-columns: 1fr 1fr; gap: 12px 10px; padding: 16px 12px calc(12px + env(safe-area-inset-bottom)); }
+  .mp-groups { columns: 2; column-gap: 10px; } .mp-groups section { padding-bottom: 12px; }
+  .mode-panel section:not(.mp-fav) button { padding-top: 7px; padding-bottom: 7px; }
   .year-bar .yb-prev, .year-bar .yb-next { display: none; }
   .jr-bar .yb-year { font-size: 19px; min-width: 4.4em; } .jr-bar .yb-year { min-width: 3.6em; }
   .jr-list { max-height: 38vh; } .jr-item { padding: 9px 6px; }

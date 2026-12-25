@@ -43,7 +43,8 @@ window.FAMILIES = (() => {
     ["World", [{ key: "world", label: "World map", maps: [["political", "Countries"], ["physical", "Landscape"], ["plain", "Plain"]] }, "history", "explorers"]],
     ["Before you go", [{ key: "visa", label: "Visa", maps: [...visaMaps(), ["unions", "Free-travel zones"]] }, "risk",
       { key: "health", label: "Health", maps: [["vaccines", "Vaccines"], ["malaria", "Malaria"], ["water", "Tap water"], ["air", "Air"]] },
-      { key: "safe", label: "Safety & rights", maps: [["safety", "Homicide"], ["lgbt", "LGBTQ+ laws"], ["lgbt-att", "LGBTQ+ acceptance"]] }]],
+      "safety",
+      { key: "lgbt", label: "LGBTQ+", maps: [["lgbt", "Laws"], ["lgbt-att", "Acceptance"]] }]],
     ["Weather", [{ key: "weather", label: "Weather", maps: [["season", "Best time"], ["weather", "Temperature"], ["rain", "Rain"], ["sun", "Sun"]] }, "climate"]],
     ["Money", [{ key: "costs", label: "Costs", maps: [["budget", "Daily budget"], ["tipping", "Tipping"], ["pay", "Paying"]] }, { key: "rate", label: "Exchange rate", maps: [["fx", "Your rate"], ["usdeur", "Dollars & euros"], ["currency", "Currencies"]] }]],
     ["On the ground", ["plugs", { key: "around", label: "Getting around", maps: [["drive", "Driving side"], ["rides", "Ride apps"]] }, "timezone"]],
@@ -67,7 +68,7 @@ window.FAMILIES = (() => {
   const viewOf = e => { const v = ls("atlas.tab." + e.key); return e.maps.some(([m]) => m === v) ? v : e.maps[0][0]; };
   window.V09_GROUPS = () => build().map(([g, es]) => [g, es.flatMap(e => e.maps.map(([id]) => id))]);
   const nameOf = id => { const e = familyOf(id), t = tabOf(id); return !e ? mode(id)?.label || id : e.key === "visa" ? `${e.label}: ${t}` : e.maps.length < 2 ? e.label : t === e.label ? t : `${e.label}: ${t.replace(/^(?!LGBT|English)./, c => c.toLowerCase())}`; };
-  const shortName = id => { const e = familyOf(id); return !e || e.maps.length < 2 ? e?.label || mode(id)?.label || id : ["visa", "lang", "world", "city"].includes(e.key) ? `${e.label}: ${tabOf(id)}` : tabOf(id); };
+  const shortName = id => { const e = familyOf(id); return !e || e.maps.length < 2 ? e?.label || mode(id)?.label || id : e.key === "lgbt" ? `${e.label} ${tabOf(id).toLowerCase()}` : ["visa", "lang", "world", "city"].includes(e.key) ? `${e.label}: ${tabOf(id)}` : tabOf(id); };
   document.addEventListener("atlas:mode", ev => { const e = familyOf(ev.detail); if (e && e.maps.length > 1) ls("atlas.tab." + e.key, ev.detail); strip(); });
 
   function tabsHtml(id, cls = "fam-tabs") {
@@ -87,8 +88,8 @@ window.FAMILIES = (() => {
   // ---- the map list ---------------------------------------------------------------------------------------------------
   function menuHtml() {
     const f = favs();
-    return `<section class="mp-fav"><h3>Your maps <button type="button" class="mp-edit" data-settings="favs">Edit</button></h3><div>${f.map(id => `<button type="button" data-id="${id}" class="${id === "visited" ? "mine" : ""}">${esc(shortName(id))}</button>`).join("")}</div></section>` +
-      (menu || build()).filter(([g]) => g !== "Personal").map(([g, es]) => `<section><h3>${esc(g)}</h3>${es.map(e => `<button type="button" data-id="${viewOf(e)}" data-fam="${e.key}">${esc(e.label)}${e.maps.length > 1 ? `<small>${e.maps.map(([, t]) => esc(t)).join(", ")}</small>` : ""}</button>`).join("")}</section>`).join("");
+    return `<section class="mp-fav"><h3>Your maps <button type="button" class="mp-edit" data-settings="favs">Edit</button></h3><div>${f.map(id => `<button type="button" data-id="${id}" class="${id === "visited" ? "mine" : ""}">${esc(shortName(id))}</button>`).join("")}</div></section><div class="mp-groups">` +
+      (menu || build()).filter(([g]) => g !== "Personal").map(([g, es]) => `<section><h3>${esc(g)}</h3>${es.map(e => `<button type="button" data-id="${viewOf(e)}" data-fam="${e.key}">${esc(e.label)}${e.maps.length > 1 ? `<small>${e.maps.map(([, t]) => esc(t)).join(", ")}</small>` : ""}</button>`).join("")}</section>`).join("") + "</div>";
   }
 
   // ---- favourites ---------------------------------------------------------------------------------------------------------

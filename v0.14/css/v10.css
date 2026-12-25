@@ -194,10 +194,6 @@ body.has-year-bar .clim-key { bottom: 96px; }
 .vreg-chip:hover { border-color: var(--ink); }
 .vreg-chip.on { background: var(--red); border-color: var(--red); color: #fff; }
 /* v0.11.2: "Your map" sits on its own at the top of the map list */
-.mode-panel section:first-child { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--rule); }
-.mode-panel section:first-child h3 { display: none; }
-.mode-panel section:first-child button { font-weight: 600; display: inline-flex; align-items: center; gap: 8px; width: auto; padding-right: 16px; }
-.mode-panel section:first-child button::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 3px color-mix(in srgb, var(--red) 25%, transparent); }
 
 /* v0.11.2: the map button shows only the map name, not its group (Malte) */
 .mode-btn .mode-group { display: none; }
