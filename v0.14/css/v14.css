@@ -154,3 +154,10 @@ dialog.st[open] { display: flex; flex-direction: column; }
   .st-seg { display: flex; } .st-seg button { flex: 1; min-width: 0; height: 38px; }
 }
 @media (max-width: 760px) { .ts-bar { left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); width: auto; max-width: none; transform: none; flex-direction: column; align-items: stretch; gap: 10px; } .ts-bar div button { flex: 1; height: 40px; } body.ts-on .zoom, body.ts-on .locate { display: none; } }
+
+/* v0.14.8: "Hide regions", a quiet link next to "See the list" */
+.reg-link { margin: 8px 0 0 14px; padding: 0; border: 0; background: none; font: 12px var(--sans); color: var(--muted); cursor: pointer; }
+.reg-link:hover { color: var(--ink); text-decoration: underline; }
+.regv { stroke: var(--paper); stroke-width: calc(.6px / var(--zk, 1)); stroke-opacity: .9; }
+.regv.dimmed { opacity: .25; }
+@media (max-width: 760px) { .reg-link { display: none; } .legend.open .reg-link { display: block; margin-left: 0; padding: 8px 0; font-size: 14px; } }

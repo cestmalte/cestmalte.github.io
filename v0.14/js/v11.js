@@ -142,8 +142,6 @@
       { key: "part", label: "Visited, other regions not yet", color: LIGHT },
       { key: "no", label: "Still to explore", color: "var(--land-empty)" },
     ];
-    Object.defineProperty(vis, "header", { configurable: true, get: () =>
-      `<div class="seg" role="group" aria-label="Regions"><button type="button" data-regview="off" class="${regOn ? "" : "on"}" aria-pressed="${!regOn}">Countries only</button><button type="button" data-regview="on" class="${regOn ? "on" : ""}" aria-pressed="${regOn}">With regions</button></div>` });
     vis.classify = c => (c.visited ? (REG_OF[c.id] && anyMarked(c.id) ? "part" : "yes") : "no");
     vis.shade = c => vis.legend.find(l => l.key === vis.classify(c)).color;
     vis.value = c => {
@@ -198,20 +196,17 @@
       card.scrollTop = top;
       APP.redrawLayers();
     });
-    document.addEventListener("click", ev => {
-      const b = ev.target.closest?.("[data-regview]");
-      if (!b || b.classList.contains("on")) return;
-      regOn = b.dataset.regview === "on"; store("atlas.regview", regOn ? "on" : "off");
-      APP.refresh(); APP.redrawLayers();
-    });
+    // v0.14.8: the switch is the small link at the bottom of the legend, shared with the maps in js/regions.js
+    document.addEventListener("atlas:regview", () => { regOn = store("atlas.regview") !== "off"; });
     window.REGION_SETTINGS = {
-      html: () => `<fieldset class="settings-regions"><legend>States and regions on Your map</legend>` +
-        `<p class="small">Mark states, provinces and regions in these countries. Switch them on or off on Your map.</p><div class="sr-list">` +
+      html: () => `<fieldset class="settings-regions"><legend>States and regions</legend>` +
+        `<p class="small">Countries that show their states, provinces or regions: on Your map, and on the maps for temperature, rain, best time and air. “Hide regions” under a map’s legend switches all of them off.</p><div class="sr-list">` +
         Object.keys(REG_OF).map(id => `<label><input type="checkbox" name="reg-${id}" ${regCountries.has(id) ? "checked" : ""}> ${esc(NAME_OF[id])} <span class="small">(${REG_OF[id]})</span></label>`).join("") + `</div></fieldset>`,
       bind(dlg) {
         dlg.querySelectorAll(".settings-regions input").forEach(i => i.addEventListener("change", () => {
           regCountries = new Set([...dlg.querySelectorAll(".settings-regions input:checked")].map(x => x.name.slice(4)));
           store("atlas.regcountries", JSON.stringify([...regCountries]));
+          document.dispatchEvent(new Event("atlas:regcountries"));
           APP.refresh(); APP.redrawLayers();
         }));
       },

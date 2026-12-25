@@ -808,7 +808,7 @@
     const F = window.FAMILIES;
     legendEl.innerHTML = `${F && !m.hidden ? F.starHtml(m.id) : ""}<h2>${Card.esc(m.title)}</h2>${F ? F.tabsHtml(m.id) : ""}${m.header || ""}<ul>${items}
       ${nodata ? `<li><span class="sw" style="background:${state.mode.noDataFill || (state.mode.greyNoData ? "var(--nodata-grey)" : null) || "repeating-linear-gradient(45deg,var(--hatch) 0 1.1px,var(--panel) 1.1px 4px)"}"></span>${Card.esc(state.mode.noDataLabel || "No data")}<span class="count">${nodata}</span></li>` : ""}
-      </ul>${m.filterable ? `<p class="note">${isMobile() ? "Tap" : "Click"} a row to highlight it.</p>` : ""}${m.noRows || m.hidden ? "" : `<button type="button" class="see-list" data-list>See the list ›</button>`}${m.footer || ""}${aboutMap(m)}`;
+      </ul>${m.filterable ? `<p class="note">${isMobile() ? "Tap" : "Click"} a row to highlight it.</p>` : ""}${m.noRows || m.hidden ? "" : `<button type="button" class="see-list" data-list>See the list ›</button>`}${window.REGIONS?.linkHtml(m) || ""}${m.footer || ""}${aboutMap(m)}`;
     legendEl.querySelectorAll("button.expand").forEach(b => b.onclick = ev => {
       ev.stopPropagation();
       const k = b.dataset.parent;
