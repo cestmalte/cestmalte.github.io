@@ -64,6 +64,9 @@
       const lite = topojson.feature(topojson.simplify(pre, topojson.quantile(pre, q)), pre.objects[key]).features;
       features.forEach((f, i) => { (f.lite ||= []).push(lite[i]); });
     }
+    // v0.14.1: Antarctica always keeps its full shape. Simplified it loses its edge along the South Pole, and Mercator then
+    // draws it as everything except Antarctica: the whole world disappeared under it while the map moved.
+    features.forEach(f => { if (f.properties.part === "ATA") delete f.lite; });
   }
 
   // ---- elements ---------------------------------------------------------
