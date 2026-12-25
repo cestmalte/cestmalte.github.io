@@ -379,7 +379,7 @@
     const t = ev.transform, kChanged = t.k !== state.k;
     state.k = t.k;
     zg.attr("transform", t);
-    window.NAMES?.frame();
+    window.NAMES?.frame(); window.HISTDRAW?.frame(false, 0, true);
     track(ev);
     flatMoving();
     if (kChanged) {   // v0.10: only on zoom, not on every pan frame (these restyle or repaint the whole map)
@@ -848,6 +848,7 @@
   function clickOn(d, ev) {
     const id = idOf(d), part = partOf(d);
     if (window.MAP_CLICK) { if (id) MAP_CLICK(id); return; }
+    if (ev && state.mode.click) { state.mode.click(evLonLat(ev), ev); return; }   // v0.14.5: maps with a card of their own (old borders)
     if (ev && touched() && state.mode.tapInfo && pinInfo(ev, d)) return;
     if (id || part) select(id || null, { part, zoomIn: GLOBE || (isMobile() && state.k < 2) });
   }
@@ -956,7 +957,7 @@
   cardEl.addEventListener("click", ev => { if (ev.target.closest(".card-close")) select(null); });
   // phones: the legend folds to its title; tap the title to open it
   legendEl.addEventListener("click", ev => { if (ev.target.closest("h2")) legendEl.classList.toggle("open"); });
-  svg.on("click", ev => { if (atSea(ev) && touched() && pinInfo(ev, null)) return; if (ev.target === svg.node() || ev.target.classList.contains("sphere")) select(null); });
+  svg.on("click", ev => { if (state.mode.click && !ev.target.closest?.(".country, .dot, .wonder, use")) { state.mode.click(evLonLat(ev), ev); return; } if (atSea(ev) && touched() && pinInfo(ev, null)) return; if (ev.target === svg.node() || ev.target.classList.contains("sphere")) select(null); });
 
   // Mode picker
   const GROUPS = (window.PROFILE ? PROFILE.groups : g => g)([
@@ -1065,6 +1066,7 @@
     if (state.selected) p.set("c", state.selected);
     if (state.part) p.set("p", state.part);
     if (state.highlight != null) p.set("hl", state.highlight);
+    state.mode.hash?.(p);   // v0.14.5: the year on the old borders map
     history.replaceState(null, "", "#" + p.toString());
   }
   function readHash() {
@@ -1126,6 +1128,8 @@
       if (p) svg.call(zoom.transform, wrapT(d3.zoomIdentity.translate(width / 2, height / 2).scale(k).translate(-p[0], -p[1])));
       window.NAMES?.frame();
     },
+    get projection() { return projection; },
+    writeHash,
     redrawLayers: () => extraLayers.forEach(l => l.draw(path, false)),
     paint, isDimmed,
     // where the flat map sits on the screen right now (the names are drawn on their own canvas)

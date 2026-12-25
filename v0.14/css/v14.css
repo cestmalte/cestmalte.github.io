@@ -1,6 +1,6 @@
 /* v0.14: combined maps, favourites, territories, journeys, people over time, settings, touch. Loaded last. */
-:root { --ppl-1: #dbe9f1; --ppl-2: #a9cfe0; --ppl-3: #6aa8c6; --ppl-4: #357a9e; --ppl-5: #164b69; --hist-people: #d9cbab; --jr-land: #e4dfd2; }
-:root[data-theme="dark"] { --ppl-1: #d5e8f2; --ppl-2: #9cc8dc; --ppl-3: #5e9fbf; --ppl-4: #33708f; --ppl-5: #1d4a63; --hist-people: #5a5140; --jr-land: #443e36; }
+:root { --ppl-1: #dbe9f1; --ppl-2: #a9cfe0; --ppl-3: #6aa8c6; --ppl-4: #357a9e; --ppl-5: #164b69; --jr-land: #e4dfd2; }
+:root[data-theme="dark"] { --ppl-1: #d5e8f2; --ppl-2: #9cc8dc; --ppl-3: #5e9fbf; --ppl-4: #33708f; --ppl-5: #1d4a63; --jr-land: #443e36; }
 
 /* ---- tabs of maps that belong together ---- */
 .fam-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 10px; }
@@ -58,8 +58,6 @@
 .year-bar.future .yb-year { color: var(--hue-blue, #2f6f9f); }
 
 /* ---- history and journeys ---- */
-.hist-people { fill: var(--hist-people) !important; }
-.hist-bar .yb-year { font-size: 24px; min-width: 5.2em; }
 .jr-bar .yb-year { font-size: 24px; min-width: 4em; }
 .yb-era { font-size: 12.5px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .year-bar .yb-mid { min-width: 0; } .year-bar .yb-ends { min-width: 0; }
@@ -143,7 +141,7 @@ dialog.st[open] { display: flex; flex-direction: column; }
   .mode-panel { top: calc(8px + env(safe-area-inset-top)); max-height: none; grid-template-columns: 1fr 1fr; gap: 16px 10px; padding: 16px 12px calc(20px + env(safe-area-inset-bottom)); }
   .mode-panel section:not(.mp-fav) button { padding-top: 8px; padding-bottom: 8px; }
   .year-bar .yb-prev, .year-bar .yb-next { display: none; }
-  .hist-bar .yb-year, .jr-bar .yb-year { font-size: 19px; min-width: 4.4em; } .jr-bar .yb-year { min-width: 3.6em; }
+  .jr-bar .yb-year { font-size: 19px; min-width: 4.4em; } .jr-bar .yb-year { min-width: 3.6em; }
   .jr-list { max-height: 38vh; } .jr-item { padding: 9px 6px; }
   dialog.st { inset: 0; width: 100% !important; max-width: none !important; height: 100dvh; max-height: none !important; margin: 0; border: 0; border-radius: 0; }
   .st-head { padding: calc(12px + env(safe-area-inset-top)) 16px 0; } .st-head .card-close { top: calc(8px + env(safe-area-inset-top)); } .st-nav { margin: 0 -16px; padding: 0 12px; }
