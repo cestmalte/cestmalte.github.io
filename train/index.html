@@ -25,8 +25,8 @@
   color-scheme:light;
   --sky-a:#4fb0ee; --sky-b:#bfe6fa; --sky-c:#e2f5fd;
   --ink:#0a1f44; --ink-2:#17375f; --paper:#fff; --soft-ink:#54647f; --rule:#e3e8ef;
-  --far:#8fc3e2; --near:#5d9cc4; --wood:#3f7fa9; --metal:#2d4c70; --glass:#17304f; --slab:#c3d2de;
-  --sun:#ffd447; --cloud:#ffffffd9; --train:#dc3127; --train-2:#a9201a;
+  --far:#7fb8da; --near:#5d9cc4; --wood:#3f7fa9; --metal:#2d4c70; --glass:#17304f; --slab:#c3d2de;
+  --sun:#ffd447; --late:#ae1d15; --cloud:#ffffffd9; --train:#dc3127; --train-2:#a9201a;
   --blue:#1f62d6; --red:#dc3127; --yellow:#f6c21c; --pale:#cbd7e4;
   --t:env(safe-area-inset-top,0px); --b:env(safe-area-inset-bottom,0px);
   --l:env(safe-area-inset-left,0px); --r:env(safe-area-inset-right,0px);
@@ -36,13 +36,13 @@
 .glow{--sky-a:#5fa5dc;--sky-b:#ffd9a8;--sky-c:#ffb27a;--far:#c98f86;--near:#8d6f8a;--wood:#6a5678;--sun:#ff8f3f}
 .glow.grey{--sky-a:#93a9c6;--sky-b:#f0d6c8;--sky-c:#fbc9a4}
 .dark{color-scheme:dark;
-  --sky-a:#000; --sky-b:#0a1738; --sky-c:#1b2f63;
+  --sky-a:#000; --sky-b:#0c1a40; --sky-c:#2c4888;
   --ink:#eef2fc; --ink-2:#a3b2d3; --paper:#000; --soft-ink:#94a2c0; --rule:#1c2436;
-  --far:#14244d; --near:#0d1836; --wood:#091126; --metal:#4a5c85; --glass:#ffdf8c; --slab:#26324f;
-  --sun:#e6ebf7; --cloud:#24345c; --train:#b3261e; --train-2:#7d1813;
+  --far:#0b1738; --near:#0a1129; --wood:#060b1c; --metal:#4a5c85; --glass:#ffdf8c; --slab:#26324f;
+  --sun:#e6ebf7; --late:#ff8f82; --cloud:#24345c; --train:#b3261e; --train-2:#7d1813;
   --blue:#5b95f5; --red:#d6453b; --yellow:#e0b43a; --pale:#8d9cba}
-.dark.grey{--sky-a:#000;--sky-b:#0c1322;--sky-c:#1c2840}
-.dark.glow{--sky-a:#000;--sky-b:#1b1a45;--sky-c:#a04f52;--far:#3d2850;--near:#1c1533;--wood:#110e22}
+.dark.grey{--sky-a:#000;--sky-b:#0e1626;--sky-c:#33415f;--far:#0f182b}
+.dark.glow{--sky-a:#000;--sky-b:#1b1a45;--sky-c:#a04f52;--far:#33204a;--near:#1c1533;--wood:#110e22}
 .late body{opacity:.68} /* softer between 22:00 and 06:00 */
 
 *{box-sizing:border-box;margin:0;min-width:0}
@@ -58,90 +58,86 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-rad
 .shift{transform:translate(var(--dx,0),var(--dy,0))} /* moves a little to protect the OLED screen */
 
 /* Sky and next train */
-#trains{position:relative;flex:1;overflow:hidden;padding:calc(var(--t) + 8*var(--u)) calc(22*var(--u)) calc(172*var(--u));
-  background:linear-gradient(var(--sky-a),var(--sky-b) 68%,var(--sky-c) 92%)}
+#trains{position:relative;flex:1;overflow:hidden;padding:calc(var(--t) + 8*var(--u)) calc(22*var(--u)) 0;
+  background:linear-gradient(var(--sky-a),var(--sky-b) 56%,var(--sky-c) 86%)}
 #trains>:not(#sky){position:relative}
 header{display:flex;justify-content:space-between;align-items:center}
 #clock{font-size:calc(66*var(--u));font-weight:600;line-height:1;letter-spacing:-.02em}
+#clock,#date{white-space:nowrap}
 #clock small{font-size:.5em;font-weight:500;letter-spacing:0;color:var(--ink-2);margin-left:.22em}
 #clock i{display:inline-block;width:.51em;font-style:normal;text-align:center} /* fixed width, so nothing jumps */
 header div{display:flex;align-items:center;gap:calc(4*var(--u));color:var(--ink-2)}
-#mode{display:flex;align-items:center;justify-content:flex-end;gap:.35em;min-width:44px;height:44px}
-#mode svg{width:calc(24*var(--u));height:calc(24*var(--u));flex:none}
-nav{display:flex;gap:calc(26*var(--u))}
-nav button{min-height:44px;font-size:calc(20*var(--u));font-weight:600;color:var(--ink-2)}
-nav button span{display:inline-block;padding-bottom:calc(2*var(--u));border-bottom:calc(3*var(--u)) solid transparent}
-nav button small{font-size:.85em;font-weight:500;margin-left:.4em}
-nav [aria-pressed=true]{color:var(--ink)}
-nav [aria-pressed=true] span{border-color:currentColor}
-#next{margin-top:calc(12*var(--u))}
-.count{font-size:calc(132*var(--u));font-weight:700;line-height:.92;letter-spacing:-.035em;white-space:nowrap}
-.count small{font-size:calc(32*var(--u));font-weight:600;letter-spacing:0;margin-left:.2em}
-.count.long{font-size:calc(84*var(--u));line-height:1.44}
-.to{font-size:calc(28*var(--u));font-weight:600;line-height:1.2;margin-top:calc(8*var(--u));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.when{font-size:calc(21*var(--u));margin-top:calc(3*var(--u));display:flex;align-items:center;gap:.45em}
+#mode,#full{display:flex;align-items:center;justify-content:flex-end;gap:.35em;min-width:44px;height:44px}
+#mode svg,#full svg{width:calc(24*var(--u));height:calc(24*var(--u));flex:none}
+#next{display:grid;grid-template-columns:1fr 1fr;gap:calc(18*var(--u));margin-top:calc(16*var(--u))}
+h2{font-size:calc(21*var(--u));font-weight:600;line-height:1.2}
+.way h2{display:flex;align-items:center;gap:.4em}
+.way h2 svg{width:.95em;height:.95em;flex:none}
+.count{font-size:calc(104*var(--u));font-weight:700;line-height:.94;letter-spacing:-.035em;white-space:nowrap;margin-top:calc(4*var(--u))}
+.count small{font-size:calc(25*var(--u));font-weight:600;letter-spacing:0;margin-left:.2em}
+.count.long{font-size:calc(58*var(--u));line-height:1.685}
+.when{font-size:calc(21*var(--u));margin-top:calc(6*var(--u));display:flex;align-items:center;gap:.45em;white-space:nowrap}
 .when b{font-weight:700}
-.via{margin-top:calc(5*var(--u));color:var(--ink-2);font-size:calc(17*var(--u));min-height:1.25em;white-space:nowrap}
-.late-by,.off{flex:none;padding:.02em .45em;border-radius:calc(6*var(--u));background:var(--red);color:#fff;font-weight:700;font-size:.9em;white-space:nowrap}
-.note{font-size:calc(22*var(--u));font-weight:600;padding:calc(20*var(--u)) 0;max-width:11em}
+.to,.via,.then{font-size:calc(17*var(--u));margin-top:calc(2*var(--u));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.to{font-weight:600;margin-top:calc(5*var(--u))}
+.via,.then{color:var(--ink-2)}
+.then{margin-top:calc(9*var(--u));white-space:normal;line-height:1.35}
+.then em{font-style:normal;font-weight:700;color:var(--late)}
+.late-by{padding:.02em .4em;border-radius:calc(6*var(--u));background:var(--red);color:#fff;font-weight:700;font-size:.9em;white-space:nowrap}
+.note{grid-column:1/-1;font-size:calc(21*var(--u));font-weight:600;padding:calc(12*var(--u)) 0}
+.way .note{font-size:calc(17*var(--u))}
 #stale{margin-top:calc(6*var(--u));color:var(--ink);font-weight:600}
 
 #sky,#sky>*{position:absolute;pointer-events:none}
 #sky{inset:0}
 .stars{inset:0;width:100%;height:100%}
-.orb{right:calc(8*var(--u));top:calc(var(--t) + 128*var(--u));width:calc(190*var(--u));height:calc(130*var(--u));overflow:visible}
-.scene{bottom:0;left:0;width:calc(390*var(--u));height:calc(180*var(--u));overflow:visible}
-.scene.east{left:auto;right:0}
-#train{transition:transform 1s linear}
+.orb{right:calc(14*var(--u));bottom:calc(152*var(--u));width:calc(176*var(--u));height:calc(120*var(--u));overflow:visible}
+#scene{bottom:0;left:50%;margin-left:calc(-195*var(--u));width:calc(390*var(--u));height:calc(203*var(--u));overflow:visible}
+#toWest,#toEast{transition:transform 1s linear}
 .sheet{inset:0;overflow:hidden;-webkit-mask:linear-gradient(transparent 45%,#000 80%);mask:linear-gradient(transparent 45%,#000 80%)} /* rain stays clear of the text */
 .fall{position:absolute;inset:-20% 0 0;background-size:calc(70*var(--u)) calc(70*var(--u));animation:fall .9s linear infinite}
 .fall.snow{animation-duration:6s}
 @keyframes fall{to{transform:translateY(calc(70*var(--u)))}}
 
 /* Later trains, weather, clothes */
-#panel{background:var(--paper);padding:calc(2*var(--u)) calc(22*var(--u)) calc(var(--b) + 8*var(--u))}
-#later{list-style:none;padding:0}
-#later li{display:flex;align-items:center;gap:calc(14*var(--u));height:calc(42*var(--u));font-size:calc(19*var(--u))}
-#later time{font-weight:700;width:2.5em;flex:none}
-#later span:nth-child(2){flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#later .x time,#later .x span:nth-child(2){text-decoration:line-through;color:var(--soft-ink)}
-.now{display:flex;justify-content:space-between;align-items:center;margin-top:calc(6*var(--u));padding-top:calc(12*var(--u));border-top:1px solid var(--rule)}
-#temp{font-size:calc(66*var(--u));font-weight:600;line-height:1;letter-spacing:-.02em}
-#items{display:flex;gap:calc(6*var(--u))}
-#items svg{width:calc(62*var(--u));height:calc(62*var(--u));display:block;fill:none;stroke:none}
-#items.many svg{width:calc(52*var(--u));height:calc(52*var(--u))}
-#items .d{stroke:#0a1f4466;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-#items .h{stroke:var(--soft-ink);stroke-width:3;stroke-linecap:round}
-h2{font-size:calc(23*var(--u));font-weight:600;line-height:1.2;margin-top:calc(6*var(--u))}
-#why{color:var(--soft-ink);margin-top:calc(2*var(--u))}
+#panel{position:relative;background:var(--paper);padding:calc(14*var(--u)) calc(22*var(--u)) calc(var(--b) + 24*var(--u))}
+.now{display:flex;gap:calc(18*var(--u));align-items:center}
+#temp{flex:none;font-size:calc(66*var(--u));font-weight:600;line-height:1;letter-spacing:-.02em}
+#why{color:var(--soft-ink);margin-top:calc(2*var(--u));font-size:calc(17*var(--u))}
 #rain{display:grid;grid-template-columns:repeat(12,1fr);gap:calc(5*var(--u));margin-top:calc(8*var(--u));height:calc(56*var(--u))}
 #rain div{display:flex;flex-direction:column;justify-content:flex-end;font-size:calc(14*var(--u));line-height:1;color:var(--soft-ink);white-space:nowrap}
 #rain i{display:block;min-height:calc(3*var(--u));border-radius:calc(3*var(--u));background:var(--blue)}
 #rain i.dry{background:var(--rule)}
 #rain em{font-style:normal;height:calc(18*var(--u));padding-top:calc(4*var(--u))}
-footer{margin-top:calc(8*var(--u));font-size:calc(12*var(--u));color:var(--soft-ink);text-align:right}
+footer{position:absolute;right:calc(22*var(--u));bottom:calc(var(--b) + 5*var(--u));font-size:calc(12*var(--u));color:var(--soft-ink);opacity:0;pointer-events:none;transition:opacity .6s}
+footer.show{opacity:1;pointer-events:auto}
 footer a{color:inherit;text-decoration:none}
 #hint{position:fixed;z-index:1;left:calc(var(--l) + 14*var(--u));right:calc(var(--r) + 14*var(--u));bottom:calc(var(--b) + 8*var(--u));min-height:46px;padding:calc(9*var(--u));border-radius:calc(14*var(--u));background:var(--ink);color:var(--paper);font-weight:600}
+
+@media (orientation:portrait) and (max-width:600px){#full{display:none}} /* no room, and iPhones can't use it */
 
 /* Landscape: trains left, weather right */
 @media (orientation:landscape){
   :root{--u:min(calc((100vw - var(--l) - var(--r)) / 800), calc(100dvh / 390))}
   body{flex-direction:row}
-  #trains{flex:1.45;padding:calc(8*var(--u)) calc(20*var(--u)) 0 calc(max(var(--l),18*var(--u)) + 4*var(--u))}
-  #panel{flex:1;display:flex;flex-direction:column;justify-content:center;padding:calc(10*var(--u)) calc(max(var(--r),18*var(--u)) + 4*var(--u)) calc(var(--b) + 26*var(--u)) calc(24*var(--u));position:relative}
-  footer{position:absolute;right:calc(max(var(--r),18*var(--u)) + 4*var(--u));bottom:calc(var(--b) + 6*var(--u))}
+  #trains{flex:1.9;padding:calc(8*var(--u)) calc(20*var(--u)) 0 calc(max(var(--l),18*var(--u)) + 4*var(--u))}
+  #panel{flex:1;display:flex;flex-direction:column;justify-content:center;padding:calc(10*var(--u)) calc(max(var(--r),18*var(--u)) + 4*var(--u)) calc(var(--b) + 26*var(--u)) calc(24*var(--u))}
+  footer{right:calc(max(var(--r),18*var(--u)) + 4*var(--u))}
+  .now{display:block}
+  #temp{display:block;font-size:calc(88*var(--u));margin-bottom:calc(8*var(--u))}
+  #rain{margin-top:calc(14*var(--u))}
   #clock{font-size:calc(50*var(--u))}
-  #next{margin-top:0}
-  .count{font-size:calc(100*var(--u))}
-  .count.long{font-size:calc(66*var(--u));line-height:1.39}
-  .to{font-size:calc(25*var(--u));margin-top:calc(2*var(--u))}
+  #next{margin-top:calc(4*var(--u))}
+  .count{font-size:calc(80*var(--u));margin-top:0}
+  .count.long{font-size:calc(52*var(--u));line-height:1.446}
   .when{font-size:calc(19*var(--u));margin-top:0}
-  .via{font-size:calc(16*var(--u));margin-top:calc(1*var(--u))}
-  .orb{top:calc(70*var(--u))}
-  .scene{height:calc(134*var(--u));width:calc(290.3*var(--u))}
+  .to,.via,.then{font-size:calc(16*var(--u));margin-top:0}
+  .then{margin-top:calc(3*var(--u))}
+  .orb{right:auto;left:50%;margin-left:calc(-40*var(--u));top:calc(4*var(--u));bottom:auto;width:calc(110*var(--u));height:calc(75*var(--u))}
+  #scene{height:calc(142*var(--u));width:calc(272.8*var(--u));margin-left:calc(-136.4*var(--u))}
   #hint{left:auto;width:calc(310*var(--u))}
 }
-@media (prefers-reduced-motion:reduce){.fall{animation:none}#train{transition:none}}
+@media (prefers-reduced-motion:reduce){.fall{animation:none}#toWest,#toEast{transition:none}}
 </style>
 </head>
 <body>
@@ -150,23 +146,16 @@ footer a{color:inherit;text-decoration:none}
   <h1 class="sr">Next trains from Maintal Ost</h1>
   <header class="shift">
     <time id="clock">--:--</time>
-    <div><span id="date"></span><button id="mode"></button></div>
+    <div><span id="date"></span><button id="full" hidden aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="mode"></button></div>
   </header>
-  <nav class="shift" aria-label="Direction">
-    <button id="west" data-dir="west"><span>Frankfurt</span><small></small></button>
-    <button id="east" data-dir="east"><span>Hanau</span><small></small></button>
-  </nav>
   <p id="stale" hidden></p>
   <div id="next" class="shift"><p class="note">Loading trains</p></div>
 </section>
 
-<section id="panel" aria-label="Later trains, weather and clothes">
-  <ul id="later"></ul>
-  <div class="now"><span id="temp">–</span><div id="items"></div></div>
-  <h2 id="wear">Loading weather</h2>
-  <p id="why"></p>
+<section id="panel" aria-label="Weather and clothes">
+  <div class="now"><span id="temp">–</span><div><h2 id="wear">Loading weather</h2><p id="why"></p></div></div>
   <div id="rain" role="img" aria-label="Chance of rain, next 12 hours" hidden></div>
-  <footer>Data: <a href="https://transitous.org/sources/">Transitous</a>, <a href="https://brightsky.dev/">DWD</a> · <a href="/impressum/">Contact</a></footer>
+  <footer id="credit">Trains: <a href="https://transitous.org/sources/">Transitous</a>, weather: <a href="https://brightsky.dev/">DWD</a> · <a href="/impressum/">Contact</a></footer>
 </section>
 
 <button id="hint" hidden></button>
@@ -200,7 +189,6 @@ async function getJSON(url){
 }
 
 /* ---------- Trains ---------- */
-let dir = store.get('dir') === 'east' ? 'east' : 'west';
 let trains = store.get('trains') || {at: 0, list: []};
 let trainError = false;
 const routes = new Map();                       // tripId -> stops after Maintal Ost
@@ -224,11 +212,11 @@ async function loadTrains(){
     store.set('trains', trains);
   } catch { trainError = true; }
   draw();
-  // Every minute in the 10 minutes before your train, otherwise every three. Easy on the free service.
-  const soon = trains.list.some(t => t.dir === dir && t.dep > Date.now() && t.dep - Date.now() < 10 * MIN);
+  // Every minute in the 8 minutes before a train, otherwise every four. Easy on the free service.
+  const soon = trains.list.some(t => t.dep > Date.now() && t.dep - Date.now() < 8 * MIN);
   const h = hourOf(Date.now());
   clearTimeout(loadTrains.t);
-  loadTrains.t = setTimeout(loadTrains, trainError ? MIN : h >= 1 && h < 4 ? 5 * MIN : soon ? MIN : 3 * MIN);
+  loadTrains.t = setTimeout(loadTrains, trainError ? MIN : h >= 1 && h < 4 ? 5 * MIN : soon ? MIN : 4 * MIN);
 }
 
 async function loadRoute(t){
@@ -243,7 +231,7 @@ async function loadRoute(t){
       plan: +new Date(s.scheduledArrival || s.arrival)}));
     const main = /^(Frankfurt (Süd|Hbf|Airport)|Hanau Hbf|Aschaffenburg Hbf|Würzburg Hbf|Bamberg)$/;
     const pick = after.filter((s, i) => main.test(s.name) || i === after.length - 1);
-    routes.set(t.id, pick.slice(0, 2).map(s => ({...s,
+    routes.set(t.id, pick.slice(0, 1).map(s => ({...s,
       name: s.name.replace('Frankfurt Airport', 'Airport').replace('Aschaffenburg Hbf', 'Aschaffenburg')})));
     if (routes.size > 40) routes.delete(routes.keys().next().value);
     draw();
@@ -251,38 +239,33 @@ async function loadRoute(t){
 }
 
 const mins = (t, now) => Math.max(0, Math.floor((t.dep - now) / MIN));
-const inText = m => m < 1 ? 'now' : m < 100 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0');
 const lateBy = t => Math.round((t.dep - t.plan) / MIN);
 
-function drawTrains(now){
-  const coming = trains.list.filter(t => t.dep > now - 20000);
-  for (const d of ['west', 'east']) {
-    const t = coming.find(x => x.dir === d && !x.off);
-    $(d).setAttribute('aria-pressed', d === dir);
-    $(d).lastElementChild.textContent = t && d !== dir ? inText(mins(t, now)) : '';   // your own direction has the big number
-  }
-  const mine = coming.filter(t => t.dir === dir), next = mine.find(t => !t.off);
+const ARROW = d => `<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round" d="${d === 'west' ? 'M17 10H3M9 4l-6 6 6 6' : 'M3 10h14M11 4l6 6-6 6'}"/></svg>`;
+
+function drawTrains(now){                         // returns the next train in each direction
+  const coming = trains.list.filter(t => t.dep > now - 20000), next = {};
   const old = trains.at && now - trains.at > 6 * MIN;
   $('stale').hidden = !old;
   $('stale').textContent = old ? `No live data since ${hhmm(trains.at)}` : '';
-
-  if (!next) {
-    put($('next'), `<p class="note">${!trains.at ? (trainError ? 'Can’t reach the train data. Trying again every minute.' : 'Loading trains')
-      : mine.length ? 'The next trains are cancelled. Check rmv.de for replacement buses.' : 'No trains found in this direction right now.'}</p>`);
-  } else {
-    if (next.dep - now < 90 * MIN) loadRoute(next);
-    const m = mins(next, now), late = lateBy(next);
+  if (!coming.length) {
+    put($('next'), `<p class="note">${!trains.at ? (trainError ? 'Can’t reach the train data. Trying again every minute.' : 'Loading trains') : 'No trains found right now.'}</p>`);
+    return next;
+  }
+  put($('next'), ['west', 'east'].map(d => {
+    const mine = coming.filter(t => t.dir === d), t = next[d] = mine.find(t => !t.off);
+    const head = d === 'west' ? `<h2>${ARROW(d)}Frankfurt</h2>` : `<h2>Hanau${ARROW(d)}</h2>`;
+    if (!t) return `<div class="way">${head}<p class="note">${mine.length ? 'Cancelled. Check rmv.de for replacement buses.' : 'No trains found right now.'}</p></div>`;
+    if (t.dep - now < 90 * MIN) loadRoute(t);
+    const m = mins(t, now), late = lateBy(t);
     const count = m < 1 ? '<p class="count long">Now</p>' : m < 100 ? `<p class="count">${m}<small>min</small></p>`
       : `<p class="count long">${Math.floor(m / 60)}<small>h</small> ${String(m % 60).padStart(2, '0')}</p>`;
-    const status = !next.live ? 'planned' : late > 0 ? `<span class="late-by">+${late} min</span>` : 'on time';
-    put($('next'), `${count}<p class="to">${esc(next.to)}</p>
-      <p class="when"><b>${hhmm(next.dep)}</b><span>${esc(next.line)}${next.track ? `, platform ${esc(next.track)}` : ''}</span>${status}</p>
-      <p class="via">${(routes.get(next.id) || []).map(s => `${esc(s.name)} ${hhmm(s.plan + s.late)}`).join(', ')}</p>`);
-  }
-  put($('later'), mine.filter(t => t !== next).slice(0, 2).map(t => {
-    const late = lateBy(t);
-    return `<li${t.off ? ' class="x"' : ''}><time>${hhmm(t.off ? t.plan : t.dep)}</time><span>${esc(t.to)}</span>${
-      t.off ? '<span class="off">Cancelled</span>' : t.live && late > 0 ? `<span class="late-by">+${late} min</span>` : ''}</li>`;
+    const status = !t.live ? 'planned' : late > 0 ? `<span class="late-by">+${late} min</span>` : 'on time';
+    const via = routes.get(t.id)?.[0], then = mine.filter(x => x !== t).slice(0, 2).map(x => x.off
+      ? `<s>${hhmm(x.plan)}</s> <em>cancelled</em>` : hhmm(x.dep) + (x.live && lateBy(x) > 0 ? ` <em>+${lateBy(x)}</em>` : ''));
+    return `<div class="way">${head}${count}<p class="when"><b>${hhmm(t.dep)}</b>${status}</p><p class="to">${esc(t.to)}</p>
+      <p class="via">${via && via.name !== t.to ? `${esc(via.name)} ${hhmm(via.plan + via.late)}` : via ? `arrives ${hhmm(via.plan + via.late)}` : '&nbsp;'}</p>
+      ${then.length ? `<p class="then">then ${then.join(', ')}</p>` : ''}</div>`;
   }).join(''));
   return next;
 }
@@ -336,8 +319,7 @@ const deg = n => Math.round(n) + '°';
 
 function drawWeather(now){
   if (!sky || now - sky.at > 3 * HOUR) {
-    if (sky || skyError) { $('temp').textContent = '–'; $('wear').textContent = 'No weather data right now'; $('why').textContent = 'Trying again every 2 minutes';
-      put($('items'), ''); $('rain').hidden = true; }
+    if (sky || skyError) { $('temp').textContent = '–'; $('wear').textContent = 'No weather data right now'; $('why').textContent = 'Trying again every 2 minutes'; $('rain').hidden = true; }
     return;
   }
   // A forecast entry covers the hour before its timestamp, so the bar for 16–17 h uses the 17:00 entry
@@ -349,16 +331,14 @@ function drawWeather(now){
   let text;
   if (sky.wet) {
     const dry = slots.findIndex((s, i) => i > 0 && !s.wet);
-    text = `${cap(sky.wet)}${dry < 0 ? ' for the next 12 hours' : ' until ' + hhmm(slots[dry].from)}`;
+    text = `${cap(sky.wet)}${dry < 0 ? ' for 12 hours' : ' until ' + hhmm(slots[dry].from)}`;
   } else if (first === 0) text = `${cap(kind)} likely this hour`;
   else if (first > 0) text = `${cap(kind)} from ${hhmm(slots[first].from)}`;
   else if (top.prob >= 30) text = `${top.prob}% chance of rain around ${hhmm(top.from)}`;
-  else text = 'Dry for the next 12 hours';
+  else text = 'Dry for 12 hours';
 
   const w = outfit(slots.slice(0, 9));
   $('temp').textContent = deg(sky.temp);
-  put($('items'), w.items.map(k => `<svg viewBox="0 0 64 64" aria-hidden="true">${ART[k]}</svg>`).join(''));
-  $('items').className = w.items.length > 3 ? 'many' : '';
   $('wear').textContent = w.title;
   $('why').textContent = `${text}, feels like ${deg(sky.feels)}${w.note ? '. ' + w.note : ''}`;
 
@@ -370,43 +350,24 @@ function drawWeather(now){
 /* ---------- What to wear: looks at the next 9 hours, so it also covers the way home ---------- */
 function outfit(day){
   const lo = Math.min(sky.feels, ...day.map(h => h.feels)), warm = Math.max(sky.feels, ...day.map(h => h.feels));
-  let items, words;
-  if (lo <= -3)      { items = ['coat', 'beanie', 'gloves', 'scarf']; words = ['Thick coat', 'hat', 'gloves', 'scarf']; }
-  else if (lo <= 3)  { items = ['coat', 'jumper', 'scarf']; words = ['Winter coat', 'jumper', 'scarf']; }
-  else if (lo <= 9)  { items = ['jacket', 'jumper']; words = ['Warm jacket', 'jumper']; }
-  else if (lo <= 14) { items = ['jacket', 'tshirt']; words = ['Light jacket']; }
-  else if (lo <= 19) { items = warm >= 23 ? ['tshirt', 'jumper'] : ['jumper']; words = warm >= 23 ? ['T-shirt', 'a jumper for later'] : ['Jumper']; }
-  else if (warm < 26){ items = ['tshirt']; words = ['T-shirt']; }
-  else               { items = ['tshirt', 'shorts']; words = ['T-shirt', 'shorts']; }
+  let words = lo <= -3 ? ['Thick coat', 'hat', 'gloves', 'scarf'] : lo <= 3 ? ['Winter coat', 'jumper', 'scarf']
+    : lo <= 9 ? ['Warm jacket', 'jumper'] : lo <= 14 ? ['Light jacket']
+    : lo <= 19 ? (warm >= 23 ? ['T-shirt', 'a jumper for later'] : ['Jumper']) : warm < 26 ? ['T-shirt'] : ['T-shirt', 'shorts'];
 
   const wet = day.filter(h => h.wet), gust = Math.max(...day.map(h => h.gust));
   let note = '';
-  if (sky.wet === 'snow' || wet.some(h => h.kind === 'snow')) { items.splice(3); items.push('boots'); words.push('boots'); }
+  if (sky.wet === 'snow' || wet.some(h => h.kind === 'snow')) words.push('boots');
   else if (sky.wet || wet.length) {
-    if (gust >= 50) {
+    if (gust < 50) words.push('umbrella');
+    else {
       note = 'Too windy for an umbrella';
-      if (lo > 3) { items = ['raincoat', ...items.filter(i => i !== 'jacket')]; words = ['Rain jacket', ...words.filter(s => !/jacket/.test(s)).map(s => s.toLowerCase())]; }
-    } else { items.splice(3); items.push('umbrella'); words.push('umbrella'); }
-  } else if (Math.max(...day.map(h => h.prob)) >= 30) { items.splice(3); items.push('umbrella'); words.push('small umbrella'); }
-  else if (lo > 19 && day.some(h => h.sun)) { items.push('sunglasses'); words.push('sunglasses'); }
+      if (lo > 3) words = ['Rain jacket', ...words.filter(s => !/jacket/.test(s)).map(s => s.toLowerCase())];
+    }
+  } else if (Math.max(...day.map(h => h.prob)) >= 30) words.push('small umbrella');
+  else if (lo > 19 && day.some(h => h.sun)) words.push('sunglasses');
   const title = words.length > 1 ? words.slice(0, -1).join(', ') + ' and ' + words.at(-1) : words[0];
-  return {items, title, note: note || (warm - lo >= 8 && lo < 20 ? `Up to ${deg(warm)} later, wear layers` : '')};
+  return {title, note: note || (warm - lo >= 8 && lo < 20 ? `Up to ${deg(warm)} later, wear layers` : '')};
 }
-const R = 'var(--red)', B = 'var(--blue)', Y = 'var(--yellow)', P = 'var(--pale)';
-const ART = {
-  coat: `<path fill="${B}" d="M23 7 13 13 6 42l8 3 4-14v28h28V31l4 14 8-3-7-29-10-6-9 9z"/><path fill="${P}" d="m23 7 9 9 9-9-3 15-6-6-6 6z"/><path class="d" d="M32 18v41M20 44h6M38 44h6M37 28h.1M37 36h.1"/>`,
-  jacket: `<path fill="${B}" d="M23 10 12 15 5 43l9 3 4-14v20h28V32l4 14 9-3-7-28-11-5q-9 7-18 0z"/><path class="d" d="M32 15v37M19 46h26M23 33l3 6M41 33l-3 6"/>`,
-  raincoat: `<path fill="${Y}" d="M22 16Q21 3 32 3t10 13l10 5 6 22-8 3-4-12v24H18V34l-4 12-8-3 6-22z"/><path fill="${P}" d="M26 15q0-7 6-7t6 7q-6 6-12 0z"/><path class="d" d="M32 20v38M23 41v6M41 41v6"/>`,
-  jumper: `<path fill="${R}" d="M24 11 12 16 5 44l9 3 4-14v20h28V33l4 14 9-3-7-28-12-5q-8 7-16 0z"/><path class="d" d="M19 47h26M20 30l4 4 4-4 4 4 4-4 4 4 4-4"/>`,
-  tshirt: `<path fill="${Y}" d="M23 11 7 21l6 12 6-3v24h26V30l6 3 6-12-16-10q-9 8-18 0z"/>`,
-  shorts: `<path fill="${B}" d="M15 12h34l5 38H35l-3-20-3 20H10z"/><path class="d" d="M15 19h34"/>`,
-  scarf: `<path fill="${R}" d="M29 32 26 59h13l3-29z"/><path fill="${R}" d="M13 13q19 14 38 0l3 11q-22 18-44 0z"/><path class="d" d="M28 50h11M14 23q18 12 36 0"/>`,
-  beanie: `<circle fill="${P}" cx="32" cy="11" r="6"/><path fill="${R}" d="M12 42q0-26 20-26t20 26z"/><path class="d" d="M25 19q-4 9-3 20M39 19q4 9 3 20M32 18v21"/><rect fill="${P}" x="8" y="40" width="48" height="13" rx="5"/>`,
-  gloves: `<path fill="${Y}" d="M22 57V39l-9-8q-4-5 0-8t8 1l4 4V17q0-10 10-10t10 11v39z"/><path fill="${P}" d="M19 46h29v12H19z"/>`,
-  umbrella: `<path class="h" d="M32 28v23q0 7-6 7t-6-6M32 10V6"/><path fill="${R}" d="M5 33Q7 10 32 10t27 23q-7-6-13 0-7-6-14 0-7-6-14 0-6-6-13 0z"/><path class="d" d="M32 32q-1-13-13-19M32 32q1-13 13-19" stroke-width="1.6"/>`,
-  boots: `<path fill="${B}" d="M17 8h18v28q2 4 11 6 9 2 9 10v2H17z"/><path fill="${P}" d="M15 53h41v6H15z"/><path class="d" d="M18 15h16M28 24h6M28 31h6"/>`,
-  sunglasses: `<path fill="${B}" d="M8 24h20q0 18-10 18T8 24zM36 24h20q0 18-10 18T36 24z"/><path class="h" d="M28 27q4-4 8 0M8 24l-3-3M56 24l3-3"/>`
-};
 
 /* ---------- The scene: real daylight, real weather, and a train that comes closer ---------- */
 function sunTimes(t){                              // sunrise and sunset at the station
@@ -424,27 +385,57 @@ const car = (x, w, front) => `<g transform="translate(${x})">
   ${front ? '<path fill="var(--glass)" d="M6 19Q10 11 18 9h5v10z"/>' : ''}${Array.from({length: front ? 5 : 6}, (_, i) => `<rect fill="var(--glass)" x="${(front ? 31 : 7) + i * 15}" y="10" width="11" height="9" rx="2"/>`).join('')}
   <path fill="var(--metal)" d="M${front ? 34 : 14} 2h22v3H${front ? 34 : 14}z"/><g fill="var(--metal)"><circle cx="20" cy="35" r="3.500"/><circle cx="29" cy="35" r="3.500"/><circle cx="${w - 26}" cy="35" r="3.500"/><circle cx="${w - 17}" cy="35" r="3.500"/></g></g>`;
 
-function sceneArt(east, dark, wet){
-  const lit = (x, y) => dark ? `<path stroke="#ffdf8c" stroke-width="1.600" stroke-dasharray="1.600 3.400" opacity=".7" d="M${x} ${y}V136"/>` : '';
-  const ahead = east   // what you travel towards: Hanau's old town or Frankfurt's towers
-    ? `<path fill="var(--far)" d="M150 150v-30l9-9 9 9v6l8-8 9 8v-26l3-3v-20l5-12 5 12v20l3 3v24l10-9 10 9v7l9-8 9 8v19z"/>${lit(193, 108)}`
-    : `<path fill="var(--far)" d="M146 150V126h10v-6h10V94h14v36h6V72h4V58h2v14h7v52h6V84l8-13 8 13v44h6V66l3-3V44h2v19h5v-9h3v12l3 3v53h7V92h13v32h11v8h10v18z"/>${lit(170, 100)}${lit(176, 100)}${lit(190, 78)}${lit(195, 78)}${lit(210, 90)}${lit(216, 90)}${lit(231, 70)}${lit(238, 74)}${lit(254, 98)}${lit(259, 98)}`;
-  const tree = (x, s) => `<path fill="var(--wood)" d="M${x} ${174 - 34 * s}q${9 * s} ${5 * s} ${7 * s} ${15 * s}t-${5 * s} ${10 * s}v${9 * s}h-${4 * s}v-${9 * s}q-${8 * s}-1-${5 * s}-${10 * s}t${7 * s}-${15 * s}z"/>`;
-  const masts = [178, 318, 458, 598, 738].map(x => `<path d="M${x} 176v-62h-16M${x} 124l-12-10"/>`).join('');
-  return `<svg class="scene${east ? ' east' : ''}" viewBox="0 0 390 180"><g${east ? ' transform="translate(390) scale(-1 1)"' : ''}>
-    ${ahead}
-    <path fill="var(--near)" d="M-60 180v-36C0 128 60 124 120 133S230 141 300 132 440 122 520 132 700 138 900 126v54z"/>
-    ${tree(262, 1)}${tree(284, .75)}${tree(362, .9)}${tree(420, 1.1)}${tree(446, .8)}${tree(560, 1)}${tree(650, .85)}
-    <g fill="none" stroke="var(--metal)" stroke-width="1.500" opacity=".55">${masts}<path d="M-60 116H900"/></g>
-    <path fill="var(--slab)" d="M-60 168H262v10H-60z"/>
-    ${dark ? '<radialGradient id="lamp"><stop stop-color="#ffdf8c" stop-opacity=".55"/><stop offset="1" stop-color="#ffdf8c" stop-opacity="0"/></radialGradient><circle cx="112" cy="124" r="44" fill="url(#lamp)"/>' : ''}
-    <path fill="none" stroke="var(--metal)" stroke-width="2" d="M56 168v-32M122 168v-46h-9"/><path fill="${dark ? '#ffe9b0' : 'var(--metal)'}" d="M105 121h9v3h-9z"/>
-    <rect x="20" y="118" width="72" height="20" rx="2" fill="#1745a8"/><text x="56" y="132.500" text-anchor="middle" font-size="13" font-weight="600" fill="#fff"${east ? ' transform="translate(112) scale(-1 1)"' : ''}>Maintal Ost</text>
-    <path fill="var(--glass)" d="M97 168v-8h2.500v8zM101 168v-8h2.500v8z"/><path fill="var(--yellow)" d="M96 162v-9q0-4 4.200-4t4.200 4v9z"/><circle cx="100.200" cy="145" r="3.400" fill="#c98d6b"/>
-    ${wet && wet !== 'snow' ? '<path fill="none" stroke="var(--metal)" stroke-width="1.200" d="M106 156v-19"/><path fill="var(--red)" d="M92 140q2-11 14-11t14 11z"/>' : ''}
-    <g id="train"><g transform="translate(134 139)">${dark ? '<path fill="#ffdf8c" opacity=".16" d="M2 27-70 18v20z"/>' : ''}${car(0, 108, true)}${car(110, 100)}${car(212, 100)}${car(314, 100)}<circle cx="5" cy="27" r="2" fill="#fff3cf"/></g></g>
-    <path stroke="var(--metal)" stroke-width="2.500" d="M-60 178.500H900"/>
-  </g></svg>`;
+// Frankfurt, simplified but in true proportions (about 0.41 units per metre, ground at y = 138)
+function frankfurt(dark, lit){
+  const back = [
+    'M206 150V66h16v84zM208 66V47h12v19zM208 47l6-14 6 14z',                                     // Messeturm with its pyramid
+    'M184 150V86h4V60h-2v-7h19v3l-3 4v90z',                                                      // Westend 1 with its crown
+    'M280 150V47l13-5v108z',                                                                      // FOUR
+    'M375.500 150l.800-83h-3.300l-1-5h1v-6h3.400V34h1.200v22h3.400v6h1l-1 5h-3.300l.800 83z',    // Europaturm
+    'M146 150V127h8v-6h14v6h10v-9h12v7h14v-12h10v9h16v-11h9v14h12v-9h14v7h16v-10h12v8h14v-7h14v11h16v-8h12v9h14v24z'   // the city below
+  ];
+  const front = [
+    'M125 150l-1-78 11-10 1 88zM139 150l-1-84 11 10-1 74z',                                       // European Central Bank, two leaning towers
+    'M166 150V74q0-4 4-4h7q3 0 3 3v5h3q2 0 2 2v70z',                                              // Silberturm
+    'M226 150V58h3l4 6 4-6h3v92z',                                                                // Trianon with the upside-down pyramid
+    'M249 150V45h9V33h3v-7h.900V14h1.600v12h.900v7h3.600v6h8v111z',                              // Commerzbank with its steps and mast
+    'M298 150V58q0-2 2-2h2.700V40h1.200v16h4.100v8h8v86z',                                        // Main Tower
+    'M322 150V79l4-5h6l3 5v71zM338 150V83l3-5h6l4 5v67z',                                         // Deutsche Bank twins
+    'M354 150v-42h-3V90h3V64h12v26h-3v18h3v42z'                                                   // Omniturm with its shifted middle
+  ];
+  const p = d => `<path fill="var(--far)" d="${d}"/>`;
+  return `<g opacity=".62">${back.map(p).join('')}</g>
+    <path fill="var(--far)" opacity=".55" d="M136 78h3v72h-3z"/>${front.map(p).join('')}
+    <g fill="none" stroke="var(--sky-c)" stroke-width="1.400" opacity=".55"><path d="M251 62h6M251 88h6M251 114h6M267 74h7M267 100h7M267 126h7"/></g>
+    ${lit(130, 80)}${lit(143, 82)}${lit(172, 78)}${lit(177, 84)}${lit(194, 66)}${lit(212, 70)}${lit(217, 70)}${lit(231, 70)}${lit(236, 70)}${lit(262, 42)}${lit(271, 48)}${lit(253, 50)}${lit(286, 54)}${lit(302, 62)}${lit(312, 70)}${lit(328, 82)}${lit(344, 86)}${lit(359, 68)}
+    <path fill="var(--near)" d="M153 150v-31l1-2v-9l1.500-3q.300-4 2.500-5V93h.800v7q2.200 1 2.500 5l1.500 3v9l1 2v11l7-8 8 9v22z"/>
+    ${dark ? '<path fill="#ffd447" d="M258 34h9v3h-9z" opacity=".9"/><g fill="#ff5a4d"><circle cx="262.700" cy="14" r="1.500"/><circle cx="303.300" cy="40" r="1.300"/><circle cx="377" cy="34" r="1.300"/></g>' : ''}`;   // Kaiserdom in front, night lights
+}
+
+// Seen from the south: Frankfurt on the left, Hanau on the right, Maintal Ost in between
+function sceneArt(dark, wet){
+  const lit = (x, y) => `<path stroke="${dark ? '#ffdf8c' : '#fff'}" stroke-width="1.600" stroke-dasharray="1.600 3.400" opacity="${dark ? .75 : .3}" d="M${x} ${y}V130"/>`;
+  const hanau = '<path fill="var(--far)" d="M150 150v-20l9-9 9 9v6l8-8 9 8v-26l3-3v-20l5-12 5 12v20l3 3v24l10-9 10 9v7l9-8 9 8v9z"/>' + lit(193, 104);
+  const tree = (x, y, h) => `<path fill="var(--wood)" d="M${x} ${y - 34 * h}q${9 * h} ${5 * h} ${7 * h} ${15 * h}t-${5 * h} ${10 * h}v${9 * h}h-${4 * h}v-${9 * h}q-${8 * h}-1-${5 * h}-${10 * h}t${7 * h}-${15 * h}z"/>`;
+  const masts = [-290, -140, 10, 160, 350, 500, 650].map(x => `<path d="M${x} 164v-52h16M${x} 122l12-10"/>`).join('');
+  const train = (id, x, y, flip) => `<g id="${id}"><g transform="translate(${x} ${y})${flip ? ' scale(-1 1)' : ''}">${dark ? '<path fill="#ffdf8c" opacity=".16" d="M2 27-70 18v20z"/>' : ''}${car(0, 108, true)}${car(110, 100)}${car(212, 100)}${car(314, 100)}<circle cx="5" cy="27" r="2" fill="#fff3cf"/></g></g>`;
+  return `<svg id="scene" viewBox="0 0 390 203">
+    <g transform="translate(-116 13.800) scale(.9)">${frankfurt(dark, lit)}</g>
+    <g transform="translate(197 34.500) scale(.75)">${hanau}</g>
+    <path fill="var(--near)" d="M-500 203V136C-300 122-80 138 40 138S200 134 300 128 480 122 620 132 800 136 990 126v77z"/>
+    ${tree(-60, 158, .9)}${tree(-34, 158, .7)}${tree(352, 158, .8)}${tree(376, 158, 1)}${tree(440, 158, .75)}
+    <g fill="none" stroke="var(--metal)" stroke-width="1.500" opacity=".5">${masts}<path d="M-500 114H990"/></g>
+    <path stroke="var(--metal)" stroke-width="2" d="M-500 164.500H990"/>
+    ${train('toEast', 330, 126, true)}
+    ${dark ? '<radialGradient id="lamp"><stop stop-color="#ffdf8c" stop-opacity=".5"/><stop offset="1" stop-color="#ffdf8c" stop-opacity="0"/></radialGradient><circle cx="315" cy="118" r="42" fill="url(#lamp)"/>' : ''}
+    <path fill="var(--slab)" d="M194 166H344v7H194z"/>
+    <path fill="none" stroke="var(--metal)" stroke-width="2" d="M268 166v-54M325 166v-50h-9"/><path fill="${dark ? '#ffe9b0' : 'var(--metal)'}" d="M308 115h9v3h-9z"/>
+    <rect x="231" y="92" width="74" height="21" rx="2" fill="#1745a8"/><text x="268" y="107" text-anchor="middle" font-size="13.500" font-weight="600" fill="#fff">Maintal Ost</text>
+    <g transform="translate(140 -2)"><path fill="var(--glass)" d="M97 168v-8h2.500v8zM101 168v-8h2.500v8z"/><path fill="var(--yellow)" d="M96 162v-9q0-4 4.200-4t4.200 4v9z"/><circle cx="100.200" cy="145" r="3.400" fill="#c98d6b"/>
+    ${wet && wet !== 'snow' ? '<path fill="none" stroke="var(--metal)" stroke-width="1.200" d="M106 156v-19"/><path fill="var(--red)" d="M92 140q2-11 14-11t14 11z"/>' : ''}</g>
+    ${train('toWest', 200, 162)}
+    <path stroke="var(--metal)" stroke-width="2.500" d="M-500 201.500H990"/>
+  </svg>`;
 }
 
 let mode = store.get('mode') || 'auto';           // auto follows the sun and the phone's own dark setting
@@ -467,12 +458,16 @@ function drawScene(now, next){
   const glow = Math.min(Math.abs(now - rise), Math.abs(now - set)) < 35 * MIN;
   const root = document.documentElement.classList;
   root.toggle('dark', dark); root.toggle('grey', grey); root.toggle('glow', glow); root.toggle('late', dark && (h >= 22 || h < 6));
-  const key = [dir, dark, grey, glow, look, wet].join();
+  const key = [dark, grey, glow, look, wet].join();
   if (key !== drawScene.key) { drawScene.key = key; paint(dark, grey, look, wet); }
 
-  const far = next ? Math.min(1, Math.max(0, (next.dep - now) / (30 * MIN))) : 0;   // 30 minutes away = edge of the screen
-  $('train').style.display = next ? '' : 'none';
-  $('train').style.transform = `translateX(${(far * 226).toFixed(2)}px)`;
+  // Both trains start at the edge of the screen 30 minutes before departure and end at the platform
+  const half = $('trains').clientWidth / $('scene').clientWidth * 195;
+  for (const [id, t, way] of [['toWest', next.west, half - 23], ['toEast', next.east, -half - 117]]) {
+    const far = t ? Math.min(1, Math.max(0, (t.dep - now) / (30 * MIN))) : 0;
+    $(id).style.display = t ? '' : 'none';
+    $(id).style.transform = `translateX(${(far * way).toFixed(2)}px)`;
+  }
 }
 
 function paint(dark, grey, look, wet){             // only runs when light, weather or direction change
@@ -486,7 +481,7 @@ function paint(dark, grey, look, wet){             // only runs when light, weat
   const fall = !wet ? '' : `<div class="sheet"><div class="fall${wet === 'snow' ? ' snow' : ''}" style='background-image:${wet === 'snow'
     ? TILE("<g fill='#fff'><circle cx='9' cy='8' r='1.800'/><circle cx='41' cy='19' r='1.100'/><circle cx='60' cy='37' r='1.600'/><circle cx='22' cy='44' r='1.200'/><circle cx='46' cy='61' r='1.400'/></g>")
     : TILE(`<path stroke='${dark ? '#7f9bd0' : '#2f6fa8'}' stroke-opacity='.5' stroke-width='1.300' stroke-linecap='round' d='M12 6l-2 11M46 26l-2 11M26 48l-2 11M62 54l-2 11'/>`)}'></div></div>`;
-  put($('sky'), `${dark && !grey ? `<svg class="stars">${STARS}</svg>` : ''}<svg class="orb" viewBox="0 0 190 130">${orb}${clouds}</svg>${sceneArt(dir === 'east', dark, wet)}${fall}`);
+  put($('sky'), `${dark && !grey ? `<svg class="stars">${STARS}</svg>` : ''}<svg class="orb" viewBox="0 0 190 130">${orb}${clouds}</svg>${sceneArt(dark, wet)}${fall}`);
 }
 
 /* ---------- Clock and screen ---------- */
@@ -508,6 +503,15 @@ $('mode').addEventListener('click', () => {
 });
 drawMode();
 
+// Upright, an iPhone always shows its status bar. Sideways it hides the bar by itself. Other devices get a button.
+const page = document.documentElement, canFill = document.fullscreenEnabled || document.webkitFullscreenEnabled;
+$('full').hidden = !canFill || matchMedia('(display-mode: standalone)').matches;
+$('full').addEventListener('click', () => {
+  const open = document.fullscreenElement || document.webkitFullscreenElement;
+  const act = open ? document.exitFullscreen || document.webkitExitFullscreen : page.requestFullscreen || page.webkitRequestFullscreen;
+  Promise.resolve(act.call(open ? document : page)).catch(() => {});
+});
+
 /* Keep the screen on. Safari allows this only after one tap; after that the page can renew it by itself. */
 let lock = null, asking = false;
 const awake = () => !!lock && !lock.released;
@@ -526,11 +530,11 @@ async function stayAwake(tapped){
   $('hint').textContent = hint; $('hint').hidden = !hint;
 }
 
-$('west').parentNode.addEventListener('click', e => {
-  const b = e.target.closest('button');
-  if (b) { dir = b.dataset.dir; store.set('dir', dir); draw(); }
-});
 addEventListener('click', () => stayAwake(true));
+
+// Transitous asks for a visible credit in return for free data, so it shows after opening the page and after a tap
+function credit(){ $('credit').classList.add('show'); clearTimeout(credit.t); credit.t = setTimeout(() => $('credit').classList.remove('show'), 10000); }
+addEventListener('click', credit); credit();
 
 function refresh(){ stayAwake(); loadTrains(); loadWeather(); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
