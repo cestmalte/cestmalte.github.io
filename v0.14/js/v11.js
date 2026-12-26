@@ -109,9 +109,9 @@
   // loaded the first time Your map is shown. Marks are kept on this device in localStorage atlas.regions.
   const vis = MODES.find(m => m.id === "visited");
   if (vis) {
-    const REG_OF = { USA: "states", CHN: "provinces", GBR: "nations", DEU: "states", FRA: "regions", IND: "states" };
-    const NAME_OF = { USA: "United States", CHN: "China", GBR: "United Kingdom", DEU: "Germany", FRA: "France", IND: "India" };
-    const RKEY = "atlas.regions" + (window.V10?.isMalte?.() ? ".malte" : "");   // Malte mode keeps its own marks
+    const REG_OF = { USA: "states", CHN: "provinces", GBR: "nations", DEU: "states", FRA: "regions", IND: "states", POL: "voivodeships" };
+    const NAME_OF = { USA: "United States", CHN: "China", GBR: "United Kingdom", DEU: "Germany", FRA: "France", IND: "India", POL: "Poland" };
+    const RKEY = "atlas.regions" + (window.V10?.traveller?.() ? "." + V10.traveller() : "");   // Malte's and Bianka's maps keep their own marks
     let marked = new Set((() => { try { return JSON.parse(store(RKEY) || "[]"); } catch { return []; } })());
     // Malte's own regions (Malte asked, 2026-12-20). Added once, so he can still untick them later.
     const MALTE_SEED = { v: "1", regions: ["GBR-ENG", "GBR-NIR", ...["BW", "BY", "BE", "BB", "HB", "HH", "HE", "MV", "NI", "NW", "RP", "SL", "SN", "ST", "SH", "TH"].map(k => "DEU-" + k)], countries: ["LAO", "GBR", "DEU"] };   // the UK and Germany too, so their marked regions show
@@ -136,7 +136,7 @@
     const shown = () => window.APP?.state.mode.id === "visited";
     const LIGHT = "color-mix(in srgb, var(--red) 30%, var(--land-empty))";
     Object.defineProperty(vis, "title", { configurable: true, get: () => "Your map · where you've been", set: () => {} });
-    Object.defineProperty(vis, "note", { configurable: true, get: () => "Open a country and tap “Mark as visited”. In the United States, China, the United Kingdom, Germany, France and India you can also mark states and regions on the card (pick the countries in ⋯ → Settings). Your list stays on this device.", set: () => {} });
+    Object.defineProperty(vis, "note", { configurable: true, get: () => "Open a country and tap “Mark as visited”. In the United States, China, the United Kingdom, Germany, France, India and Poland you can also mark states and regions on the card (pick the countries in ⋯ → Settings). Your list stays on this device.", set: () => {} });
     vis.legend = [
       { key: "yes", label: "Visited", color: "var(--red)" },
       { key: "part", label: "Visited, other regions not yet", color: LIGHT },
@@ -215,15 +215,19 @@
     (function waitApp() { if (!window.APP?.addLayer) return setTimeout(waitApp, 150); APP.addLayer(draw); })();
   }
 
-  // ---- Malte's map: one tap in the ⋯ menu instead of typing "malte" (v0.11.3) ---------------------------
-  (function malteItem() {
+  // ---- Malte's and Bianka's maps: one tap in the ⋯ menu instead of typing the name (v0.11.3, Bianka v0.14.13) ---
+  (function travellerItems() {
     const menu = document.querySelector(".more-menu");
-    if (!menu || !window.V10?.setMalte) return setTimeout(malteItem, 200);
-    if (menu.querySelector("[data-malte]")) return;
-    const b = document.createElement("button");
-    b.type = "button"; b.dataset.malte = "1";
-    b.textContent = V10.isMalte() ? "Back to your own map" : "Malte's map";
-    b.onclick = () => V10.setMalte(!V10.isMalte());
-    menu.querySelector(".more-slot")?.after(b);
+    if (!menu || !window.V10?.setTraveller) return setTimeout(travellerItems, 200);
+    if (menu.querySelector("[data-traveller]")) return;
+    const now = V10.traveller();
+    const items = Object.entries(V10.TRAVELLERS).filter(([k]) => k !== now).map(([k, t]) => [k, `${t.name}'s map`]);
+    if (now) items.unshift(["", "Back to your own map"]);
+    menu.querySelector(".more-slot")?.after(...items.map(([k, label]) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.dataset.traveller = k; b.textContent = label;
+      b.onclick = () => V10.setTraveller(k || null);
+      return b;
+    }));
   })();
 })();

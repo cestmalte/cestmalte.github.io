@@ -1,6 +1,6 @@
 #!/bin/sh
 # v0.11.2: regions you can mark as visited on "Your map": US states, Chinese provinces (+ Hong Kong, Macau),
-# the four UK nations; v0.11.3 adds Germany (Länder), France (regions incl. overseas) and India (states, UTs). Natural Earth 10m admin-1 (public domain). Needs: npm i -g mapshaper
+# the four UK nations; v0.14.13 adds Poland (voivodeships, on Your map only: no figures for the other maps); v0.11.3 adds Germany (Länder), France (regions incl. overseas) and India (states, UTs). Natural Earth 10m admin-1 (public domain). Needs: npm i -g mapshaper
 set -e
 cd "$(dirname "$0")/.."
 T=$(mktemp -d)
@@ -17,5 +17,8 @@ mapshaper $T/a1.geojson -filter "adm0_a3=='DEU' || adm0_a3=='IND'" \
 mapshaper $T/a1.geojson -filter "adm0_a3=='FRA'" \
   -each "rid = 'FRA-' + (region_cod || iso_3166_2).replace('FR-','').trim(), cid = 'FRA', rn = ({'Guyane française':'French Guiana',Bretagne:'Brittany',Normandie:'Normandy',Corse:'Corsica','Réunion':'Réunion',\"Provence-Alpes-Côte-d'Azur\":\"Provence-Alpes-Côte d'Azur\"})[region] || region" \
   -dissolve rid copy-fields=cid,rn -o $T/fr.json format=geojson
-mapshaper -i $T/us_cn.json $T/gb.json $T/de_in.json $T/fr.json combine-files -merge-layers force -simplify 6% weighted keep-shapes \
+mapshaper $T/a1.geojson -filter "adm0_a3=='POL'" \
+  -each "rid = iso_3166_2.replace('PL-','POL-'), cid = 'POL', rn = name_en.replace(/ Voivodeship$/,'')" \
+  -dissolve rid copy-fields=cid,rn -o $T/pl.json format=geojson
+mapshaper -i $T/us_cn.json $T/gb.json $T/de_in.json $T/fr.json $T/pl.json combine-files -merge-layers force -simplify 6% weighted keep-shapes \
   -o format=topojson quantization=1e5 data/regions-visited.topo.json

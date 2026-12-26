@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>For Bianka</title>
+  <meta name="description" content="A letter for you.">
+  <meta name="theme-color" content="#061230">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="For Bianka">
+  <meta property="og:description" content="A letter for you. Tap to open.">
+  <meta property="og:image" content="https://cestmalte.eu/bianka/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+  <link rel="modulepreload" href="vendor/three.module.min.js">
+  <link rel="modulepreload" href="vendor/three.core.min.js">
+  <link rel="preload" href="fonts/caveat-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="data/globe.json" as="fetch" crossorigin>
+</head>
+<body>
+  <h1 class="sr">For Bianka: a letter that flies around the world</h1>
+  <canvas id="sky" aria-hidden="true"></canvas>
+
+  <button id="open" type="button" aria-label="Open the letter" hidden><span>Tap to open</span></button>
+  <div id="bubble" aria-hidden="true"><b></b><i></i></div>
+
+  <div id="stop" aria-hidden="true">
+    <img alt="" width="44" height="33">
+    <div><strong></strong><span></span></div>
+  </div>
+  <div id="count" aria-hidden="true"><b>0</b> of 44 countries</div>
+
+  <section id="end" hidden>
+    <p class="big"></p>
+    <p class="share"></p>
+    <p class="next"></p>
+    <div class="row"><a class="go" href="/explore/?bianka#mode=visited">Open your map</a><button type="button" id="again">Watch again</button></div>
+    <p class="hint">Turn the globe, or tap a blue country to fly there.</p>
+  </section>
+
+  <div id="tools">
+    <button type="button" id="skip" hidden>Skip</button>
+    <button type="button" id="sound" aria-pressed="true" aria-label="Sound" hidden></button>
+  </div>
+  <p id="say" class="sr" aria-live="polite"></p>
+  <noscript><p class="plain">This letter needs JavaScript. <a href="/explore/?bianka">Open your map</a></p></noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
