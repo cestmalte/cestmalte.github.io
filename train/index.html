@@ -41,8 +41,8 @@
   --far:#14244d; --near:#0d1836; --wood:#091126; --metal:#4a5c85; --glass:#ffdf8c; --slab:#26324f;
   --sun:#e6ebf7; --cloud:#24345c; --train:#b3261e; --train-2:#7d1813;
   --blue:#5b95f5; --red:#d6453b; --yellow:#e0b43a; --pale:#8d9cba}
-.dark.grey{--sky-b:#0c1322;--sky-c:#1c2840}
-.dark.glow{--sky-b:#1b1a45;--sky-c:#a04f52;--far:#3d2850;--near:#1c1533;--wood:#110e22}
+.dark.grey{--sky-a:#000;--sky-b:#0c1322;--sky-c:#1c2840}
+.dark.glow{--sky-a:#000;--sky-b:#1b1a45;--sky-c:#a04f52;--far:#3d2850;--near:#1c1533;--wood:#110e22}
 .late body{opacity:.68} /* softer between 22:00 and 06:00 */
 
 *{box-sizing:border-box;margin:0;min-width:0}
@@ -273,7 +273,7 @@ function drawTrains(now){
     if (next.dep - now < 90 * MIN) loadRoute(next);
     const m = mins(next, now), late = lateBy(next);
     const count = m < 1 ? '<p class="count long">Now</p>' : m < 100 ? `<p class="count">${m}<small>min</small></p>`
-      : `<p class="count long">${Math.floor(m / 60)}<small>h</small> ${m % 60}<small>min</small></p>`;
+      : `<p class="count long">${Math.floor(m / 60)}<small>h</small> ${String(m % 60).padStart(2, '0')}</p>`;
     const status = !next.live ? 'planned' : late > 0 ? `<span class="late-by">+${late} min</span>` : 'on time';
     put($('next'), `${count}<p class="to">${esc(next.to)}</p>
       <p class="when"><b>${hhmm(next.dep)}</b><span>${esc(next.line)}${next.track ? `, platform ${esc(next.track)}` : ''}</span>${status}</p>
