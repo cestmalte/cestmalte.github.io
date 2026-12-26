@@ -46,7 +46,7 @@ window.SEARCH = (() => {
   });
 
   const maps = () => APP.groups().flatMap(([g, ids]) => ids.map(id => [id, g])).filter(([id]) => APP.modeById(id))
-    .map(([id, g]) => ({ type: "map", id, label: FAMILIES.nameOf(id), name: norm(APP.modeById(id).label), keys: [norm(APP.modeById(id).title.split(" · ")[0]), norm(g), norm(FAMILIES.nameOf(id))] }));
+    .map(([id, g]) => ({ type: "map", id, label: FAMILIES.nameOf(id), name: norm(APP.modeById(id).label), keys: [norm(APP.modeById(id).title.split(" · ")[0]), norm(g), norm(FAMILIES.nameOf(id)), norm(FAMILIES.shortName(id))] }));
   const ACTIONS = [
     { label: "Quiz: how well do you know the world?", keys: "quiz game play flags capitals learn test spiel", run: () => QUIZ.open() },
     { label: "Compare countries side by side", keys: "compare comparison versus vs side by side vergleich", run: () => COMPARE.open() },
@@ -94,7 +94,7 @@ window.SEARCH = (() => {
       add(c, Math.max(n, k), null);
     }
     const alias = V10.ALIAS[q] || V10.ALIAS[raw.trim().toLowerCase()];
-    for (const m of maps()) add(m, Math.max(hit(q, m.name), hit(q, m.keys[0]) * .5, hit(q, m.keys[1]) * .55, hit(q, m.keys[2]) * .7, m.id === alias ? 97 : 0));
+    for (const m of maps()) add(m, Math.max(hit(q, m.name), hit(q, m.keys[0]) * .5, hit(q, m.keys[1]) * .55, hit(q, m.keys[2]) * .7, hit(q, m.keys[3]), m.id === alias ? 97 : 0));
     for (const a of ACTIONS) add(a, a.quiet ? (a.words.includes(q) ? 90 : 0) : Math.max(...a.words.map(w => hit(q, w))) * .85);
     if (q.length > 1) for (const p of EXTRA) add(p, Math.max(hit(q, p.name), ...(p.keys || []).map(k => hit(q, k) * .9)) * .8 + Math.min(8, Math.log10(p.pop + 1) * 2) * (hit(q, p.name) ? 1 : 0));
     if (!out.some(o => o.s >= 45) && q.length >= 4) {   // nothing fits: allow for typing mistakes

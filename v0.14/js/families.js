@@ -40,19 +40,19 @@ window.FAMILIES = (() => {
   const visaMaps = () => MODES.filter(m => m.id.startsWith("visa-p")).map((m, i, a) => [m.id, a.length > 1 ? m.label.replace(/ passport$/, "") : "Your passport"]);
   const defs = () => [
     ["Personal", ["visited"]],
-    ["World", [{ key: "world", label: "World map", maps: [["political", "Countries"], ["physical", "Landscape"], ["plain", "Plain"]] }, "history", "explorers"]],
-    ["Before you go", [{ key: "visa", label: "Visa", maps: [...visaMaps(), ["unions", "Free-travel zones"]] }, "risk",
-      { key: "health", label: "Health", maps: [["vaccines", "Vaccines"], ["malaria", "Malaria"], ["water", "Tap water"], ["air", "Air"]] },
+    ["World", [{ key: "world", label: "World map", maps: [["plain", "Plain"], ["physical", "Landscape"]] }, "history", "explorers"]],
+    ["Before you go", [{ key: "visa", label: "Visa", maps: [...visaMaps(), ["unions", "Visa-free travel"]] }, "risk",
+      { key: "health", label: "Health", maps: [["vaccines", "Vaccines"], ["malaria", "Malaria"], ["water", "Tap water"], ["air", "Air quality"]] },
       "safety",
       { key: "lgbt", label: "LGBTQ+", maps: [["lgbt", "Laws"], ["lgbt-att", "Acceptance"]] }]],
     ["Weather", [{ key: "weather", label: "Weather", maps: [["season", "Best time"], ["weather", "Temperature"], ["rain", "Rain"], ["sun", "Sun"]] }, "climate"]],
-    ["Money", [{ key: "costs", label: "Costs", maps: [["budget", "Daily budget"], ["tipping", "Tipping"], ["pay", "Paying"]] }, { key: "rate", label: "Exchange rate", maps: [["fx", "Your rate"], ["usdeur", "Dollars & euros"], ["currency", "Currencies"]] }]],
+    ["Money", [{ key: "costs", label: "Costs", maps: [["budget", "Daily budget"], ["tipping", "Tipping"], ["pay", "Payment methods"]] }, { key: "rate", label: "Exchange rate", maps: [["fx", "Your rate"], ["usdeur", "USD and EUR"], ["currency", "Currencies"]] }]],
     ["On the ground", ["plugs", { key: "around", label: "Getting around", maps: [["drive", "Driving side"], ["rides", "Ride apps"]] }, "timezone"]],
-    ["People & culture", [{ key: "lang", label: "Language", maps: [["langfamily", "Families"], ["english", "English"]] }, "religion", "friendly", { key: "sport", label: "Sport", maps: [["sport", "National sport"], ["sportpop", "Most popular"]] }]],
-    ["Facts & figures", [{ key: "people", label: "Population", maps: [["population", "People"], ["age", "Median age"], ["life", "Life expectancy"], ["fert", "Children"]] },
+    ["People & culture", [{ key: "lang", label: "Language", maps: [["langfamily", "Families"], ["english", "English proficiency"]] }, "religion", "friendly", { key: "sport", label: "Sport", maps: [["sport", "National sport"], ["sportpop", "Most popular"]] }]],
+    ["Facts & figures", [{ key: "people", label: "Population", maps: [["population", "Population"], ["age", "Median age"], ["life", "Life expectancy"], ["fert", "Fertility rate"]] },
       { key: "city", label: "Urban population", maps: [["urban", "Total"], ["capital", "In the capital"]] },
       { key: "politics", label: "Politics", maps: [["democracy", "Democracy"], ["corruption", "Corruption"], ["politics", "Left or right"]] },
-      { key: "economy", label: "Economy", maps: [["gdp", "Wealth"], ["growth", "Growth"], ["inflation", "Inflation"], ["gini", "Inequality"], ["hdi", "Quality of life"]] }]],
+      { key: "economy", label: "Economy", maps: [["gdp", "GDP per capita"], ["growth", "GDP growth"], ["inflation", "Inflation"], ["gini", "Income inequality"], ["hdi", "Quality of life"]] }]],
   ];
   let menu = null;
   function build() {   // once, when app.js asks for the groups: by then the visitor's passports are known
@@ -67,8 +67,10 @@ window.FAMILIES = (() => {
   // an entry opens the tab you used last
   const viewOf = e => { const v = ls("atlas.tab." + e.key); return e.maps.some(([m]) => m === v) ? v : e.maps[0][0]; };
   window.V09_GROUPS = () => build().map(([g, es]) => [g, es.flatMap(e => e.maps.map(([id]) => id))]);
-  const nameOf = id => { const e = familyOf(id), t = tabOf(id); return !e ? mode(id)?.label || id : e.key === "visa" ? `${e.label}: ${t}` : e.maps.length < 2 ? e.label : t === e.label ? t : `${e.label}: ${t.replace(/^(?!LGBT|English)./, c => c.toLowerCase())}`; };
-  const shortName = id => { const e = familyOf(id); return !e || e.maps.length < 2 ? e?.label || mode(id)?.label || id : e.key === "lgbt" ? `${e.label} ${tabOf(id).toLowerCase()}` : ["visa", "lang", "world", "city"].includes(e.key) ? `${e.label}: ${tabOf(id)}` : tabOf(id); };
+  const nameOf = id => { const e = familyOf(id), t = tabOf(id); return !e ? mode(id)?.label || id : e.key === "visa" && !t.startsWith(e.label) ? `${e.label}: ${t}` : e.maps.length < 2 ? e.label : t.startsWith(e.label) ? t : `${e.label}: ${t.replace(/^(?!LGBT|English|GDP|USD)./, c => c.toLowerCase())}`; };
+  // names Malte chose for a map that stands on its own (favourites), where the tab alone says too little
+  const SOLO = { unions: "Visa-free travel", fx: "Exchange rate", usdeur: "USD and EUR acceptance", langfamily: "Language families", english: "English proficiency", sportpop: "Most popular sport", urban: "Urbanisation rate", politics: "Political left–right map", plain: "Plain", physical: "Landscape" };
+  const shortName = id => { const e = familyOf(id); return SOLO[id] || (!e || e.maps.length < 2 ? e?.label || mode(id)?.label || id : e.key === "lgbt" ? `${e.label} ${tabOf(id).toLowerCase()}` : ["visa", "city"].includes(e.key) ? `${e.label}: ${tabOf(id)}` : tabOf(id)); };
   document.addEventListener("atlas:mode", ev => { const e = familyOf(ev.detail); if (e && e.maps.length > 1) ls("atlas.tab." + e.key, ev.detail); strip(); });
 
   function tabsHtml(id, cls = "fam-tabs") {
@@ -97,7 +99,7 @@ window.FAMILIES = (() => {
   function favs() {
     let l = null; try { l = JSON.parse(ls("atlas.favs")); } catch { /* broken entry */ }
     if (!Array.isArray(l)) { const rec = window.X2?.recommended?.() || []; l = rec.length ? ["visited", ...rec.filter(x => x !== "visited")] : START; }   // the interests of earlier versions become favourites
-    return [...new Set(l)].filter(mode);
+    return [...new Set(l.map(x => (x === "political" ? "plain" : x)))].filter(mode);   // the Countries map was removed in v0.14.10
   }
   function setFavs(l) { ls("atlas.favs", JSON.stringify(l)); document.dispatchEvent(new CustomEvent("atlas:favs")); }
   const toggleFav = id => { const f = favs(), on = f.includes(id); setFavs(on ? f.filter(x => x !== id) : [...f, id]); return !on; };
