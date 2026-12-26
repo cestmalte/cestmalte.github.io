@@ -20,7 +20,7 @@ window.GLANCE = (() => {
   function safety(c) {
     const m = mode("risk"), k = m?.classify(c);
     if (k == null) return null;
-    const t = k === "home" ? ["Home", ""] : { 4: m.legend.length > 4 && m.legend.some(l => l.key === "1s") ? ["Warning", "whole country"] : ["Don't go", "official advice"], 3: ["Avoid if you can", ""], 2: ["Take care", "some regions worse"],
+    const t = m.short?.(c) ? m.short(c) : k === "home" ? ["Home", ""] : { 4: m.legend.length > 4 && m.legend.some(l => l.key === "1s") ? ["Warning", "whole country"] : ["Don't go", "official advice"], 3: ["Avoid if you can", ""], 2: ["Take care", "some regions worse"],
       "1s": ["Check advice", "others warn"], 1: ["No warning", ""] }[k];
     if (!t) return null;   // v0.14: the advice file is still loading (this used to stop the whole map when a link opened a country)
     return ["risk", "Safety", ...t];
@@ -38,11 +38,11 @@ window.GLANCE = (() => {
       visa(c), safety(c),
       b && ["budget", "Budget", b.replace(/ per day$/, ""), "a day, mid-range"],
       k?.temp && ["weather", MONTHS[MONTH], `${Math.round(k.temp[MONTH])} °C`, SEASON.why(c, MONTH)],
-      s && ["season", "Best months", s.text, "for sightseeing"],
+      s && ["season", "Best months", s.text, `in ${k.city}`],
       time(c),
       c.plug_fit_de && ["plugs", "Your plug", PLUGS[c.plug_fit_de], c.plugs ? `Type ${c.plugs.join(", ")}` : ""],
       w.water && ["water", "Tap water", WATER[w.water], ""],
-      c.main_lang && ["english", "Language", c.main_lang, ENG[c.english] || ""],
+      c.main_lang && ["english", "Language", c.main_lang, c.english && c.english !== "native" && c.en_pct != null ? `${Math.round(c.en_pct) || "<1"}% speak English` : ENG[c.english] || ""],
     ].filter(Boolean);
   }
   const NO_DOT = new Set(["timezone", "english"]);   // neither good nor bad

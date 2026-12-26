@@ -531,6 +531,7 @@
     holdTimer = setTimeout(() => {
       stopSpin();
       gesture = { type: "hover" };
+      document.dispatchEvent(new Event("atlas:hold"));   // the first-use tip goes once the gesture was tried
       tooltip.classList.add("finger");
       navigator.vibrate?.(8);
       fingerHover(touch0);

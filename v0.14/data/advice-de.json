@@ -1,0 +1,59 @@
+{
+ "meta": {
+  "asOf": "2026-12-26",
+  "source": "Auswärtiges Amt, Reise- und Sicherheitshinweise, read by hand (the open data only has the formal warnings)",
+  "note": "[level, date of the ministry's text, extra]. strong = 'wird dringend abgeraten', all = 'wird abgeraten', some = 'von nicht notwendigen Reisen wird abgeraten'. Where the open data has a partial warning, this is the advice for the rest of the country. PRK and LBN come from isitsafetotravel.org because the ministry's page could not be read; check them first."
+ },
+ "advice": {
+  "CUB": [
+   "strong",
+   "2026-12-21"
+  ],
+  "KWT": [
+   "strong",
+   "2026-12-17"
+  ],
+  "BHR": [
+   "strong",
+   "2026-12-18"
+  ],
+  "QAT": [
+   "all",
+   "2026-12-21"
+  ],
+  "ISR": [
+   "all",
+   "2026-12-18",
+   "Strongly advised against near Gaza and in the north. Travel warning for Gaza and the West Bank."
+  ],
+  "PRK": [
+   "all",
+   "2026-10-13"
+  ],
+  "VEN": [
+   "all",
+   "2026-12-19"
+  ],
+  "LBN": [
+   "all",
+   "2026-12-09"
+  ],
+  "ARE": [
+   "some",
+   "2026-12-21"
+  ],
+  "JOR": [
+   "some",
+   "2026-12-18",
+   "Strongly advised against near the Syrian border."
+  ],
+  "COD": [
+   "some",
+   "2026-12-16"
+  ],
+  "TCD": [
+   "some",
+   "2026-12-08"
+  ]
+ }
+}

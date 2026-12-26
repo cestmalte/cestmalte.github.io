@@ -36,13 +36,20 @@ window.SEASON = (() => {
     }
     return out.join(", ");
   }
+  // v0.14.12: a second place for countries whose weather differs a lot from the main city (data/climate2.json, NASA POWER)
+  let SECOND = {};
+  fetch("data/climate2.json").then(r => r.json()).then(d => { SECOND = d.places || {}; window.APP?.refresh(); }).catch(() => {});
+  const second = c => { const k = SECOND[c.id]; return k ? { city: k.city, ...best({ climate: k }) } : null; };
   function best(c) {
     const s = MONTHS.map((_, m) => score(c, m));
     if (s[0] == null) return null;
     const top = Math.max(...s), n = v => s.filter(x => x >= v).length;
     // the great months; when most of the year is great (or nothing is), only the ones close to the very best
     const cut = top < 48 ? null : top >= 84 && n(84) <= 7 ? Math.min(84, top - 9) : Math.max(48, top - 9);
-    return cut == null ? { text: "No ideal month", key: "poor" } : { text: ranges(s.flatMap((x, m) => (x >= cut ? [m] : []))), key: level(top)[0] };
+    if (cut == null) return { text: "No ideal month", key: "poor", also: "" };
+    // good months that just missed the cut, so a country isn't reduced to its two very best ones
+    const pick = f => ranges(s.flatMap((x, m) => (f(x) ? [m] : [])));
+    return { text: pick(x => x >= cut), key: level(top)[0], also: pick(x => x < cut && x >= 68) };
   }
   // what holds a month back, in a word or two
   function why(c, m) {
@@ -57,8 +64,8 @@ window.SEASON = (() => {
     get title() { return `Good weather for a visit? · ${MONTHS[MONTH]}`; },
     legend: LV.map(([key, label, , color]) => ({ key, label, color })),
     classify: c => level(score(c, MONTH))?.[0] ?? null,
-    value: c => { const s = score(c, MONTH); return s == null ? null : `${level(s)[1]} in ${MONTHS[MONTH]}: ${why(c, MONTH)} · best: ${best(c).text}`; },
-    note: "Our estimate for sightseeing weather in the capital or main city: comfortable temperature, little rain, some sun. Beaches, mountains and other regions can differ a lot, and ski trips want the opposite.",
+    value: c => { const s = score(c, MONTH); return s == null ? null : `${level(s)[1]} in ${MONTHS[MONTH]}: ${why(c, MONTH)} · best in ${c.climate.city}: ${best(c).text}`; },
+    note: "Our estimate for sightseeing weather in the capital or main city: comfortable temperature, little rain, some sun. Beaches, mountains and other regions can differ a lot (39 large countries show a second place on their card), and ski trips want the opposite.",
   });
   if (window.MAP_INFO) MAP_INFO.season = { what: "How pleasant the weather usually is for walking around, month by month.", src: "Own score from Wikipedia climate tables (national weather services); gaps filled with NASA POWER", url: "https://power.larc.nasa.gov/", ed: "Long-term averages", taken: "2026-12-08", estimate: true };
 
@@ -83,8 +90,11 @@ window.SEASON = (() => {
     if (!k?.temp) return [];
     const b = best(c), where = [k.city, k.sun_city && k.sun_city !== k.city && "sun: " + k.sun_city, k.borrowed && "nearby country's data", k.grid === "all" ? "NASA weather model" : k.grid === "rain" && "rain: NASA weather model"].filter(Boolean).join(" · ").replace(/\.$/, "");
     const s = k.sun ? k.sun[MONTH] / DAYS[MONTH] : null;
-    return [["Best months", `<strong>${Card.esc(b.text)}</strong><span class="estimate">Estimate</span>`],
+    const b2 = second(c);
+    return [["Best months", `<strong>${Card.esc(b.text)}</strong> in ${Card.esc(k.city)}<span class="estimate">Estimate</span>` +
+        (b.also ? `<br><span class="small">Also good: ${Card.esc(b.also)}</span>` : "") +
+        (b2 ? `<br><strong>${Card.esc(b2.text)}</strong> in ${Card.esc(b2.city)}` + (b2.also ? `<br><span class="small">Also good: ${Card.esc(b2.also)}</span>` : "") : "")],
       ["", `<div class="wx">${chart(c)}${strip(c)}<p class="small">°C average of day and night${k.rain ? ", rain in mm" : ""} · ${Card.esc(where)}.${s != null ? ` ${MONTHS[MONTH]}: about ${s.toFixed(0)} hours of sun a day.` : ""} ${document.documentElement.dataset.cvd ? "Blue" : "Green"} months are the most pleasant for sightseeing.</p></div>`]];
   };
-  return { score, best, level, strip, why };
+  return { score, best, second, level, strip, why };
 })();

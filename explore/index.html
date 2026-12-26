@@ -3,13 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <title>Travel Atlas</title>
-  <!-- Fixed address: always sends visitors to the NEWEST version. On every release, change /v0.14/ below (3 places). -->
+  <!-- Fixed address: always sends visitors to the NEWEST version. On every release, change /v0.14/ below (3 places)
+       and add the noindex line to the version before it. The installed app starts here too, so its manifest id stays "/v0.14/". -->
   <meta http-equiv="refresh" content="0; url=/v0.14/">
   <link rel="canonical" href="/v0.14/">
   <script>
     // Keeps ?… and #… so shared links (e.g. a visited list) still work.
-    if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistrations()
-      .then(rs => rs.forEach(r => { if (new URL(r.scope).pathname === "/explore/") r.unregister(); }));
     location.replace("/v0.14/" + location.search + location.hash);
   </script>
 </head>

@@ -6,7 +6,7 @@
 window.X2 = (() => {
   const esc = s => String(s ?? "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
   const P = () => PROFILE.data;
-  let EXTRA = {}, META = {}, FXR = null, RISKS = null, REGIONS = {}, POL = {};
+  let EXTRA = {}, META = {}, FXR = null, RISKS = null, DE_ADV = {}, REGIONS = {}, POL = {};
   const applyPol = c => { const v = POL[c.id]; c.lean = v?.lean || null; c.ruling = v?.party || null; c.ruling_src = v?.src || null; };
   const ready = Promise.all([
     fetch("data/extra.json").then(r => r.json()).catch(() => ({})),
@@ -15,7 +15,9 @@ window.X2 = (() => {
     fetch("data/regions.json").then(r => r.json()).catch(() => null),
     fetch("data/politics.json").then(r => r.json()).catch(() => ({})),
     fetch("data/tz.json").then(r => r.json()).catch(() => ({})),
-  ]).then(([x, fx, rk, rg, pol, tz]) => {
+    fetch("data/advice-de.json").then(r => r.json()).catch(() => null),
+  ]).then(([x, fx, rk, rg, pol, tz, adv]) => {
+    DE_ADV = adv?.advice || {};
     TZS = tz;
     if (window.TZ_SUMMER) for (const k in TZS) TZS[k] = TZS[k].map(([j, jl, ...r]) => [jl, j, ...r]);   // v0.10: today's offsets
     setupTz();
@@ -247,6 +249,12 @@ window.X2 = (() => {
     }
     return rows;
   });
+  // v0.14.12: how old the visa rules are, next to the rules
+  wrapRows("Entry", (c, rows) => {
+    const d = topicDate("visa");
+    if (d && rows.length) rows.push(["Checked", `<span class="small">Visa rules as of ${esc(niceDate(d))}, from Wikipedia. Ask the embassy before you book.</span>`]);
+    return rows;
+  });
   // Safety: emergency numbers
   wrapRows("Safety", (c, rows) => {
     const s = X(c.id).sos;
@@ -355,7 +363,7 @@ window.X2 = (() => {
 
   // ---- travel advice by nationality ------------------------------------------------------
   // One 4-level scale for every government (data/risk.json, built by scripts/build_risk.py).
-  // Germany's Auswärtiges Amt comes from the shared map data (3 levels).
+  // Germany's Auswärtiges Amt: formal warnings from the shared map data, "advised against" from data/advice-de.json (v0.14.12).
   const LV = {
     1: { label: "Normal precautions", color: "var(--visa-free)" },
     2: { label: "Increased caution, or avoid some areas", color: "#f2c14e" },
@@ -373,9 +381,19 @@ window.X2 = (() => {
   const curSrc = () => (sources().includes(P().riskSrc) ? P().riskSrc : autoSrc());
   const DE_LV = { none: [1, 0], partial: [2, 1], warning: [4, 0] };
   function adviceOf(c, s = curSrc()) {
-    if (s === "de") return c.risk_de ? DE_LV[c.risk_de] || null : null;
+    if (s === "de") return !c.risk_de ? null : c.risk_de !== "warning" && DE_ADV[c.id] ? [3, c.risk_de === "partial" ? 1 : 0] : DE_LV[c.risk_de] || null;
     return RISKS?.risk?.[s]?.[c.id] || null;
   }
+  const DE_TEXT = { strong: "Travel strongly advised against", all: "Travel advised against", some: "Non-essential travel advised against" };
+  // what Germany says, in words: level 3 is not a formal warning, and can come on top of a partial one
+  function deText(c, a = adviceOf(c, "de")) {
+    if (a[0] !== 3) return a[0] === 4 ? "Travel warning" : a[0] === 2 ? "Partial travel warning for some regions" : "No formal travel warning";
+    const t = DE_TEXT[DE_ADV[c.id][0]];
+    return a[1] ? `Partial travel warning for some regions, ${t[0].toLowerCase() + t.slice(1)} in the rest` : t;
+  }
+  const niceDate = iso => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  const topicDate = t => (window.DATA_META?.sources || []).find(x => x.topic === t)?.asOf;
+  const adviceDate = (c, s) => (s === "de" ? (adviceOf(c, s)?.[0] === 3 && DE_ADV[c.id]?.[1]) || topicDate("risk") : RISKS?.meta?.asOf);
   const homeOf = s => Object.keys(SRC_OF).find(k => SRC_OF[k] === s);
   // v0.10: the strictest level any other government gives (for "no German warning, but ..." hints)
   const stricter = (c, s = curSrc()) => Math.max(0, ...sources().filter(x => x !== s && x !== "de").map(x => adviceOf(c, x)?.[0] || 0));
@@ -387,15 +405,15 @@ window.X2 = (() => {
     const fallback = !Object.values(SRC_OF).includes(SRC_OF[P().passports?.[0]]) && !P().riskSrc;
     m.title = `Travel advice · ${meta.flag} ${meta.name}`;
     if (s === "de") {
-      // v0.10: Germany only says warning / partial warning / nothing. "Nothing" is not "normal precautions":
-      // North Korea, Israel or Cuba have no formal German warning while others say "do not travel".
-      m.legend = [{ key: "4", label: "Travel warning", color: LV[4].color }, { key: "2", label: "Partial travel warning (some regions)", color: LV[2].color },
-        { key: "1s", label: "No German warning, but other governments advise against travel", color: "#e9a27a" },
+      // v0.10: Germany says warning / partial warning / advised against / nothing. "Nothing" is not "normal precautions":
+      // some countries have no German advice against travel while others say "do not travel".
+      m.legend = [{ key: "4", label: "Travel warning", color: LV[4].color }, { key: "3", label: "Travel, or non-essential travel, advised against", color: LV[3].color }, { key: "2", label: "Partial travel warning (some regions)", color: LV[2].color },
+        { key: "1s", label: "No German warning, but other governments advise against travel", color: "#f0c3a6" },
         { key: "1", label: "No formal travel warning", color: LV[1].color }, { key: "home", label: "Their own country", color: "var(--land-empty)" }];
       m.classify = c => { if (c.id === home) return "home"; const a = adviceOf(c); if (!a) return null; return a[0] === 1 && stricter(c) >= 3 ? "1s" : String(a[0]); };
       m.value = c => { const a = adviceOf(c); if (c.id === home) return "Home country"; if (!a) return null;
         const st = a[0] === 1 ? stricter(c) : 0;
-        return (a[0] === 4 ? "Travel warning" : a[0] === 2 ? "Partial travel warning" : "No formal travel warning") + (st >= 3 ? ` · others: level ${st}` : ""); };
+        return deText(c, a) + (st >= 3 ? ` · others: level ${st}` : ""); };
     } else {
       m.legend = [4, 3, 2, 1].map(l => ({ key: String(l), label: LV[l].label, color: LV[l].color }))
         .concat([{ key: "home", label: "Their own country", color: "var(--land-empty)" }]);
@@ -406,10 +424,11 @@ window.X2 = (() => {
       `Hatched areas: regions where the UK Foreign Office advises against all (red) or all but essential (orange) travel. Change the government below. Other governments: ${sources().filter(x => x !== s).map(x => srcMeta(x).flag).join(" ")}. ` +
       `${s === "de" ? "" : `Source: ${esc(meta.name)}, ${esc(RISKS.meta.licence || meta.licence || "")} ${esc(RISKS.meta.asOf)}.`}`.trim();
     m.footer = `<label class="risk-src small">Advice from <select data-risksrc>${sources().map(x => `<option value="${x}" ${x === s ? "selected" : ""}>${srcMeta(x).flag} ${esc(srcMeta(x).name)}</option>`).join("")}</select></label>`;
-    // badges and trip checklist use c.risk (none / partial / warning)
+    m.short = s === "de" ? c => adviceOf(c)?.[0] === 3 && [DE_ADV[c.id][0] === "some" ? "Only if needed" : "Advised against", adviceOf(c)[1] ? "warning for some regions" : ""] : () => null;
+    // badges and trip checklist use c.risk (none / partial / essential / advised / warning)
     for (const c of Object.values(COUNTRIES)) {
       const a = adviceOf(c);
-      c.risk = c.id === home ? "home" : !a ? null : a[0] === 1 ? "none" : a[0] === 2 ? "partial" : "warning";
+      c.risk = c.id === home ? "home" : !a ? null : a[0] === 1 ? "none" : a[0] === 2 ? "partial" : a[0] === 3 ? (s === "de" && DE_ADV[c.id][0] !== "some" ? "advised" : "essential") : "warning";
     }
   }
   document.addEventListener("change", ev => {
@@ -417,6 +436,7 @@ window.X2 = (() => {
     if (!sel) return;
     P().riskSrc = sel.value; PROFILE.save(); setupRisk(); APP.refresh();
   });
+  const asOf = d => (d ? `<br><span class="small">As of ${esc(niceDate(d))}. Advice can change any day.</span>` : "");
   wrapRows("Safety", (c, rows) => {
     if (!RISKS) return rows;
     rows = rows.filter(r => !r || !["Auswärtiges Amt", "Details"].includes(r[0]));
@@ -426,10 +446,10 @@ window.X2 = (() => {
     rows.splice(i, 0,
       [`${meta.flag} Travel advice`, c.id === homeOf(s) ? "Home country of this advice" : a ? (s === "de"
         // v0.10: German advice has no numbers, only warning / partial warning / none
-        ? `${a[0] === 4 ? `<span class="lv lv4">!</span> Travel warning` : a[0] === 2 ? `<span class="lv lv2">!</span> Partial travel warning for some regions` : "No formal travel warning"}` +
-          (a[0] === 1 && stricter(c) >= 3 ? `<br><span class="small warn-hint">Other governments are much stricter here (up to level ${stricter(c)}, “${esc(LV[stricter(c)].label.toLowerCase())}”). Germany issues formal warnings only in extreme cases: read the safety notes before you go.</span>` : "")
+        ? `${a[0] > 1 ? `<span class="lv lv${a[0]}">!</span> ` : ""}${esc(deText(c, a))}${a[0] === 3 && DE_ADV[c.id][2] ? `<br><span class="small">${esc(DE_ADV[c.id][2])}</span>` : ""}` +
+          (a[0] === 1 && stricter(c) >= 3 ? `<br><span class="small warn-hint">Other governments are much stricter here (up to level ${stricter(c)}, “${esc(LV[stricter(c)].label.toLowerCase())}”). Germany advises against travel less often: read the safety notes before you go.</span>` : "")
         : `<span class="lv lv${a[0]}">${a[0]}</span> ${esc(LV[a[0]].label)}${a[1] ? `<br><span class="small">Some regions have stricter advice. Read which ones before you go.</span>` : ""}`) +
-        `<br><a href="${esc(meta.url)}" target="_blank" rel="noopener">${esc(meta.name)} ↗</a>` : "No data"],
+        `<br><a href="${esc(meta.url)}" target="_blank" rel="noopener">${esc(meta.name)} ↗</a>` + asOf(adviceDate(c, s)) : "No data"],
       ["Areas to avoid", REGIONS[c.id] ? `<ul class="areas">${REGIONS[c.id].map(([lv, t]) => `<li><span class="lv lv${lv}">${lv}</span> ${esc(t)}</li>`).join("")}</ul>` +
         `<span class="small">UK Foreign Office (FCDO), summarised. 4 = no travel, 3 = essential travel only. Shaded on the travel-warnings map where the area is a whole province.</span>` : null],
       ["Other governments", others ? `${others}<br><span class="small">1 normal · 2 caution or some areas · 3 avoid non-essential travel · 4 do not travel</span>` : null]);
@@ -493,7 +513,7 @@ window.X2 = (() => {
       items.push(["todo", f.kind === "eta" ? "Before you fly" : "Arrival form", `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)} ↗</a> · ${esc(due)}. <span class="small">${esc(note)}</span>`]);
     }
     const a = RISKS && adviceOf(c);
-    if (a && a[0] > 1) items.push(["warn", "Safety", `${esc(srcMeta(curSrc()).name)}: ${esc(LV[a[0]].label)}${a[1] ? " (stricter in some regions)" : ""}. Read the advice before you go.`]);
+    if (a && a[0] > 1) items.push(["warn", "Safety", `${esc(srcMeta(curSrc()).name)}: ${curSrc() === "de" ? esc(deText(c, a)) : esc(LV[a[0]].label) + (a[1] ? " (stricter in some regions)" : "")}. Read the advice before you go.`]);
     else if (!RISKS && c.risk && c.risk !== "none") items.push(["warn", "Safety", `${esc(RISK.info[c.risk].long)}. Read the advice and avoid the regions it names.`]);
     if (c.plug_fit_de && c.plug_fit_de !== "yes") items.push([c.plug_fit_de === "adapter" ? "warn" : "todo", "Plugs", `${esc(PLUG.text[c.plug_fit_de])} (sockets: ${esc((c.plugs || []).join(", "))}).`]);
     if (c.voltage && c.voltage < 200) items.push(["todo", "Voltage", `${c.voltage} V: check your chargers say 100–240 V.`]);
@@ -687,6 +707,7 @@ window.X2 = (() => {
           <li>A shared link contains only what you chose to share (a map view, a country or your visited list).</li>
           <li>Your location is only used if you tap the locate button and allow it. It puts a pin on the map, and the site opens there next time. For that, the place is saved on this device only, rounded to about 10 km, and never sent anywhere. Tap the button again to switch it off and delete it.</li>
         </ul>
+        <p class="small"><a href="/privacy/">Full privacy policy (Datenschutzerklärung)</a></p>
         <p><button type="button" class="btn" data-wipe>Delete everything stored on this device</button> <span class="small" data-wiped></span></p>
       </section>
       <section data-pane="sources" ${tab === "sources" ? "" : "hidden"}>

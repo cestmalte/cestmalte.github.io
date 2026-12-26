@@ -30,16 +30,30 @@
   for (const t of ["touchmove", "touchend", "touchcancel"]) document.addEventListener(t, () => clearTimeout(timer), { passive: true });
   document.addEventListener("scroll", close, true);
 
+  // v0.14.12: the tip sits above the legend bar, steps aside while a menu, window or card is open (css/v14.css), and stays
+  // until the gesture was tried or the tip was tapped away
   const KEY = "atlas.holdhint";
-  const wait = () => {
-    if (!window.APP || !window.V10) return setTimeout(wait, 300);
+  function tip() {
+    if (!window.APP || !window.V10) return setTimeout(tip, 300);
     if (!APP.phone) return;
     try { if (localStorage.getItem(KEY)) return; } catch { return; }
-    setTimeout(() => {
-      if (document.querySelector("dialog[open]") || !document.getElementById("card").hidden || window.TRUESIZE?.on) return setTimeout(wait, 4000);
-      V10.toast("Hold a finger on the map and slide: every country shows its value.");
+    const b = document.createElement("button"), legend = document.getElementById("legend");
+    b.type = "button"; b.className = "hold-tip";
+    b.innerHTML = `<span>Hold a finger on the map and slide: every country shows its value.</span><i aria-hidden="true">×</i>`;
+    const place = () => { b.style.bottom = Math.max(24, innerHeight - legend.getBoundingClientRect().top + 10) + "px"; };
+    const ro = new ResizeObserver(place);
+    const done = () => {
+      b.remove(); ro.disconnect(); removeEventListener("resize", place); document.removeEventListener("atlas:hold", done);
       try { localStorage.setItem(KEY, "1"); } catch { /* private mode */ }
-    }, 2500);
-  };
-  wait();
+    };
+    b.onclick = done;
+    document.addEventListener("atlas:hold", done);
+    addEventListener("resize", place); ro.observe(legend);
+    document.body.append(b); place();
+  }
+  setTimeout(tip, 2500);
+
+  // v0.14.12: how tall the bar at the top is, so the card and the legend can stay below it (it wraps to two or three rows)
+  const bar = document.querySelector(".topbar");
+  if (bar) new ResizeObserver(() => document.documentElement.style.setProperty("--bar-h", Math.round(bar.getBoundingClientRect().bottom) + "px")).observe(bar);
 })();
