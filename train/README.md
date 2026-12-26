@@ -7,7 +7,7 @@ A small always-on display for an old iPhone: the next trains from Maintal Ost wi
 | Trains and delays | [Transitous](https://transitous.org/api/) (non-commercial, open-source projects only) | Every 1 to 4 minutes, every 5 at night |
 | Weather | DWD through [Bright Sky](https://brightsky.dev/), with [Open-Meteo](https://open-meteo.com/) as backup | Every 10 minutes |
 
-- **Dark mode:** the button at the top right switches between Auto, Dark and Light. Auto turns dark after sunset or when the phone itself is in dark mode. Between 22:00 and 06:00 the dark screen is dimmed.
+- **Dark mode:** automatic. Light by day, dark from sunset to sunrise at the station, and dimmed between 22:00 and 06:00.
 - **Full screen:** upright, an iPhone always shows the time, Wi-Fi and battery above a web page. Turned sideways it hides them. Devices with a full-screen function get a button at the top right.
 - **Screen on:** the page holds a screen wake lock. Safari grants it only after one tap and drops it on reload, so also set Auto-Lock to Never on the phone.
 - **New versions:** the page compares itself with the published file once an hour and reloads only when it changed.

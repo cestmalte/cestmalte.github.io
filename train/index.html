@@ -28,9 +28,10 @@
   --far:#7fb8da; --near:#5d9cc4; --wood:#3f7fa9; --metal:#2d4c70; --glass:#17304f; --slab:#c3d2de;
   --sun:#ffd447; --late:#ae1d15; --cloud:#ffffffd9; --train:#dc3127; --train-2:#a9201a;
   --blue:#1f62d6; --red:#dc3127; --yellow:#f6c21c; --pale:#cbd7e4;
+  --board:#1745a8; --b-ink:#fff; --b-ink-2:#c3d3f5; --b-rule:#ffffff2e; --b-late:#ffc9c2; --pill:#fff; --pill-ink:#c01f17;
   --t:env(safe-area-inset-top,0px); --b:env(safe-area-inset-bottom,0px);
   --l:env(safe-area-inset-left,0px); --r:env(safe-area-inset-right,0px);
-  --u:min(calc(100vw / 390), calc((100dvh - var(--t) - var(--b)) / 756));
+  --u:min(calc(100vw / 390), calc((100dvh - var(--t) - var(--b)) / 752));
 }
 .grey{--sky-a:#93bad4;--sky-b:#d3e3ec;--sky-c:#eef4f6;--far:#a9c4d3;--near:#7ea4b9;--wood:#5d879f}
 .glow{--sky-a:#5fa5dc;--sky-b:#ffd9a8;--sky-c:#ffb27a;--far:#c98f86;--near:#8d6f8a;--wood:#6a5678;--sun:#ff8f3f}
@@ -40,15 +41,16 @@
   --ink:#eef2fc; --ink-2:#a3b2d3; --paper:#000; --soft-ink:#94a2c0; --rule:#1c2436;
   --far:#0b1738; --near:#0a1129; --wood:#060b1c; --metal:#4a5c85; --glass:#ffdf8c; --slab:#26324f;
   --sun:#e6ebf7; --late:#ff8f82; --cloud:#24345c; --train:#b3261e; --train-2:#7d1813;
+  --board:#000; --b-ink:#eef2fc; --b-ink-2:#94a2c0; --b-rule:#243050; --b-late:#ff9d91; --pill:#eef2fc; --pill-ink:#a81a13;
   --blue:#5b95f5; --red:#d6453b; --yellow:#e0b43a; --pale:#8d9cba}
 .dark.grey{--sky-a:#000;--sky-b:#0e1626;--sky-c:#33415f;--far:#0f182b}
 .dark.glow{--sky-a:#000;--sky-b:#1b1a45;--sky-c:#a04f52;--far:#33204a;--near:#1c1533;--wood:#110e22}
 .late body{opacity:.68} /* softer between 22:00 and 06:00 */
 
 *{box-sizing:border-box;margin:0;min-width:0}
-html{background:var(--paper);-webkit-text-size-adjust:100%}
+html{background:var(--board);-webkit-text-size-adjust:100%}
 .late{background:#000}
-body{height:100dvh;overflow:hidden;display:flex;flex-direction:column;background:var(--paper);color:var(--ink);
+body{height:100dvh;overflow:hidden;display:flex;flex-direction:column;background:var(--board);color:var(--ink);
   font:500 calc(18*var(--u))/1.25 Barlow,"DIN Alternate","Helvetica Neue",Arial,sans-serif;
   -webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
@@ -57,41 +59,38 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-rad
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .shift{transform:translate(var(--dx,0),var(--dy,0))} /* moves a little to protect the OLED screen */
 
-/* Sky and next train */
-#trains{position:relative;flex:1;overflow:hidden;padding:calc(var(--t) + 8*var(--u)) calc(22*var(--u)) 0;
+/* Top: time and weather in the sky, the city below */
+#top{position:relative;flex:1;overflow:hidden;padding:calc(var(--t) + 4*var(--u)) calc(22*var(--u)) 0;
   background:linear-gradient(var(--sky-a),var(--sky-b) 56%,var(--sky-c) 86%)}
-#trains>:not(#sky){position:relative}
-header{display:flex;justify-content:space-between;align-items:center}
-#clock{font-size:calc(66*var(--u));font-weight:600;line-height:1;letter-spacing:-.02em}
-#clock,#date{white-space:nowrap}
-#clock small{font-size:.5em;font-weight:500;letter-spacing:0;color:var(--ink-2);margin-left:.22em}
+#top>:not(#sky){position:relative}
+.row{display:flex;justify-content:space-between;align-items:baseline}
+#clock{font-size:calc(101*var(--u));font-weight:700;line-height:.98;letter-spacing:-.035em;white-space:nowrap}
+#clock small{font-size:.36em;font-weight:500;letter-spacing:0;color:var(--ink-2);margin-left:.2em}
 #clock i{display:inline-block;width:.51em;font-style:normal;text-align:center} /* fixed width, so nothing jumps */
-header div{display:flex;align-items:center;gap:calc(4*var(--u));color:var(--ink-2)}
-#mode,#full{display:flex;align-items:center;justify-content:flex-end;gap:.35em;min-width:44px;height:44px}
-#mode svg,#full svg{width:calc(24*var(--u));height:calc(24*var(--u));flex:none}
-#next{display:grid;grid-template-columns:1fr 1fr;gap:calc(18*var(--u));margin-top:calc(16*var(--u))}
+#temp{font-size:calc(54*var(--u));font-weight:600;line-height:1;letter-spacing:-.02em;margin-right:calc(-6*var(--u))}
+#date{font-size:calc(20*var(--u));color:var(--ink-2);white-space:nowrap}
+.day{align-items:center;height:calc(30*var(--u))}
 h2{font-size:calc(21*var(--u));font-weight:600;line-height:1.2}
-.way h2{display:flex;align-items:center;gap:.4em}
-.way h2 svg{width:.95em;height:.95em;flex:none}
-.count{font-size:calc(104*var(--u));font-weight:700;line-height:.94;letter-spacing:-.035em;white-space:nowrap;margin-top:calc(4*var(--u))}
-.count small{font-size:calc(25*var(--u));font-weight:600;letter-spacing:0;margin-left:.2em}
-.count.long{font-size:calc(58*var(--u));line-height:1.685}
-.when{font-size:calc(21*var(--u));margin-top:calc(6*var(--u));display:flex;align-items:center;gap:.45em;white-space:nowrap}
-.when b{font-weight:700}
-.to,.via,.then{font-size:calc(17*var(--u));margin-top:calc(2*var(--u));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.to{font-weight:600;margin-top:calc(5*var(--u))}
-.via,.then{color:var(--ink-2)}
-.then{margin-top:calc(9*var(--u));white-space:normal;line-height:1.35}
-.then em{font-style:normal;font-weight:700;color:var(--late)}
-.late-by{padding:.02em .4em;border-radius:calc(6*var(--u));background:var(--red);color:#fff;font-weight:700;font-size:.9em;white-space:nowrap}
-.note{grid-column:1/-1;font-size:calc(21*var(--u));font-weight:600;padding:calc(12*var(--u)) 0}
-.way .note{font-size:calc(17*var(--u))}
-#stale{margin-top:calc(6*var(--u));color:var(--ink);font-weight:600}
+#wear{margin-top:calc(14*var(--u));white-space:nowrap}
+#why{color:var(--ink-2);margin-top:calc(1*var(--u));font-size:calc(17*var(--u))}
+#rain{display:grid;grid-template-columns:repeat(12,1fr);gap:calc(5*var(--u));margin-top:calc(6*var(--u));height:calc(50*var(--u))}
+#rain div{display:flex;flex-direction:column;justify-content:flex-end;font-size:calc(14*var(--u));line-height:1;color:var(--ink-2);white-space:nowrap}
+#rain i{display:block;min-height:calc(3*var(--u));border-radius:calc(3*var(--u));background:var(--ink)}
+#rain i.dry{opacity:.22}
+#rain em{font-style:normal;height:calc(18*var(--u));padding-top:calc(4*var(--u))}
+
+/* Buttons and credit: visible for 10 seconds after opening the page and after a tap */
+#tools{display:flex;color:var(--ink-2)}
+#tools button{display:flex;align-items:center;justify-content:flex-end;gap:.35em;min-width:44px;height:44px}
+#tools svg{width:calc(25*var(--u));height:calc(25*var(--u));flex:none}
+#tools,footer{opacity:0;pointer-events:none;transition:opacity .6s}
+.touched #tools,.touched footer{opacity:1;pointer-events:auto}
 
 #sky,#sky>*{position:absolute;pointer-events:none}
 #sky{inset:0}
 .stars{inset:0;width:100%;height:100%}
-.orb{right:calc(14*var(--u));bottom:calc(152*var(--u));width:calc(176*var(--u));height:calc(120*var(--u));overflow:visible}
+.orb{right:calc(10*var(--u));bottom:calc(176*var(--u));width:calc(170*var(--u));height:calc(116*var(--u));overflow:visible}
+#top:has(#rain:not([hidden])) .orb{bottom:calc(98*var(--u))} /* leave room for the rain chart */
 #scene{bottom:0;left:50%;margin-left:calc(-195*var(--u));width:calc(390*var(--u));height:calc(203*var(--u));overflow:visible}
 #toWest,#toEast{transition:transform 1s linear}
 .sheet{inset:0;overflow:hidden;-webkit-mask:linear-gradient(transparent 45%,#000 80%);mask:linear-gradient(transparent 45%,#000 80%)} /* rain stays clear of the text */
@@ -99,63 +98,68 @@ h2{font-size:calc(21*var(--u));font-weight:600;line-height:1.2}
 .fall.snow{animation-duration:6s}
 @keyframes fall{to{transform:translateY(calc(70*var(--u)))}}
 
-/* Later trains, weather, clothes */
-#panel{position:relative;background:var(--paper);padding:calc(14*var(--u)) calc(22*var(--u)) calc(var(--b) + 24*var(--u))}
-.now{display:flex;gap:calc(18*var(--u));align-items:center}
-#temp{flex:none;font-size:calc(66*var(--u));font-weight:600;line-height:1;letter-spacing:-.02em}
-#why{color:var(--soft-ink);margin-top:calc(2*var(--u));font-size:calc(17*var(--u))}
-#rain{display:grid;grid-template-columns:repeat(12,1fr);gap:calc(5*var(--u));margin-top:calc(8*var(--u));height:calc(56*var(--u))}
-#rain div{display:flex;flex-direction:column;justify-content:flex-end;font-size:calc(14*var(--u));line-height:1;color:var(--soft-ink);white-space:nowrap}
-#rain i{display:block;min-height:calc(3*var(--u));border-radius:calc(3*var(--u));background:var(--blue)}
-#rain i.dry{background:var(--rule)}
-#rain em{font-style:normal;height:calc(18*var(--u));padding-top:calc(4*var(--u))}
-footer{position:absolute;right:calc(22*var(--u));bottom:calc(var(--b) + 5*var(--u));font-size:calc(12*var(--u));color:var(--soft-ink);opacity:0;pointer-events:none;transition:opacity .6s}
-footer.show{opacity:1;pointer-events:auto}
+/* Bottom: both directions, like the display on the platform */
+#board{position:relative;background:var(--board);color:var(--b-ink);padding:calc(16*var(--u)) calc(22*var(--u)) calc(var(--b) + 22*var(--u))}
+#next{display:grid;grid-template-columns:1fr 1fr}
+.way:first-child{padding-right:calc(12*var(--u))}
+.way+.way{padding-left:calc(16*var(--u));border-left:1px solid var(--b-rule)}
+.way h2{display:flex;align-items:center;gap:.4em}
+.way h2 svg{width:.95em;height:.95em;flex:none}
+.count{font-size:calc(112*var(--u));font-weight:700;line-height:.94;letter-spacing:-.04em;white-space:nowrap;margin-top:calc(4*var(--u))}
+.count small{font-size:calc(23*var(--u));font-weight:600;letter-spacing:0;margin-left:.2em}
+.count.long{font-size:calc(58*var(--u));line-height:1.815}
+.when{font-size:calc(22*var(--u));margin-top:calc(6*var(--u));display:flex;align-items:center;gap:.4em;white-space:nowrap}
+.when b{font-weight:700}
+.to,.via,.then{font-size:calc(17*var(--u));margin-top:calc(1*var(--u));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.to{font-weight:600;margin-top:calc(6*var(--u))}
+.via,.then{color:var(--b-ink-2)}
+.then{margin-top:calc(9*var(--u));white-space:normal;line-height:1.35}
+.then em{font-style:normal;font-weight:700;color:var(--b-late)}
+.late-by{padding:.02em .36em;border-radius:calc(5*var(--u));background:var(--pill);color:var(--pill-ink);font-weight:700;font-size:.88em}
+.note{grid-column:1/-1;font-size:calc(20*var(--u));font-weight:600;padding:calc(12*var(--u)) 0}
+.way .note{font-size:calc(17*var(--u))}
+#stale{font-weight:600;margin-bottom:calc(8*var(--u));color:var(--b-late)}
+footer{position:absolute;right:calc(22*var(--u));bottom:calc(var(--b) + 3*var(--u));font-size:calc(12*var(--u));color:var(--b-ink-2)}
 footer a{color:inherit;text-decoration:none}
-#hint{position:fixed;z-index:1;left:calc(var(--l) + 14*var(--u));right:calc(var(--r) + 14*var(--u));bottom:calc(var(--b) + 8*var(--u));min-height:46px;padding:calc(9*var(--u));border-radius:calc(14*var(--u));background:var(--ink);color:var(--paper);font-weight:600}
+#hint{position:fixed;z-index:1;left:calc(var(--l) + 14*var(--u));right:calc(var(--r) + 14*var(--u));bottom:calc(var(--b) + 8*var(--u));min-height:46px;padding:calc(9*var(--u));border-radius:calc(14*var(--u));background:#fff;color:#0a1f44;font-weight:600;box-shadow:0 2px 14px #0005}
 
-@media (orientation:portrait) and (max-width:600px){#full{display:none}} /* no room, and iPhones can't use it */
+@media (orientation:portrait) and (max-width:600px){#full{display:none!important}} /* iPhones can't use it */
 
-/* Landscape: trains left, weather right */
+/* Landscape: sky left, platform display right */
 @media (orientation:landscape){
   :root{--u:min(calc((100vw - var(--l) - var(--r)) / 800), calc(100dvh / 390))}
   body{flex-direction:row}
-  #trains{flex:1.9;padding:calc(8*var(--u)) calc(20*var(--u)) 0 calc(max(var(--l),18*var(--u)) + 4*var(--u))}
-  #panel{flex:1;display:flex;flex-direction:column;justify-content:center;padding:calc(10*var(--u)) calc(max(var(--r),18*var(--u)) + 4*var(--u)) calc(var(--b) + 26*var(--u)) calc(24*var(--u))}
+  #top{flex:1.08;padding:calc(6*var(--u)) calc(20*var(--u)) 0 calc(max(var(--l),18*var(--u)) + 4*var(--u))}
+  #board{flex:1;display:flex;flex-direction:column;justify-content:center;padding:calc(10*var(--u)) calc(max(var(--r),18*var(--u)) + 4*var(--u)) calc(var(--b) + 10*var(--u)) calc(24*var(--u))}
+  #clock{font-size:calc(84*var(--u))}
+  #temp{font-size:calc(50*var(--u))}
+  #wear{margin-top:calc(4*var(--u))}
+  #rain{height:calc(42*var(--u));margin-top:calc(2*var(--u))}
+  .orb{bottom:calc(150*var(--u));width:calc(130*var(--u));height:calc(89*var(--u))}
+  #scene{width:calc(332*var(--u));height:calc(172.8*var(--u));margin-left:calc(-166*var(--u))}
   footer{right:calc(max(var(--r),18*var(--u)) + 4*var(--u))}
-  .now{display:block}
-  #temp{display:block;font-size:calc(88*var(--u));margin-bottom:calc(8*var(--u))}
-  #rain{margin-top:calc(14*var(--u))}
-  #clock{font-size:calc(50*var(--u))}
-  #next{margin-top:calc(4*var(--u))}
-  .count{font-size:calc(80*var(--u));margin-top:0}
-  .count.long{font-size:calc(52*var(--u));line-height:1.446}
-  .when{font-size:calc(19*var(--u));margin-top:0}
-  .to,.via,.then{font-size:calc(16*var(--u));margin-top:0}
-  .then{margin-top:calc(3*var(--u))}
-  .orb{right:auto;left:50%;margin-left:calc(-40*var(--u));top:calc(4*var(--u));bottom:auto;width:calc(110*var(--u));height:calc(75*var(--u))}
-  #scene{height:calc(142*var(--u));width:calc(272.8*var(--u));margin-left:calc(-136.4*var(--u))}
   #hint{left:auto;width:calc(310*var(--u))}
 }
-@media (prefers-reduced-motion:reduce){.fall{animation:none}#toWest,#toEast{transition:none}}
+@media (prefers-reduced-motion:reduce){.fall{animation:none}#toWest,#toEast,#tools,footer{transition:none}}
 </style>
 </head>
 <body>
-<section id="trains" aria-label="Trains">
+<section id="top" aria-label="Time and weather">
   <div id="sky" aria-hidden="true"></div>
   <h1 class="sr">Next trains from Maintal Ost</h1>
-  <header class="shift">
-    <time id="clock">--:--</time>
-    <div><span id="date"></span><button id="full" hidden aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="mode"></button></div>
-  </header>
-  <p id="stale" hidden></p>
-  <div id="next" class="shift"><p class="note">Loading trains</p></div>
+  <div class="shift">
+    <div class="row"><time id="clock">--:--</time><span id="temp"></span></div>
+    <div class="row day"><span id="date"></span><span id="tools"><button id="full" hidden aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></span></div>
+    <h2 id="wear">Loading weather</h2>
+    <p id="why"></p>
+    <div id="rain" role="img" aria-label="Chance of rain, next 12 hours" hidden></div>
+  </div>
 </section>
 
-<section id="panel" aria-label="Weather and clothes">
-  <div class="now"><span id="temp">–</span><div><h2 id="wear">Loading weather</h2><p id="why"></p></div></div>
-  <div id="rain" role="img" aria-label="Chance of rain, next 12 hours" hidden></div>
-  <footer id="credit">Trains: <a href="https://transitous.org/sources/">Transitous</a>, weather: <a href="https://brightsky.dev/">DWD</a> · <a href="/impressum/">Contact</a></footer>
+<section id="board" aria-label="Next trains">
+  <p id="stale" hidden></p>
+  <div id="next" class="shift"><p class="note">Loading trains</p></div>
+  <footer>Trains: <a href="https://transitous.org/sources/">Transitous</a>, weather: <a href="https://brightsky.dev/">DWD</a> · <a href="/impressum/">Contact</a></footer>
 </section>
 
 <button id="hint" hidden></button>
@@ -173,7 +177,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const put = (el, html) => { if (el._h !== html) { el.innerHTML = html; el._h = html; } };  // only touch the page on a real change
 const clockFmt = new Intl.DateTimeFormat('en-GB', {timeZone:TZ, hour:'2-digit', minute:'2-digit', hourCycle:'h23'});
-const dateFmt = new Intl.DateTimeFormat('en-GB', {timeZone:TZ, weekday:'short', day:'numeric', month:'short'});
+const dateFmt = new Intl.DateTimeFormat('en-GB', {timeZone:TZ, weekday:'long', day:'numeric', month:'long'});
 const hhmm = t => clockFmt.format(t);
 const hourOf = t => +hhmm(t).slice(0, 2);
 const MIN = 6e4, HOUR = 36e5;
@@ -319,7 +323,7 @@ const deg = n => Math.round(n) + '°';
 
 function drawWeather(now){
   if (!sky || now - sky.at > 3 * HOUR) {
-    if (sky || skyError) { $('temp').textContent = '–'; $('wear').textContent = 'No weather data right now'; $('why').textContent = 'Trying again every 2 minutes'; $('rain').hidden = true; }
+    if (sky || skyError) { $('temp').textContent = ''; $('wear').textContent = 'No weather data right now'; $('why').textContent = 'Trying again every 2 minutes'; $('rain').hidden = true; }
     return;
   }
   // A forecast entry covers the hour before its timestamp, so the bar for 16–17 h uses the 17:00 entry
@@ -340,7 +344,7 @@ function drawWeather(now){
   const w = outfit(slots.slice(0, 9));
   $('temp').textContent = deg(sky.temp);
   $('wear').textContent = w.title;
-  $('why').textContent = `${text}, feels like ${deg(sky.feels)}${w.note ? '. ' + w.note : ''}`;
+  $('why').textContent = w.note ? `${text}. ${w.note}` : `${text}, feels like ${deg(sky.feels)}`;
 
   // The rain chart only shows up when there is something to see
   $('rain').hidden = !sky.wet && top.prob < 20;
@@ -356,15 +360,16 @@ function outfit(day){
 
   const wet = day.filter(h => h.wet), gust = Math.max(...day.map(h => h.gust));
   let note = '';
-  if (sky.wet === 'snow' || wet.some(h => h.kind === 'snow')) words.push('boots');
+  const add = w => { words.splice(3); words.push(w); };   // at most four things, so it stays on one line
+  if (sky.wet === 'snow' || wet.some(h => h.kind === 'snow')) add('boots');
   else if (sky.wet || wet.length) {
-    if (gust < 50) words.push('umbrella');
+    if (gust < 50) add('umbrella');
     else {
       note = 'Too windy for an umbrella';
       if (lo > 3) words = ['Rain jacket', ...words.filter(s => !/jacket/.test(s)).map(s => s.toLowerCase())];
     }
-  } else if (Math.max(...day.map(h => h.prob)) >= 30) words.push('small umbrella');
-  else if (lo > 19 && day.some(h => h.sun)) words.push('sunglasses');
+  } else if (Math.max(...day.map(h => h.prob)) >= 30) add('small umbrella');
+  else if (lo > 19 && day.some(h => h.sun)) add('sunglasses');
   const title = words.length > 1 ? words.slice(0, -1).join(', ') + ' and ' + words.at(-1) : words[0];
   return {title, note: note || (warm - lo >= 8 && lo < 20 ? `Up to ${deg(warm)} later, wear layers` : '')};
 }
@@ -401,13 +406,13 @@ function frankfurt(dark, lit){
     'M249 150V45h9V33h3v-7h.900V14h1.600v12h.900v7h3.600v6h8v111z',                              // Commerzbank with its steps and mast
     'M298 150V58q0-2 2-2h2.700V40h1.200v16h4.100v8h8v86z',                                        // Main Tower
     'M322 150V79l4-5h6l3 5v71zM338 150V83l3-5h6l4 5v67z',                                         // Deutsche Bank twins
-    'M354 150v-42h-3V90h3V64h12v26h-3v18h3v42z'                                                   // Omniturm with its shifted middle
+    'M357 150v-44h-2V90h2V64h12v26h-2v16h2v44z'                                                   // Omniturm with its shifted middle
   ];
   const p = d => `<path fill="var(--far)" d="${d}"/>`;
   return `<g opacity=".62">${back.map(p).join('')}</g>
     <path fill="var(--far)" opacity=".55" d="M136 78h3v72h-3z"/>${front.map(p).join('')}
     <g fill="none" stroke="var(--sky-c)" stroke-width="1.400" opacity=".55"><path d="M251 62h6M251 88h6M251 114h6M267 74h7M267 100h7M267 126h7"/></g>
-    ${lit(130, 80)}${lit(143, 82)}${lit(172, 78)}${lit(177, 84)}${lit(194, 66)}${lit(212, 70)}${lit(217, 70)}${lit(231, 70)}${lit(236, 70)}${lit(262, 42)}${lit(271, 48)}${lit(253, 50)}${lit(286, 54)}${lit(302, 62)}${lit(312, 70)}${lit(328, 82)}${lit(344, 86)}${lit(359, 68)}
+    ${lit(130, 80)}${lit(143, 82)}${lit(172, 78)}${lit(177, 84)}${lit(194, 66)}${lit(212, 70)}${lit(217, 70)}${lit(231, 70)}${lit(236, 70)}${lit(262, 42)}${lit(271, 48)}${lit(253, 50)}${lit(286, 54)}${lit(302, 62)}${lit(312, 70)}${lit(328, 82)}${lit(344, 86)}${lit(363, 68)}
     <path fill="var(--near)" d="M153 150v-31l1-2v-9l1.500-3q.300-4 2.500-5V93h.800v7q2.200 1 2.500 5l1.500 3v9l1 2v11l7-8 8 9v22z"/>
     ${dark ? '<path fill="#ffd447" d="M258 34h9v3h-9z" opacity=".9"/><g fill="#ff5a4d"><circle cx="262.700" cy="14" r="1.500"/><circle cx="303.300" cy="40" r="1.300"/><circle cx="377" cy="34" r="1.300"/></g>' : ''}`;   // Kaiserdom in front, night lights
 }
@@ -420,8 +425,8 @@ function sceneArt(dark, wet){
   const masts = [-290, -140, 10, 160, 350, 500, 650].map(x => `<path d="M${x} 164v-52h16M${x} 122l12-10"/>`).join('');
   const train = (id, x, y, flip) => `<g id="${id}"><g transform="translate(${x} ${y})${flip ? ' scale(-1 1)' : ''}">${dark ? '<path fill="#ffdf8c" opacity=".16" d="M2 27-70 18v20z"/>' : ''}${car(0, 108, true)}${car(110, 100)}${car(212, 100)}${car(314, 100)}<circle cx="5" cy="27" r="2" fill="#fff3cf"/></g></g>`;
   return `<svg id="scene" viewBox="0 0 390 203">
-    <g transform="translate(-116 13.800) scale(.9)">${frankfurt(dark, lit)}</g>
-    <g transform="translate(197 34.500) scale(.75)">${hanau}</g>
+    <g transform="translate(-158 -33.100) scale(1.240)">${frankfurt(dark, lit)}</g>
+    <g transform="translate(232 48.300) scale(.65)">${hanau}</g>
     <path fill="var(--near)" d="M-500 203V136C-300 122-80 138 40 138S200 134 300 128 480 122 620 132 800 136 990 126v77z"/>
     ${tree(-60, 158, .9)}${tree(-34, 158, .7)}${tree(352, 158, .8)}${tree(376, 158, 1)}${tree(440, 158, .75)}
     <g fill="none" stroke="var(--metal)" stroke-width="1.500" opacity=".5">${masts}<path d="M-500 114H990"/></g>
@@ -438,21 +443,9 @@ function sceneArt(dark, wet){
   </svg>`;
 }
 
-let mode = store.get('mode') || 'auto';           // auto follows the sun and the phone's own dark setting
-const phoneDark = matchMedia('(prefers-color-scheme: dark)');
-const ICON = {
-  auto: '<circle cx="12" cy="12" r="8.500" fill="none" stroke="currentColor" stroke-width="2"/><path fill="currentColor" d="M12 3.500a8.500 8.500 0 0 1 0 17z"/>',
-  dark: '<path fill="currentColor" d="M20.500 14.500A9 9 0 0 1 9.500 3.500a9 9 0 1 0 11 11z"/>',
-  light: '<circle cx="12" cy="12" r="4.500" fill="currentColor"/><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 2v2M12 20v2M2 12h2M20 12h2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400"/>'
-};
-function drawMode(label){
-  put($('mode'), `${label ? cap(mode) : ''}<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[mode]}</svg>`);
-  $('mode').setAttribute('aria-label', `Appearance: ${mode}. Tap to change.`);
-}
-
 function drawScene(now, next){
   const [rise, set] = sunTimes(now), night = now < rise || now > set, h = hourOf(now);
-  const dark = mode === 'dark' || mode === 'auto' && (night || phoneDark.matches);
+  const dark = night;                              // light by day, dark from sunset to sunrise
   const fresh = sky && now - sky.at < 3 * HOUR, look = fresh && sky.look || 'partly', wet = fresh ? sky.wet : '';
   const grey = look === 'cloudy' || look === 'fog' || !!wet;
   const glow = Math.min(Math.abs(now - rise), Math.abs(now - set)) < 35 * MIN;
@@ -462,7 +455,7 @@ function drawScene(now, next){
   if (key !== drawScene.key) { drawScene.key = key; paint(dark, grey, look, wet); }
 
   // Both trains start at the edge of the screen 30 minutes before departure and end at the platform
-  const half = $('trains').clientWidth / $('scene').clientWidth * 195;
+  const half = $('top').clientWidth / $('scene').clientWidth * 195;
   for (const [id, t, way] of [['toWest', next.west, half - 23], ['toEast', next.east, -half - 117]]) {
     const far = t ? Math.min(1, Math.max(0, (t.dep - now) / (30 * MIN))) : 0;
     $(id).style.display = t ? '' : 'none';
@@ -496,13 +489,6 @@ function draw(){
   document.documentElement.style.setProperty('--dx', Math.round(Math.cos(a) * 2) + 'px');
   document.documentElement.style.setProperty('--dy', Math.round(Math.sin(a) * 2) + 'px');
 }
-$('mode').addEventListener('click', () => {
-  mode = {auto: 'dark', dark: 'light', light: 'auto'}[mode];
-  store.set('mode', mode); drawMode(true); draw();
-  clearTimeout(drawMode.t); drawMode.t = setTimeout(drawMode, 2500);
-});
-drawMode();
-
 // Upright, an iPhone always shows its status bar. Sideways it hides the bar by itself. Other devices get a button.
 const page = document.documentElement, canFill = document.fullscreenEnabled || document.webkitFullscreenEnabled;
 $('full').hidden = !canFill || matchMedia('(display-mode: standalone)').matches;
@@ -523,8 +509,12 @@ async function stayAwake(tapped){
     hint = store.get('hintSeen') ? '' : 'Set Auto-Lock to Never in Settings, then tap here';
   } else {
     asking = true;
-    try { lock = await navigator.wakeLock.request('screen'); hint = ''; lock.addEventListener('release', () => stayAwake()); }
-    catch { if (tapped) hint = 'Turn off Low Power Mode, then tap here'; else if (!$('hint').hidden) hint = $('hint').textContent; }
+    try { lock = await navigator.wakeLock.request('screen'); hint = ''; store.set('hintSeen', false); lock.addEventListener('release', () => stayAwake()); }
+    catch {
+      const refused = 'Set Auto-Lock to Never in Settings, then tap here';
+      if (tapped && $('hint').textContent === refused) store.set('hintSeen', true);
+      hint = store.get('hintSeen') ? '' : tapped ? refused : $('hint').hidden ? hint : $('hint').textContent;
+    }
     asking = false;
   }
   $('hint').textContent = hint; $('hint').hidden = !hint;
@@ -532,9 +522,12 @@ async function stayAwake(tapped){
 
 addEventListener('click', () => stayAwake(true));
 
-// Transitous asks for a visible credit in return for free data, so it shows after opening the page and after a tap
-function credit(){ $('credit').classList.add('show'); clearTimeout(credit.t); credit.t = setTimeout(() => $('credit').classList.remove('show'), 10000); }
-addEventListener('click', credit); credit();
+// The buttons hide themselves. So does the credit that Transitous asks for in return for its free data.
+function touched(){
+  document.body.classList.add('touched');
+  clearTimeout(touched.t); touched.t = setTimeout(() => document.body.classList.remove('touched'), 10000);
+}
+addEventListener('click', touched); touched();
 
 function refresh(){ stayAwake(); loadTrains(); loadWeather(); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
