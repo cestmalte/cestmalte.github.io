@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Next trains from Maintal Ost, with delays, weather and what to wear.">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0f3f9e">
+<meta name="theme-color" content="#4fb0ee">
 <!-- Full screen when opened from the iPhone Home Screen -->
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -22,146 +22,151 @@
 
 /* --u is one design pixel. Everything scales with it, so the board always fills the screen. */
 :root{
-  --sign:#0f3f9e; --sign-2:#0b3180; --on:#fff; --on-2:#cfdcf7;
-  --paper:#fff; --ink:#0b1d4a; --ink-2:#4a5a80; --rule:#d5dcea; --bar:#1f62d6;
-  --red:#d8232a; --yellow:#f6c21c;
+  color-scheme:light;
+  --sky-a:#4fb0ee; --sky-b:#bfe6fa; --sky-c:#e2f5fd;
+  --ink:#0a1f44; --ink-2:#17375f; --paper:#fff; --soft-ink:#54647f; --rule:#e3e8ef;
+  --far:#8fc3e2; --near:#5d9cc4; --wood:#3f7fa9; --metal:#2d4c70; --glass:#17304f; --slab:#c3d2de;
+  --sun:#ffd447; --cloud:#ffffffd9; --train:#dc3127; --train-2:#a9201a;
+  --blue:#1f62d6; --red:#dc3127; --yellow:#f6c21c; --pale:#cbd7e4;
   --t:env(safe-area-inset-top,0px); --b:env(safe-area-inset-bottom,0px);
   --l:env(safe-area-inset-left,0px); --r:env(safe-area-inset-right,0px);
-  --u:min(calc(100vw / 390), calc((100dvh - var(--t) - var(--b)) / 776));
+  --u:min(calc(100vw / 390), calc((100dvh - var(--t) - var(--b)) / 756));
 }
-/* Dim between 22:00 and 06:00 */
-.night{--sign:#050d24;--sign-2:#0b1838;--on:#b9c6e6;--on-2:#7f90b8;--paper:#0a1530;--ink:#b9c6e6;--ink-2:#8494ba;--rule:#22325a;--bar:#4a78c9;--red:#a92229;--yellow:#b99430}
+.grey{--sky-a:#93bad4;--sky-b:#d3e3ec;--sky-c:#eef4f6;--far:#a9c4d3;--near:#7ea4b9;--wood:#5d879f}
+.glow{--sky-a:#5fa5dc;--sky-b:#ffd9a8;--sky-c:#ffb27a;--far:#c98f86;--near:#8d6f8a;--wood:#6a5678;--sun:#ff8f3f}
+.glow.grey{--sky-a:#93a9c6;--sky-b:#f0d6c8;--sky-c:#fbc9a4}
+.dark{color-scheme:dark;
+  --sky-a:#000; --sky-b:#0a1738; --sky-c:#1b2f63;
+  --ink:#eef2fc; --ink-2:#a3b2d3; --paper:#000; --soft-ink:#94a2c0; --rule:#1c2436;
+  --far:#14244d; --near:#0d1836; --wood:#091126; --metal:#4a5c85; --glass:#ffdf8c; --slab:#26324f;
+  --sun:#e6ebf7; --cloud:#24345c; --train:#b3261e; --train-2:#7d1813;
+  --blue:#5b95f5; --red:#d6453b; --yellow:#e0b43a; --pale:#8d9cba}
+.dark.grey{--sky-b:#0c1322;--sky-c:#1c2840}
+.dark.glow{--sky-b:#1b1a45;--sky-c:#a04f52;--far:#3d2850;--near:#1c1533;--wood:#110e22}
+.late body{opacity:.68} /* softer between 22:00 and 06:00 */
 
 *{box-sizing:border-box;margin:0;min-width:0}
-html{background:var(--sign);-webkit-text-size-adjust:100%}
-body{height:100dvh;overflow:hidden;display:flex;flex-direction:column;background:var(--sign);color:var(--on);
-  font:500 calc(17*var(--u))/1.25 Barlow,"DIN Alternate","Helvetica Neue",Arial,sans-serif;
-  -webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background 1s}
+html{background:var(--paper);-webkit-text-size-adjust:100%}
+.late{background:#000}
+body{height:100dvh;overflow:hidden;display:flex;flex-direction:column;background:var(--paper);color:var(--ink);
+  font:500 calc(18*var(--u))/1.25 Barlow,"DIN Alternate","Helvetica Neue",Arial,sans-serif;
+  -webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:6px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .shift{transform:translate(var(--dx,0),var(--dy,0))} /* moves a little to protect the OLED screen */
 
-/* Trains */
-#trains{flex:1;display:flex;flex-direction:column;padding:calc(var(--t) + 6*var(--u)) calc(18*var(--u)) calc(10*var(--u))}
+/* Sky and next train */
+#trains{position:relative;flex:1;overflow:hidden;padding:calc(var(--t) + 8*var(--u)) calc(22*var(--u)) calc(172*var(--u));
+  background:linear-gradient(var(--sky-a),var(--sky-b) 68%,var(--sky-c) 92%)}
+#trains>:not(#sky){position:relative}
 header{display:flex;justify-content:space-between;align-items:center}
-#clock{font-size:calc(80*var(--u));font-weight:700;line-height:.95;letter-spacing:-.02em}
-header div{text-align:right;color:var(--on-2)}
-h1{font-size:calc(23*var(--u));font-weight:600;line-height:1.15;color:var(--on)}
+#clock{font-size:calc(66*var(--u));font-weight:600;line-height:1;letter-spacing:-.02em}
+#clock small{font-size:.5em;font-weight:500;letter-spacing:0;color:var(--ink-2);margin-left:.22em}
+#clock i{display:inline-block;width:.51em;font-style:normal;text-align:center} /* fixed width, so nothing jumps */
+header div{display:flex;align-items:center;gap:calc(4*var(--u));color:var(--ink-2)}
+#mode{display:flex;align-items:center;justify-content:flex-end;gap:.35em;min-width:44px;height:44px}
+#mode svg{width:calc(24*var(--u));height:calc(24*var(--u));flex:none}
+nav{display:flex;gap:calc(26*var(--u))}
+nav button{min-height:44px;font-size:calc(20*var(--u));font-weight:600;color:var(--ink-2)}
+nav button span{display:inline-block;padding-bottom:calc(2*var(--u));border-bottom:calc(3*var(--u)) solid transparent}
+nav button small{font-size:.85em;font-weight:500;margin-left:.4em}
+nav [aria-pressed=true]{color:var(--ink)}
+nav [aria-pressed=true] span{border-color:currentColor}
+#next{margin-top:calc(12*var(--u))}
+.count{font-size:calc(132*var(--u));font-weight:700;line-height:.92;letter-spacing:-.035em;white-space:nowrap}
+.count small{font-size:calc(32*var(--u));font-weight:600;letter-spacing:0;margin-left:.2em}
+.count.long{font-size:calc(84*var(--u));line-height:1.44}
+.to{font-size:calc(28*var(--u));font-weight:600;line-height:1.2;margin-top:calc(8*var(--u));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.when{font-size:calc(21*var(--u));margin-top:calc(3*var(--u));display:flex;align-items:center;gap:.45em}
+.when b{font-weight:700}
+.via{margin-top:calc(5*var(--u));color:var(--ink-2);font-size:calc(17*var(--u));min-height:1.25em;white-space:nowrap}
+.late-by,.off{flex:none;padding:.02em .45em;border-radius:calc(6*var(--u));background:var(--red);color:#fff;font-weight:700;font-size:.9em;white-space:nowrap}
+.note{font-size:calc(22*var(--u));font-weight:600;padding:calc(20*var(--u)) 0;max-width:11em}
+#stale{margin-top:calc(6*var(--u));color:var(--ink);font-weight:600}
 
-nav{display:grid;grid-template-columns:1fr 1fr;gap:calc(4*var(--u));margin-top:calc(10*var(--u));padding:calc(4*var(--u));background:var(--sign-2);border-radius:calc(12*var(--u))}
-nav button{display:flex;justify-content:space-between;align-items:center;gap:.4em;min-height:max(44px,calc(44*var(--u)));padding:calc(11*var(--u)) calc(12*var(--u));border:0;border-radius:calc(9*var(--u));background:none;color:var(--on-2);font:inherit;font-weight:600;cursor:pointer}
-nav button[aria-pressed=true]{background:var(--on);color:var(--sign)}
-nav button:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+#sky,#sky>*{position:absolute;pointer-events:none}
+#sky{inset:0}
+.stars{inset:0;width:100%;height:100%}
+.orb{right:calc(8*var(--u));top:calc(var(--t) + 128*var(--u));width:calc(190*var(--u));height:calc(130*var(--u));overflow:visible}
+.scene{bottom:0;left:0;width:calc(390*var(--u));height:calc(180*var(--u));overflow:visible}
+.scene.east{left:auto;right:0}
+#train{transition:transform 1s linear}
+.sheet{inset:0;overflow:hidden;-webkit-mask:linear-gradient(transparent 45%,#000 80%);mask:linear-gradient(transparent 45%,#000 80%)} /* rain stays clear of the text */
+.fall{position:absolute;inset:-20% 0 0;background-size:calc(70*var(--u)) calc(70*var(--u));animation:fall .9s linear infinite}
+.fall.snow{animation-duration:6s}
+@keyframes fall{to{transform:translateY(calc(70*var(--u)))}}
 
-#next{margin-top:calc(14*var(--u))}
-.dest{display:flex;align-items:center;gap:calc(10*var(--u));font-size:calc(27*var(--u));font-weight:600;line-height:1.15}
-.dest span:last-child,.row .to{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.line{flex:none;padding:0 .4em;border:calc(1.5*var(--u)) solid var(--on);border-radius:calc(5*var(--u));font-size:.72em;font-weight:600;line-height:1.4}
-.big{display:flex;justify-content:space-between;align-items:center;margin-top:calc(2*var(--u))}
-.count{font-size:calc(116*var(--u));font-weight:700;line-height:1;letter-spacing:-.03em;white-space:nowrap}
-.count small{font-size:calc(30*var(--u));font-weight:600;letter-spacing:0;margin-left:.2em}
-.count.long{font-size:calc(74*var(--u));line-height:1.57}
-.when{text-align:right}
-.when b{display:block;font-size:calc(46*var(--u));font-weight:700;line-height:1}
-.when s{color:var(--on-2);margin-right:.35em}
-.when p{margin-top:calc(6*var(--u));white-space:nowrap}
-.late,.off{display:inline-block;padding:.05em .45em;border-radius:calc(5*var(--u));background:var(--on);color:var(--sign);font-weight:700;white-space:nowrap}
-.off{background:var(--red);color:#fff}
-
-.stops{display:flex;list-style:none;padding:0;margin-top:calc(4*var(--u));min-height:calc(50*var(--u))}
-.stops li{flex:1;position:relative;padding-top:calc(16*var(--u));font-size:calc(15.5*var(--u));line-height:1.15;white-space:nowrap;color:var(--on-2)}
-.stops li::before{content:"";position:absolute;left:0;right:0;top:calc(6*var(--u));height:calc(2.5*var(--u));background:var(--on)}
-.stops li:last-child::before{display:none}
-.stops li::after{content:"";position:absolute;left:0;top:calc(1.5*var(--u));width:calc(11.5*var(--u));height:calc(11.5*var(--u));border-radius:50%;background:var(--sign);border:calc(2.5*var(--u)) solid var(--on)}
-.stops li:last-child{flex:none}
-.stops b{display:block;color:var(--on);font-weight:600}
-
-#later{flex:1;display:flex;flex-direction:column;margin-top:calc(8*var(--u));padding:0;list-style:none}
-.row{flex:1;max-height:calc(62*var(--u));display:flex;align-items:center;gap:calc(10*var(--u));padding:calc(6*var(--u)) 0;border-top:1px solid color-mix(in srgb,var(--on) 28%,transparent);font-size:calc(18.5*var(--u))}
-.row time{font-weight:700;width:2.55em;flex:none}
-.row .to{flex:1}
-.row.x time,.row.x .to{text-decoration:line-through;color:var(--on-2)}
-.note{font-size:calc(20*var(--u));font-weight:600;padding:calc(20*var(--u)) 0}
-#stale{margin-top:calc(10*var(--u));padding:calc(5*var(--u)) calc(10*var(--u));border-radius:calc(6*var(--u));background:var(--red);color:#fff;font-weight:600}
-#hint{position:fixed;z-index:1;left:calc(var(--l) + 14*var(--u));right:calc(var(--r) + 14*var(--u));bottom:calc(var(--b) + 5*var(--u));min-height:44px;padding:calc(8*var(--u));border:0;border-radius:calc(10*var(--u));background:var(--yellow);color:#0b1d4a;font:inherit;font-weight:600;cursor:pointer}
-[hidden]{display:none!important}
-
-/* Weather */
-#weather{background:var(--paper);color:var(--ink);padding:calc(12*var(--u)) calc(18*var(--u)) calc(var(--b) + 6*var(--u));transition:background 1s}
-.now{display:flex;align-items:center;gap:calc(14*var(--u))}
-#temp{font-size:calc(62*var(--u));font-weight:700;line-height:.95;letter-spacing:-.02em}
-.now b{display:block;font-size:calc(20*var(--u));font-weight:600}
-.now span,#why{color:var(--ink-2)}
-#rain{display:grid;grid-template-columns:repeat(12,1fr);gap:calc(4*var(--u));margin-top:calc(8*var(--u));height:calc(62*var(--u))}
-#rain div{display:flex;flex-direction:column;justify-content:flex-end;font-size:calc(13.5*var(--u));line-height:1;color:var(--ink-2);white-space:nowrap}
-#rain i{display:block;min-height:calc(3*var(--u));border-radius:calc(2*var(--u)) calc(2*var(--u)) 0 0;background:var(--rule)}
-#rain.dry{height:calc(22*var(--u))!important}
-#rain i.wet{background:var(--bar)}
-#rain em{font-style:normal;height:calc(17*var(--u));padding-top:calc(4*var(--u))}
-.wear{display:flex;align-items:center;gap:calc(12*var(--u));margin-top:calc(8*var(--u));padding-top:calc(9*var(--u));border-top:1px solid var(--rule)}
-#items{display:flex;gap:calc(2*var(--u));flex:none}
-#items svg{width:calc(60*var(--u));height:calc(60*var(--u));display:block;stroke:var(--ink);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round;fill:none}
-#items.many svg{width:calc(46*var(--u));height:calc(46*var(--u))}
-h2{font-size:calc(20*var(--u));font-weight:600;line-height:1.15}
-#why{font-size:calc(15.5*var(--u));line-height:1.2;margin-top:calc(2*var(--u))}
-footer{margin-top:calc(7*var(--u));font-size:calc(12.5*var(--u));color:var(--ink-2);white-space:nowrap}
-footer a{color:inherit}
+/* Later trains, weather, clothes */
+#panel{background:var(--paper);padding:calc(2*var(--u)) calc(22*var(--u)) calc(var(--b) + 8*var(--u))}
+#later{list-style:none;padding:0}
+#later li{display:flex;align-items:center;gap:calc(14*var(--u));height:calc(42*var(--u));font-size:calc(19*var(--u))}
+#later time{font-weight:700;width:2.5em;flex:none}
+#later span:nth-child(2){flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#later .x time,#later .x span:nth-child(2){text-decoration:line-through;color:var(--soft-ink)}
+.now{display:flex;justify-content:space-between;align-items:center;margin-top:calc(6*var(--u));padding-top:calc(12*var(--u));border-top:1px solid var(--rule)}
+#temp{font-size:calc(66*var(--u));font-weight:600;line-height:1;letter-spacing:-.02em}
+#items{display:flex;gap:calc(6*var(--u))}
+#items svg{width:calc(62*var(--u));height:calc(62*var(--u));display:block;fill:none;stroke:none}
+#items.many svg{width:calc(52*var(--u));height:calc(52*var(--u))}
+#items .d{stroke:#0a1f4466;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#items .h{stroke:var(--soft-ink);stroke-width:3;stroke-linecap:round}
+h2{font-size:calc(23*var(--u));font-weight:600;line-height:1.2;margin-top:calc(6*var(--u))}
+#why{color:var(--soft-ink);margin-top:calc(2*var(--u))}
+#rain{display:grid;grid-template-columns:repeat(12,1fr);gap:calc(5*var(--u));margin-top:calc(8*var(--u));height:calc(56*var(--u))}
+#rain div{display:flex;flex-direction:column;justify-content:flex-end;font-size:calc(14*var(--u));line-height:1;color:var(--soft-ink);white-space:nowrap}
+#rain i{display:block;min-height:calc(3*var(--u));border-radius:calc(3*var(--u));background:var(--blue)}
+#rain i.dry{background:var(--rule)}
+#rain em{font-style:normal;height:calc(18*var(--u));padding-top:calc(4*var(--u))}
+footer{margin-top:calc(8*var(--u));font-size:calc(12*var(--u));color:var(--soft-ink);text-align:right}
+footer a{color:inherit;text-decoration:none}
+#hint{position:fixed;z-index:1;left:calc(var(--l) + 14*var(--u));right:calc(var(--r) + 14*var(--u));bottom:calc(var(--b) + 8*var(--u));min-height:46px;padding:calc(9*var(--u));border-radius:calc(14*var(--u));background:var(--ink);color:var(--paper);font-weight:600}
 
 /* Landscape: trains left, weather right */
 @media (orientation:landscape){
-  #hint{left:auto;width:calc(300*var(--u))}
-  :root{--u:min(calc((100vw - var(--l) - var(--r)) / 760), calc((100dvh - var(--b)) / 372))}
+  :root{--u:min(calc((100vw - var(--l) - var(--r)) / 800), calc(100dvh / 390))}
   body{flex-direction:row}
-  #trains{flex:1.28;padding:calc(8*var(--u)) calc(20*var(--u)) calc(var(--b) + 4*var(--u)) calc(max(var(--l),14*var(--u)) + 4*var(--u))}
-  #weather{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:calc(14*var(--u)) calc(max(var(--r),14*var(--u)) + 4*var(--u)) calc(var(--b) + 6*var(--u)) calc(20*var(--u))}
-  #clock{font-size:calc(58*var(--u))}
-  nav{margin-top:calc(4*var(--u))}
-  nav button{min-height:max(44px,calc(38*var(--u)));align-items:center;padding-block:calc(4*var(--u))}
-  #next{margin-top:calc(8*var(--u))}
-  .dest{font-size:calc(23*var(--u))}
-  .count{font-size:calc(82*var(--u))}
-  .count.long{font-size:calc(58*var(--u));line-height:1.41}
-  .when b{font-size:calc(38*var(--u))}
-  .when p{margin-top:calc(3*var(--u))}
-  .stops{margin-top:0;min-height:calc(48*var(--u))}
-  #later{margin-top:calc(2*var(--u))}
-  .row{padding:calc(4*var(--u)) 0;font-size:calc(17*var(--u))}
-  .row:nth-child(n+3){display:none}
-  #rain{height:calc(84*var(--u))}
-  footer{white-space:normal;line-height:1.35}
-  .wear{padding-top:calc(14*var(--u));flex-wrap:wrap}
-  #items svg{width:calc(66*var(--u));height:calc(66*var(--u))}
-  .wear>div:last-child{flex:1 0 calc(180*var(--u))}
+  #trains{flex:1.45;padding:calc(8*var(--u)) calc(20*var(--u)) 0 calc(max(var(--l),18*var(--u)) + 4*var(--u))}
+  #panel{flex:1;display:flex;flex-direction:column;justify-content:center;padding:calc(10*var(--u)) calc(max(var(--r),18*var(--u)) + 4*var(--u)) calc(var(--b) + 26*var(--u)) calc(24*var(--u));position:relative}
+  footer{position:absolute;right:calc(max(var(--r),18*var(--u)) + 4*var(--u));bottom:calc(var(--b) + 6*var(--u))}
+  #clock{font-size:calc(50*var(--u))}
+  #next{margin-top:0}
+  .count{font-size:calc(100*var(--u))}
+  .count.long{font-size:calc(66*var(--u));line-height:1.39}
+  .to{font-size:calc(25*var(--u));margin-top:calc(2*var(--u))}
+  .when{font-size:calc(19*var(--u));margin-top:0}
+  .via{font-size:calc(16*var(--u));margin-top:calc(1*var(--u))}
+  .orb{top:calc(70*var(--u))}
+  .scene{height:calc(134*var(--u));width:calc(290.3*var(--u))}
+  #hint{left:auto;width:calc(310*var(--u))}
 }
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){.fall{animation:none}#train{transition:none}}
 </style>
 </head>
 <body>
 <section id="trains" aria-label="Trains">
-  <div class="shift">
-    <header>
-      <time id="clock">--:--</time>
-      <div><h1>Maintal Ost</h1><span id="date"></span></div>
-    </header>
-    <nav aria-label="Direction">
-      <button id="west" data-dir="west"><span>Frankfurt</span><span></span></button>
-      <button id="east" data-dir="east"><span>Hanau</span><span></span></button>
-    </nav>
-    <p id="stale" hidden></p>
-    <div id="next"><p class="note">Loading trains</p></div>
-  </div>
-  <ul id="later" class="shift"></ul>
+  <div id="sky" aria-hidden="true"></div>
+  <h1 class="sr">Next trains from Maintal Ost</h1>
+  <header class="shift">
+    <time id="clock">--:--</time>
+    <div><span id="date"></span><button id="mode"></button></div>
+  </header>
+  <nav class="shift" aria-label="Direction">
+    <button id="west" data-dir="west"><span>Frankfurt</span><small></small></button>
+    <button id="east" data-dir="east"><span>Hanau</span><small></small></button>
+  </nav>
+  <p id="stale" hidden></p>
+  <div id="next" class="shift"><p class="note">Loading trains</p></div>
 </section>
 
-<section id="weather" aria-label="Weather and clothes">
-  <div class="now shift">
-    <span id="temp" style="color:inherit">–</span>
-    <div><b id="rainline">Loading weather</b><span id="feels"></span></div>
-  </div>
-  <div id="rain" class="shift" role="img" aria-label="Chance of rain, next 12 hours"></div>
-  <div class="wear shift">
-    <div id="items"></div>
-    <div><h2 id="wear"></h2><p id="why"></p></div>
-  </div>
-  <footer><span id="updated"></span>Trains: <a href="https://transitous.org/sources/">Transitous</a> · Weather: <a href="https://brightsky.dev/">DWD, Bright Sky</a> · <a href="/impressum/">Contact</a></footer>
+<section id="panel" aria-label="Later trains, weather and clothes">
+  <ul id="later"></ul>
+  <div class="now"><span id="temp">–</span><div id="items"></div></div>
+  <h2 id="wear">Loading weather</h2>
+  <p id="why"></p>
+  <div id="rain" role="img" aria-label="Chance of rain, next 12 hours" hidden></div>
+  <footer>Data: <a href="https://transitous.org/sources/">Transitous</a>, <a href="https://brightsky.dev/">DWD</a> · <a href="/impressum/">Contact</a></footer>
 </section>
 
 <button id="hint" hidden></button>
@@ -236,9 +241,9 @@ async function loadRoute(t){
     const after = all.slice(here + 1).filter(s => !s.cancelled).map(s => ({
       name: shortName(s.name), late: (+new Date(s.arrival) - +new Date(s.scheduledArrival || s.arrival)) || 0,
       plan: +new Date(s.scheduledArrival || s.arrival)}));
-    const main = /^(Frankfurt (Ost|Süd|Hbf|Airport)|Hanau Hbf|Aschaffenburg Hbf|Würzburg Hbf|Bamberg)$/;
+    const main = /^(Frankfurt (Süd|Hbf|Airport)|Hanau Hbf|Aschaffenburg Hbf|Würzburg Hbf|Bamberg)$/;
     const pick = after.filter((s, i) => main.test(s.name) || i === after.length - 1);
-    routes.set(t.id, pick.slice(0, 3).map(s => ({...s,
+    routes.set(t.id, pick.slice(0, 2).map(s => ({...s,
       name: s.name.replace('Frankfurt Airport', 'Airport').replace('Aschaffenburg Hbf', 'Aschaffenburg')})));
     if (routes.size > 40) routes.delete(routes.keys().next().value);
     draw();
@@ -254,12 +259,12 @@ function drawTrains(now){
   for (const d of ['west', 'east']) {
     const t = coming.find(x => x.dir === d && !x.off);
     $(d).setAttribute('aria-pressed', d === dir);
-    $(d).lastElementChild.textContent = t ? inText(mins(t, now)) : '';
+    $(d).lastElementChild.textContent = t && d !== dir ? inText(mins(t, now)) : '';   // your own direction has the big number
   }
   const mine = coming.filter(t => t.dir === dir), next = mine.find(t => !t.off);
-  const old = now - trains.at > 6 * MIN;
-  $('stale').hidden = !(old && trains.at);
-  $('stale').textContent = old && trains.at ? `No live data since ${hhmm(trains.at)}. Delays may be wrong.` : '';
+  const old = trains.at && now - trains.at > 6 * MIN;
+  $('stale').hidden = !old;
+  $('stale').textContent = old ? `No live data since ${hhmm(trains.at)}` : '';
 
   if (!next) {
     put($('next'), `<p class="note">${!trains.at ? (trainError ? 'Can’t reach the train data. Trying again every minute.' : 'Loading trains')
@@ -267,25 +272,26 @@ function drawTrains(now){
   } else {
     if (next.dep - now < 90 * MIN) loadRoute(next);
     const m = mins(next, now), late = lateBy(next);
-    const count = m < 1 ? '<span class="count long">Now</span>' : m < 100 ? `<span class="count">${m}<small>min</small></span>`
-      : `<span class="count long">${Math.floor(m / 60)}<small>h</small> ${m % 60}<small>min</small></span>`;
-    const status = !next.live ? 'Timetable only' : late > 0 ? `<s>${hhmm(next.plan)}</s><span class="late">+${late} min</span>` : 'On time';
-    const stops = routes.get(next.id);
-    put($('next'), `<div class="dest"><span class="line">${esc(next.line)}</span><span>${esc(next.to)}</span></div>
-      <div class="big">${count}<div class="when"><b>${hhmm(next.dep)}</b><p>${next.track ? `Platform ${esc(next.track)} · ` : ''}${status}</p></div></div>
-      <ul class="stops">${(stops || []).map(s => `<li><b>${hhmm(s.plan + s.late)}</b>${esc(s.name)}</li>`).join('')}</ul>`);
+    const count = m < 1 ? '<p class="count long">Now</p>' : m < 100 ? `<p class="count">${m}<small>min</small></p>`
+      : `<p class="count long">${Math.floor(m / 60)}<small>h</small> ${m % 60}<small>min</small></p>`;
+    const status = !next.live ? 'planned' : late > 0 ? `<span class="late-by">+${late} min</span>` : 'on time';
+    put($('next'), `${count}<p class="to">${esc(next.to)}</p>
+      <p class="when"><b>${hhmm(next.dep)}</b><span>${esc(next.line)}${next.track ? `, platform ${esc(next.track)}` : ''}</span>${status}</p>
+      <p class="via">${(routes.get(next.id) || []).map(s => `${esc(s.name)} ${hhmm(s.plan + s.late)}`).join(', ')}</p>`);
   }
-  put($('later'), mine.filter(t => t !== next).slice(0, 3).map(t => {
+  put($('later'), mine.filter(t => t !== next).slice(0, 2).map(t => {
     const late = lateBy(t);
-    const status = t.off ? '<span class="off">Cancelled</span>' : t.live && late > 0 ? `<span class="late">+${late} min</span>` : '';
-    return `<li class="row${t.off ? ' x' : ''}"><time>${hhmm(t.off ? t.plan : t.dep)}</time><span class="line">${esc(t.line)}</span><span class="to">${esc(t.to)}</span>${status}</li>`;
+    return `<li${t.off ? ' class="x"' : ''}><time>${hhmm(t.off ? t.plan : t.dep)}</time><span>${esc(t.to)}</span>${
+      t.off ? '<span class="off">Cancelled</span>' : t.live && late > 0 ? `<span class="late-by">+${late} min</span>` : ''}</li>`;
   }).join(''));
+  return next;
 }
 
 /* ---------- Weather ---------- */
 let sky = store.get('sky'), skyError = false;
 // Feels-like temperature (Steadman) from temperature, dew point and wind in km/h
 const feelsLike = (t, dew, wind) => t + .33 * 6.112 * Math.exp(17.62 * dew / (243.12 + dew)) - .7 * wind / 3.6 - 4;
+const lookOf = icon => /^clear/.test(icon) ? 'clear' : /^partly/.test(icon) ? 'partly' : icon === 'fog' ? 'fog' : 'cloudy';
 const WET = {rain:'rain', sleet:'sleet', snow:'snow', hail:'hail', thunderstorm:'thunderstorms'};
 
 async function fromDWD(){
@@ -294,7 +300,7 @@ async function fromDWD(){
   const [c, f] = await Promise.all([getJSON(`https://api.brightsky.dev/current_weather?${at}`),
     getJSON(`https://api.brightsky.dev/weather?${at}&date=${iso(+start)}&last_date=${iso(+start + 13 * HOUR)}`)]);
   const w = c.weather, wind = w.wind_speed_30 ?? w.wind_speed_10 ?? 0;
-  return {temp: w.temperature, feels: feelsLike(w.temperature, w.dew_point ?? w.temperature - 3, wind),
+  return {temp: w.temperature, look: lookOf(w.icon), feels: feelsLike(w.temperature, w.dew_point ?? w.temperature - 3, wind),
     wet: w.precipitation_10 > 0 ? WET[w.condition] || 'rain' : '',
     hours: f.weather.map(h => ({t: +new Date(h.timestamp), temp: h.temperature, feels: feelsLike(h.temperature, h.dew_point ?? h.temperature - 3, h.wind_speed ?? 0),
       mm: h.precipitation ?? 0, prob: h.precipitation_probability ?? (h.precipitation > 0 ? 70 : 0), gust: h.wind_gust_speed ?? 0,
@@ -304,7 +310,8 @@ async function fromOpenMeteo(){                 // backup if DWD can't be reache
   const j = await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&timeformat=unixtime&forecast_hours=14&current=temperature_2m,apparent_temperature,precipitation,weather_code&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_gusts_10m,is_day`);
   const kind = c => c >= 95 ? 'thunderstorms' : c >= 71 && c <= 77 || c === 85 || c === 86 ? 'snow' : c >= 51 ? 'rain' : '';
   const h = j.hourly;
-  return {temp: j.current.temperature_2m, feels: j.current.apparent_temperature, wet: j.current.precipitation > 0 ? kind(j.current.weather_code) || 'rain' : '',
+  const code = j.current.weather_code;
+  return {temp: j.current.temperature_2m, look: code < 2 ? 'clear' : code === 2 ? 'partly' : code === 45 || code === 48 ? 'fog' : 'cloudy', feels: j.current.apparent_temperature, wet: j.current.precipitation > 0 ? kind(j.current.weather_code) || 'rain' : '',
     hours: h.time.map((t, i) => ({t: t * 1000, temp: h.temperature_2m[i], feels: h.apparent_temperature[i], mm: h.precipitation[i], prob: h.precipitation_probability[i] ?? 0,
       gust: h.wind_gusts_10m[i], kind: kind(h.weather_code[i]), sun: !!h.is_day[i] && h.weather_code[i] < 2}))};
 }
@@ -329,8 +336,8 @@ const deg = n => Math.round(n) + '°';
 
 function drawWeather(now){
   if (!sky || now - sky.at > 3 * HOUR) {
-    if (sky || skyError) { $('temp').textContent = '–'; $('rainline').textContent = 'No weather data right now'; $('feels').textContent = 'Trying again every 2 minutes';
-      put($('rain'), ''); put($('items'), ''); $('wear').textContent = ''; $('why').textContent = ''; }
+    if (sky || skyError) { $('temp').textContent = '–'; $('wear').textContent = 'No weather data right now'; $('why').textContent = 'Trying again every 2 minutes';
+      put($('items'), ''); $('rain').hidden = true; }
     return;
   }
   // A forecast entry covers the hour before its timestamp, so the bar for 16–17 h uses the 17:00 entry
@@ -342,89 +349,164 @@ function drawWeather(now){
   let text;
   if (sky.wet) {
     const dry = slots.findIndex((s, i) => i > 0 && !s.wet);
-    text = `${cap(sky.wet)} now, ${dry < 0 ? 'no dry spell for 12 hours' : 'dry from ' + hhmm(slots[dry].from)}`;
+    text = `${cap(sky.wet)}${dry < 0 ? ' for the next 12 hours' : ' until ' + hhmm(slots[dry].from)}`;
   } else if (first === 0) text = `${cap(kind)} likely this hour`;
-  else if (first > 0) text = `Dry until ${hhmm(slots[first].from)}, then ${kind}`;
+  else if (first > 0) text = `${cap(kind)} from ${hhmm(slots[first].from)}`;
   else if (top.prob >= 30) text = `${top.prob}% chance of rain around ${hhmm(top.from)}`;
   else text = 'Dry for the next 12 hours';
 
-  $('temp').textContent = deg(sky.temp);
-  $('rainline').textContent = text;
-  $('feels').textContent = `Feels like ${deg(sky.feels)}`;
-  put($('rain'), slots.map((s, i) => `<div>${s === top && s.prob >= 20 ? s.prob + '%' : ''}<i class="${s.prob >= 20 ? 'wet' : ''}" style="height:${Math.round(s.prob * .55)}%"></i><em>${i % 3 ? '' : hhmm(s.from)}</em></div>`).join(''));
-
-  $('rain').className = 'shift' + (top.prob < 20 ? ' dry' : '');
-
   const w = outfit(slots.slice(0, 9));
+  $('temp').textContent = deg(sky.temp);
   put($('items'), w.items.map(k => `<svg viewBox="0 0 64 64" aria-hidden="true">${ART[k]}</svg>`).join(''));
-  $('items').className = w.items.length > 2 ? 'many' : '';
+  $('items').className = w.items.length > 3 ? 'many' : '';
   $('wear').textContent = w.title;
-  $('why').textContent = w.why;
+  $('why').textContent = `${text}, feels like ${deg(sky.feels)}${w.note ? '. ' + w.note : ''}`;
+
+  // The rain chart only shows up when there is something to see
+  $('rain').hidden = !sky.wet && top.prob < 20;
+  put($('rain'), slots.map((s, i) => `<div>${s === top ? s.prob + '%' : ''}<i class="${s.prob < 20 ? 'dry' : ''}" style="height:${Math.round(s.prob * .5)}%"></i><em>${i % 3 ? '' : hhmm(s.from)}</em></div>`).join(''));
 }
 
 /* ---------- What to wear: looks at the next 9 hours, so it also covers the way home ---------- */
 function outfit(day){
-  const cold = day.reduce((a, b) => b.feels < a.feels ? b : a), warm = Math.max(sky.feels, ...day.map(h => h.feels));
-  const lo = Math.min(sky.feels, cold.feels);
-  let items, title;
-  if (lo <= -3)      { items = ['coat', 'beanie', 'gloves', 'scarf']; title = 'Thick coat, hat, gloves and scarf'; }
-  else if (lo <= 3)  { items = ['coat', 'jumper', 'scarf']; title = 'Winter coat, jumper and scarf'; }
-  else if (lo <= 9)  { items = ['jacket', 'jumper']; title = 'Warm jacket over a jumper'; }
-  else if (lo <= 14) { items = ['jacket', 'tshirt']; title = 'Light jacket'; }
-  else if (lo <= 19) { items = warm >= 23 ? ['tshirt', 'jumper'] : ['jumper']; title = warm >= 23 ? 'T-shirt, jumper for later' : 'Jumper, no jacket needed'; }
-  else if (warm < 26){ items = ['tshirt']; title = 'T-shirt'; }
-  else               { items = ['tshirt', 'shorts']; title = 'T-shirt and shorts'; }
+  const lo = Math.min(sky.feels, ...day.map(h => h.feels)), warm = Math.max(sky.feels, ...day.map(h => h.feels));
+  let items, words;
+  if (lo <= -3)      { items = ['coat', 'beanie', 'gloves', 'scarf']; words = ['Thick coat', 'hat', 'gloves', 'scarf']; }
+  else if (lo <= 3)  { items = ['coat', 'jumper', 'scarf']; words = ['Winter coat', 'jumper', 'scarf']; }
+  else if (lo <= 9)  { items = ['jacket', 'jumper']; words = ['Warm jacket', 'jumper']; }
+  else if (lo <= 14) { items = ['jacket', 'tshirt']; words = ['Light jacket']; }
+  else if (lo <= 19) { items = warm >= 23 ? ['tshirt', 'jumper'] : ['jumper']; words = warm >= 23 ? ['T-shirt', 'a jumper for later'] : ['Jumper']; }
+  else if (warm < 26){ items = ['tshirt']; words = ['T-shirt']; }
+  else               { items = ['tshirt', 'shorts']; words = ['T-shirt', 'shorts']; }
 
-  const wet = day.filter(h => h.wet), mm = day.reduce((a, h) => a + h.mm, 0), gust = Math.max(...day.map(h => h.gust));
-  const snow = sky.wet === 'snow' || wet.some(h => h.kind === 'snow');
-  let extra = 'No umbrella needed.';
-  if (snow) { items.splice(3); items.push('boots'); extra = 'Snow, so wear boots with grip.'; }
+  const wet = day.filter(h => h.wet), gust = Math.max(...day.map(h => h.gust));
+  let note = '';
+  if (sky.wet === 'snow' || wet.some(h => h.kind === 'snow')) { items.splice(3); items.push('boots'); words.push('boots'); }
   else if (sky.wet || wet.length) {
     if (gust >= 50) {
-      if (lo <= 3) title = title.replace('coat', 'coat with a hood');
-      else { items = ['raincoat', ...items.filter(i => i !== 'jacket')].slice(0, 3);
-        title = lo <= 9 ? 'Rain jacket over a jumper' : lo <= 14 ? 'Rain jacket' : title + ' and a rain jacket'; }
-      extra = 'Too windy for an umbrella.';
-    }
-    else { items.splice(3); items.push('umbrella'); extra = mm >= 5 ? 'Take an umbrella and waterproof shoes.' : 'Take an umbrella.'; }
-  } else if (Math.max(...day.map(h => h.prob)) >= 30) extra = 'A small umbrella is a good idea.';
-  else if (lo > 19 && day.some(h => h.sun)) { items.push('sunglasses'); extra = 'Sunny, take sunglasses.'; }
-
-  const swing = warm - lo >= 8 && lo < 20 ? `Between ${deg(lo)} and ${deg(warm)}, so wear layers.`
-    : lo < 15 && lo < sky.feels - 1.5 ? `Feels like ${deg(lo)} by ${hhmm(cold.t)}.` : '';
-  return {items, title, why: [swing, extra].filter(Boolean).join(' ')};
+      note = 'Too windy for an umbrella';
+      if (lo > 3) { items = ['raincoat', ...items.filter(i => i !== 'jacket')]; words = ['Rain jacket', ...words.filter(s => !/jacket/.test(s)).map(s => s.toLowerCase())]; }
+    } else { items.splice(3); items.push('umbrella'); words.push('umbrella'); }
+  } else if (Math.max(...day.map(h => h.prob)) >= 30) { items.splice(3); items.push('umbrella'); words.push('small umbrella'); }
+  else if (lo > 19 && day.some(h => h.sun)) { items.push('sunglasses'); words.push('sunglasses'); }
+  const title = words.length > 1 ? words.slice(0, -1).join(', ') + ' and ' + words.at(-1) : words[0];
+  return {items, title, note: note || (warm - lo >= 8 && lo < 20 ? `Up to ${deg(warm)} later, wear layers` : '')};
 }
-const R = 'var(--red)', B = 'var(--bar)', Y = 'var(--yellow)', W = 'var(--paper)';
+const R = 'var(--red)', B = 'var(--blue)', Y = 'var(--yellow)', P = 'var(--pale)';
 const ART = {
-  coat: `<path fill="${B}" d="M23 7 13 13 6 42l8 3 4-14v28h28V31l4 14 8-3-7-29-10-6-9 9z"/><path fill="${W}" d="m23 7 9 9 9-9-3 15-6-6-6 6z"/><path d="M32 16v43M18 45h7M39 45h7"/><path d="M37 31h.1M37 39h.1" stroke-width="3.6"/>`,
-  jacket: `<path fill="${B}" d="M23 10 12 15 5 43l9 3 4-14v20h28V32l4 14 9-3-7-28-11-5q-9 7-18 0z"/><path d="M32 14v38M18 46h28M23 34l3 6M41 34l-3 6"/>`,
-  raincoat: `<path fill="${Y}" d="M22 16Q21 3 32 3t10 13l10 5 6 22-8 3-4-12v24H18V34l-4 12-8-3 6-22z"/><path fill="${W}" d="M26 15q0-7 6-7t6 7q-6 6-12 0z"/><path d="M32 19v39M23 41v6M41 41v6"/>`,
-  jumper: `<path fill="${R}" d="M24 11 12 16 5 44l9 3 4-14v20h28V33l4 14 9-3-7-28-12-5q-8 7-16 0z"/><path d="M18 47h28M20 30l4 4 4-4 4 4 4-4 4 4 4-4"/>`,
+  coat: `<path fill="${B}" d="M23 7 13 13 6 42l8 3 4-14v28h28V31l4 14 8-3-7-29-10-6-9 9z"/><path fill="${P}" d="m23 7 9 9 9-9-3 15-6-6-6 6z"/><path class="d" d="M32 18v41M20 44h6M38 44h6M37 28h.1M37 36h.1"/>`,
+  jacket: `<path fill="${B}" d="M23 10 12 15 5 43l9 3 4-14v20h28V32l4 14 9-3-7-28-11-5q-9 7-18 0z"/><path class="d" d="M32 15v37M19 46h26M23 33l3 6M41 33l-3 6"/>`,
+  raincoat: `<path fill="${Y}" d="M22 16Q21 3 32 3t10 13l10 5 6 22-8 3-4-12v24H18V34l-4 12-8-3 6-22z"/><path fill="${P}" d="M26 15q0-7 6-7t6 7q-6 6-12 0z"/><path class="d" d="M32 20v38M23 41v6M41 41v6"/>`,
+  jumper: `<path fill="${R}" d="M24 11 12 16 5 44l9 3 4-14v20h28V33l4 14 9-3-7-28-12-5q-8 7-16 0z"/><path class="d" d="M19 47h26M20 30l4 4 4-4 4 4 4-4 4 4 4-4"/>`,
   tshirt: `<path fill="${Y}" d="M23 11 7 21l6 12 6-3v24h26V30l6 3 6-12-16-10q-9 8-18 0z"/>`,
-  shorts: `<path fill="${B}" d="M15 12h34l5 38H35l-3-20-3 20H10z"/><path d="M14 19h36M32 19v11"/>`,
-  scarf: `<path fill="${R}" d="M29 34 26 57h13l3-25z"/><path d="M27.500 48h13M30 57v4M35 57v4"/><path fill="${R}" d="M13 13q19 14 38 0l3 11q-22 18-44 0z"/>`,
-  beanie: `<circle fill="${W}" cx="32" cy="11" r="5.500"/><path fill="${R}" d="M12 42q0-26 20-26t20 26z"/><path d="M25 18q-4 10-3 22M39 18q4 10 3 22M32 16v24"/><rect fill="${W}" x="8" y="40" width="48" height="13" rx="4"/>`,
-  gloves: `<path fill="${Y}" d="M22 57V39l-9-8q-4-5 0-8t8 1l4 4V17q0-10 10-10t10 11v39z"/><path fill="${W}" d="M20 46h27v12H20z"/>`,
-  umbrella: `<path d="M32 30v21q0 7-6 7t-6-6"/><path fill="${R}" d="M5 33Q7 10 32 10t27 23q-7-6-13 0-7-6-14 0-7-6-14 0-6-6-13 0z"/><path d="M32 10V6M32 33q-1-14-14-20M32 33q1-14 14-20" stroke-width="1.600"/>`,
-  boots: `<path fill="${B}" d="M17 8h18v28q2 4 11 6 9 2 9 10v2H17z"/><path fill="${W}" d="M15 53h41v6H15z"/><path d="M17 15h18M28 24h7M28 31h7"/>`,
-  sunglasses: `<path fill="${B}" d="M8 24h20q0 18-10 18T8 24zM36 24h20q0 18-10 18T36 24z"/><path d="M28 27q4-4 8 0M8 24l-3-3M56 24l3-3"/>`
+  shorts: `<path fill="${B}" d="M15 12h34l5 38H35l-3-20-3 20H10z"/><path class="d" d="M15 19h34"/>`,
+  scarf: `<path fill="${R}" d="M29 32 26 59h13l3-29z"/><path fill="${R}" d="M13 13q19 14 38 0l3 11q-22 18-44 0z"/><path class="d" d="M28 50h11M14 23q18 12 36 0"/>`,
+  beanie: `<circle fill="${P}" cx="32" cy="11" r="6"/><path fill="${R}" d="M12 42q0-26 20-26t20 26z"/><path class="d" d="M25 19q-4 9-3 20M39 19q4 9 3 20M32 18v21"/><rect fill="${P}" x="8" y="40" width="48" height="13" rx="5"/>`,
+  gloves: `<path fill="${Y}" d="M22 57V39l-9-8q-4-5 0-8t8 1l4 4V17q0-10 10-10t10 11v39z"/><path fill="${P}" d="M19 46h29v12H19z"/>`,
+  umbrella: `<path class="h" d="M32 28v23q0 7-6 7t-6-6M32 10V6"/><path fill="${R}" d="M5 33Q7 10 32 10t27 23q-7-6-13 0-7-6-14 0-7-6-14 0-6-6-13 0z"/><path class="d" d="M32 32q-1-13-13-19M32 32q1-13 13-19" stroke-width="1.6"/>`,
+  boots: `<path fill="${B}" d="M17 8h18v28q2 4 11 6 9 2 9 10v2H17z"/><path fill="${P}" d="M15 53h41v6H15z"/><path class="d" d="M18 15h16M28 24h6M28 31h6"/>`,
+  sunglasses: `<path fill="${B}" d="M8 24h20q0 18-10 18T8 24zM36 24h20q0 18-10 18T36 24z"/><path class="h" d="M28 27q4-4 8 0M8 24l-3-3M56 24l3-3"/>`
 };
+
+/* ---------- The scene: real daylight, real weather, and a train that comes closer ---------- */
+function sunTimes(t){                              // sunrise and sunset at the station
+  const rad = Math.PI / 180, sin = x => Math.sin(x * rad), n = Math.round(t / 864e5 - 10957.5) - LON / 360;
+  const M = (357.5291 + .98560028 * n) % 360, L = (M + 1.9148 * sin(M) + .02 * sin(2 * M) + 282.9372) % 360;
+  const noon = n + .0053 * sin(M) - .0069 * sin(2 * L), dec = Math.asin(sin(L) * sin(23.4397));
+  const half = Math.acos((sin(-.833) - sin(LAT) * Math.sin(dec)) / (Math.cos(LAT * rad) * Math.cos(dec))) / (2 * Math.PI);
+  return [noon - half, noon + half].map(d => (d + 10957.5) * 864e5);
+}
+const CLOUD = 'M14 60a16 16 0 0 1 3-31 24 24 0 0 1 45-8 19 19 0 0 1 28 10 15 15 0 0 1-2 29z';
+const STARS = Array.from({length: 34}, (_, i) => `<circle cx="${(i * 61.8 + 7) % 100}%" cy="${(i * 37.3 + 3) % 66}%" r="${.7 + i % 3 * .35}" fill="#fff" opacity="${.35 + i % 4 * .15}"/>`).join('');
+const TILE = shape => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 70 70'>${shape}</svg>`).replace(/'/g, '%27')}")`;
+const car = (x, w, front) => `<g transform="translate(${x})">
+  <path fill="var(--train)" d="${front ? `M0 29Q2 12 18 5H${w}V34H4Q0 34 0 29z` : `M0 5H${w}V34H0z`}"/><path fill="var(--train-2)" d="M${front ? 1 : 0} 28H${w}V34H${front ? 4 : 0}z"/>
+  ${front ? '<path fill="var(--glass)" d="M6 19Q10 11 18 9h5v10z"/>' : ''}${Array.from({length: front ? 5 : 6}, (_, i) => `<rect fill="var(--glass)" x="${(front ? 31 : 7) + i * 15}" y="10" width="11" height="9" rx="2"/>`).join('')}
+  <path fill="var(--metal)" d="M${front ? 34 : 14} 2h22v3H${front ? 34 : 14}z"/><g fill="var(--metal)"><circle cx="20" cy="35" r="3.500"/><circle cx="29" cy="35" r="3.500"/><circle cx="${w - 26}" cy="35" r="3.500"/><circle cx="${w - 17}" cy="35" r="3.500"/></g></g>`;
+
+function sceneArt(east, dark, wet){
+  const lit = (x, y) => dark ? `<path stroke="#ffdf8c" stroke-width="1.600" stroke-dasharray="1.600 3.400" opacity=".7" d="M${x} ${y}V136"/>` : '';
+  const ahead = east   // what you travel towards: Hanau's old town or Frankfurt's towers
+    ? `<path fill="var(--far)" d="M150 150v-30l9-9 9 9v6l8-8 9 8v-26l3-3v-20l5-12 5 12v20l3 3v24l10-9 10 9v7l9-8 9 8v19z"/>${lit(193, 108)}`
+    : `<path fill="var(--far)" d="M146 150V126h10v-6h10V94h14v36h6V72h4V58h2v14h7v52h6V84l8-13 8 13v44h6V66l3-3V44h2v19h5v-9h3v12l3 3v53h7V92h13v32h11v8h10v18z"/>${lit(170, 100)}${lit(176, 100)}${lit(190, 78)}${lit(195, 78)}${lit(210, 90)}${lit(216, 90)}${lit(231, 70)}${lit(238, 74)}${lit(254, 98)}${lit(259, 98)}`;
+  const tree = (x, s) => `<path fill="var(--wood)" d="M${x} ${174 - 34 * s}q${9 * s} ${5 * s} ${7 * s} ${15 * s}t-${5 * s} ${10 * s}v${9 * s}h-${4 * s}v-${9 * s}q-${8 * s}-1-${5 * s}-${10 * s}t${7 * s}-${15 * s}z"/>`;
+  const masts = [178, 318, 458, 598, 738].map(x => `<path d="M${x} 176v-62h-16M${x} 124l-12-10"/>`).join('');
+  return `<svg class="scene${east ? ' east' : ''}" viewBox="0 0 390 180"><g${east ? ' transform="translate(390) scale(-1 1)"' : ''}>
+    ${ahead}
+    <path fill="var(--near)" d="M-60 180v-36C0 128 60 124 120 133S230 141 300 132 440 122 520 132 700 138 900 126v54z"/>
+    ${tree(262, 1)}${tree(284, .75)}${tree(362, .9)}${tree(420, 1.1)}${tree(446, .8)}${tree(560, 1)}${tree(650, .85)}
+    <g fill="none" stroke="var(--metal)" stroke-width="1.500" opacity=".55">${masts}<path d="M-60 116H900"/></g>
+    <path fill="var(--slab)" d="M-60 168H262v10H-60z"/>
+    ${dark ? '<radialGradient id="lamp"><stop stop-color="#ffdf8c" stop-opacity=".55"/><stop offset="1" stop-color="#ffdf8c" stop-opacity="0"/></radialGradient><circle cx="112" cy="124" r="44" fill="url(#lamp)"/>' : ''}
+    <path fill="none" stroke="var(--metal)" stroke-width="2" d="M56 168v-32M122 168v-46h-9"/><path fill="${dark ? '#ffe9b0' : 'var(--metal)'}" d="M105 121h9v3h-9z"/>
+    <rect x="20" y="118" width="72" height="20" rx="2" fill="#1745a8"/><text x="56" y="132.500" text-anchor="middle" font-size="13" font-weight="600" fill="#fff"${east ? ' transform="translate(112) scale(-1 1)"' : ''}>Maintal Ost</text>
+    <path fill="var(--glass)" d="M97 168v-8h2.500v8zM101 168v-8h2.500v8z"/><path fill="var(--yellow)" d="M96 162v-9q0-4 4.200-4t4.200 4v9z"/><circle cx="100.200" cy="145" r="3.400" fill="#c98d6b"/>
+    ${wet && wet !== 'snow' ? '<path fill="none" stroke="var(--metal)" stroke-width="1.200" d="M106 156v-19"/><path fill="var(--red)" d="M92 140q2-11 14-11t14 11z"/>' : ''}
+    <g id="train"><g transform="translate(134 139)">${dark ? '<path fill="#ffdf8c" opacity=".16" d="M2 27-70 18v20z"/>' : ''}${car(0, 108, true)}${car(110, 100)}${car(212, 100)}${car(314, 100)}<circle cx="5" cy="27" r="2" fill="#fff3cf"/></g></g>
+    <path stroke="var(--metal)" stroke-width="2.500" d="M-60 178.500H900"/>
+  </g></svg>`;
+}
+
+let mode = store.get('mode') || 'auto';           // auto follows the sun and the phone's own dark setting
+const phoneDark = matchMedia('(prefers-color-scheme: dark)');
+const ICON = {
+  auto: '<circle cx="12" cy="12" r="8.500" fill="none" stroke="currentColor" stroke-width="2"/><path fill="currentColor" d="M12 3.500a8.500 8.500 0 0 1 0 17z"/>',
+  dark: '<path fill="currentColor" d="M20.500 14.500A9 9 0 0 1 9.500 3.500a9 9 0 1 0 11 11z"/>',
+  light: '<circle cx="12" cy="12" r="4.500" fill="currentColor"/><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 2v2M12 20v2M2 12h2M20 12h2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400"/>'
+};
+function drawMode(label){
+  put($('mode'), `${label ? cap(mode) : ''}<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[mode]}</svg>`);
+  $('mode').setAttribute('aria-label', `Appearance: ${mode}. Tap to change.`);
+}
+
+function drawScene(now, next){
+  const [rise, set] = sunTimes(now), night = now < rise || now > set, h = hourOf(now);
+  const dark = mode === 'dark' || mode === 'auto' && (night || phoneDark.matches);
+  const fresh = sky && now - sky.at < 3 * HOUR, look = fresh && sky.look || 'partly', wet = fresh ? sky.wet : '';
+  const grey = look === 'cloudy' || look === 'fog' || !!wet;
+  const glow = Math.min(Math.abs(now - rise), Math.abs(now - set)) < 35 * MIN;
+  const root = document.documentElement.classList;
+  root.toggle('dark', dark); root.toggle('grey', grey); root.toggle('glow', glow); root.toggle('late', dark && (h >= 22 || h < 6));
+  const key = [dir, dark, grey, glow, look, wet].join();
+  if (key !== drawScene.key) { drawScene.key = key; paint(dark, grey, look, wet); }
+
+  const far = next ? Math.min(1, Math.max(0, (next.dep - now) / (30 * MIN))) : 0;   // 30 minutes away = edge of the screen
+  $('train').style.display = next ? '' : 'none';
+  $('train').style.transform = `translateX(${(far * 226).toFixed(2)}px)`;
+}
+
+function paint(dark, grey, look, wet){             // only runs when light, weather or direction change
+  document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--sky-a').trim();
+
+  const moon = dark ? '<g fill="#c3cce0"><circle cx="122" cy="44" r="6"/><circle cx="140" cy="60" r="4.500"/><circle cx="139" cy="38" r="3"/></g>' : '';
+  const orb = grey ? '' : `<circle cx="130" cy="52" r="30" fill="var(--sun)"/>${moon}`;
+  const cloud = (x, y, s) => `<path fill="var(--cloud)" transform="translate(${x} ${y}) scale(${s})" d="${CLOUD}"/>`;
+  const clouds = look === 'fog' ? [30, 52, 74, 96].map((y, i) => `<rect fill="var(--cloud)" x="${i % 2 ? 20 : 54}" y="${y}" width="140" height="9" rx="4.500"/>`).join('')
+    : grey ? cloud(70, 2, 1.1) + cloud(24, 52, .8) + cloud(122, 66, .62) : look === 'partly' ? cloud(52, 48, .85) : '';
+  const fall = !wet ? '' : `<div class="sheet"><div class="fall${wet === 'snow' ? ' snow' : ''}" style='background-image:${wet === 'snow'
+    ? TILE("<g fill='#fff'><circle cx='9' cy='8' r='1.800'/><circle cx='41' cy='19' r='1.100'/><circle cx='60' cy='37' r='1.600'/><circle cx='22' cy='44' r='1.200'/><circle cx='46' cy='61' r='1.400'/></g>")
+    : TILE(`<path stroke='${dark ? '#7f9bd0' : '#2f6fa8'}' stroke-opacity='.5' stroke-width='1.300' stroke-linecap='round' d='M12 6l-2 11M46 26l-2 11M26 48l-2 11M62 54l-2 11'/>`)}'></div></div>`;
+  put($('sky'), `${dark && !grey ? `<svg class="stars">${STARS}</svg>` : ''}<svg class="orb" viewBox="0 0 190 130">${orb}${clouds}</svg>${sceneArt(dir === 'east', dark, wet)}${fall}`);
+}
 
 /* ---------- Clock and screen ---------- */
 function draw(){
-  const now = Date.now(), h = hourOf(now);
-  $('clock').textContent = hhmm(now);
+  const now = Date.now();
+  const sec = String(Math.floor(now / 1000) % 60).padStart(2, '0');
+  put($('clock'), `${hhmm(now)}<small><i>${sec[0]}</i><i>${sec[1]}</i></small>`);
   $('date').textContent = dateFmt.format(now);
-  const night = h >= 22 || h < 6;
-  document.documentElement.classList.toggle('night', night);
-  document.querySelector('meta[name=theme-color]').content = night ? '#050d24' : '#0f3f9e';
-  drawTrains(now);
+  drawScene(now, drawTrains(now));
   drawWeather(now);
-  $('updated').textContent = trains.at ? `Updated ${hhmm(trains.at)} · ` : '';
   const step = Math.floor(now / (3 * MIN)) % 8, a = step * Math.PI / 4;
   document.documentElement.style.setProperty('--dx', Math.round(Math.cos(a) * 2) + 'px');
   document.documentElement.style.setProperty('--dy', Math.round(Math.sin(a) * 2) + 'px');
 }
+$('mode').addEventListener('click', () => {
+  mode = {auto: 'dark', dark: 'light', light: 'auto'}[mode];
+  store.set('mode', mode); drawMode(true); draw();
+  clearTimeout(drawMode.t); drawMode.t = setTimeout(drawMode, 2500);
+});
+drawMode();
 
 /* Keep the screen on. Safari allows this only after one tap; after that the page can renew it by itself. */
 let lock = null, asking = false;
@@ -477,7 +559,7 @@ async function checkVersion(){
 }
 checkVersion(); setInterval(checkVersion, HOUR);
 
-draw(); setInterval(draw, 1000);
+(function tick(){ draw(); setTimeout(tick, 1003 - Date.now() % 1000); })();   // on the full second
 loadTrains(); loadWeather(); stayAwake();
 }
 </script>
