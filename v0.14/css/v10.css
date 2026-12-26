@@ -84,10 +84,17 @@ body.map-moving .tooltip { display: none; }
 @media (prefers-reduced-motion: no-preference) { .me-halo { animation: v10pulse 2s ease-out infinite; transform-box: fill-box; transform-origin: center; } }
 @keyframes v10pulse { 0% { transform: scale(.4); opacity: 1; } 100% { transform: scale(1.8); opacity: 0; } }
 
-/* Malte mode pill next to the logo */
+/* the pill next to the logo on Malte's (yellow) and Bianka's (blue) map */
 .malte-pill { height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid #c98a00; background: #fff6dc; color: #7a5200;
   font: 600 12px var(--sans); cursor: pointer; align-self: center; }
 :root[data-theme="dark"] .malte-pill { background: #3a2e12; color: #ffd36b; }
+.malte-pill.bianka { border-color: #1f5fc4; background: #e3eeff; color: #17478f; }
+:root[data-theme="dark"] .malte-pill.bianka { border-color: #7cb0f5; background: #16294a; color: #b5d3ff; }
+/* Bianka's map is blue: her countries and the accents that are red elsewhere. Warnings stay red. */
+:root[data-traveller="bianka"] { --red: #1f5fc4; }
+:root[data-theme="dark"][data-traveller="bianka"] { --red: #7cb0f5; }
+:root[data-traveller="bianka"] :is(.btn.danger, .pp-warn, .checklist .warn .ci) { --red: #a22720; }
+:root[data-theme="dark"][data-traveller="bianka"] :is(.btn.danger, .pp-warn, .checklist .warn .ci) { --red: #ec7a6e; }
 #map[data-mode="physical"] .sphere { fill: #e4eef5; }
 :root[data-theme="dark"] #map[data-mode="physical"] .sphere { fill: #1d2a36; }
 

@@ -22,6 +22,7 @@
       var pref = "auto"; try { pref = localStorage.getItem("atlas.theme") || "auto"; } catch (e) {}
       var dark = pref === "dark" || (pref === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
       document.documentElement.dataset.theme = dark ? "dark" : "light";
+      try { if (localStorage.getItem("atlas.bianka") === "1") document.documentElement.dataset.traveller = "bianka"; } catch (e) {}   /* her map is blue (css/v10.css) */
       try { if (localStorage.getItem("atlas.cvd") === "1") document.documentElement.dataset.cvd = "1"; } catch (e) {}
     })();
   </script>

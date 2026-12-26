@@ -3,7 +3,7 @@
    - "Language family" is now called "Language", with clearly different colours per family
    - Driving side compared with your home country
    - Search finds maps too, F / G switch flat map and globe, a locate-me dot
-   - Malte mode: type "malte" (or open ?malte) to swap to Malte's own passports and visited list and back */
+   - Malte's and Bianka's maps: type "malte" or "bianka" (or open ?malte, ?bianka) to swap to their passport and visited list and back */
 (() => {
   const esc = s => String(s ?? "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
   const whenApp = fn => (window.APP ? fn() : setTimeout(() => whenApp(fn), 120));
@@ -170,7 +170,7 @@
     });
     viewIcons();
     locateButton();
-    maltePill();
+    travellerPill();
   });
 
   // icons for the globe / flat map button (it shows the view you'd switch to)
@@ -289,47 +289,74 @@
     };
   }
 
-  // ---- Malte mode (hidden): Malte's own passports and countries, without touching the visitor's profile ----
-  const KEY = "worldmap.profile.v1", SAVED = "worldmap.profile.v1.visitor", FLAG = "atlas.malte";
-  const MALTE = { passports: ["DEU", "POL"], home: "DEU", plug: null, malte: true,
-    visited: ["ALB", "ARE", "ARG", "AUT", "BEL", "BGR", "BIH", "BOL", "BRA", "CAN", "CHE", "CHL", "CHN", "COL", "CYN", "CYP", "CZE", "DEU", "DNK", "DOM", "ESP", "EST", "FIN", "FRA", "GBR", "GRC", "HRV", "HUN", "IDN", "IND", "IRL", "ISR", "ITA", "JAM", "JOR", "JPN", "KAZ", "KGZ", "LAO", "LTU", "LUX", "LVA", "MAR", "MDA", "MLT", "MMR", "MNE", "MYS", "NLD", "OMN", "PAN", "PER", "POL", "PRT", "PSE", "ROU", "SMR", "SRB", "SVK", "SVN", "SWE", "THA", "TUR", "TWN", "URY", "USA", "VAT", "VEN", "VNM"],
-    wonders: ["Colosseum", "Machu Picchu", "Great Wall of China", "Taj Mahal", "Christ the Redeemer"] };
+  // ---- Malte's and Bianka's maps: their own passports and countries, without touching the visitor's profile ----
+  // Open with the ⋯ menu, by typing the name, or with ?malte / ?bianka (cestmalte.eu/bianka ends there); ?visitor goes back.
+  // Each keeps its own list and marks on the device: worldmap.profile.v1.<key>, atlas.regions.<key>, and the flag atlas.<key>.
+  // To add countries for someone later, add them here and raise v: devices that already have the map then get them too.
+  const KEY = "worldmap.profile.v1", SAVED = "worldmap.profile.v1.visitor";
+  const TRAVELLERS = {
+    malte: { name: "Malte", v: 1, profile: { passports: ["DEU"], home: "DEU", plug: null, malte: true,
+      visited: ["ALB", "ARE", "ARG", "AUT", "BEL", "BGR", "BIH", "BOL", "BRA", "CAN", "CHE", "CHL", "CHN", "COL", "CYN", "CYP", "CZE", "DEU", "DNK", "DOM", "ESP", "EST", "FIN", "FRA", "GBR", "GRC", "HRV", "HUN", "IDN", "IND", "IRL", "ISR", "ITA", "JAM", "JOR", "JPN", "KAZ", "KGZ", "LAO", "LTU", "LUX", "LVA", "MAR", "MDA", "MLT", "MMR", "MNE", "MYS", "NLD", "OMN", "PAN", "PER", "POL", "PRT", "PSE", "ROU", "SMR", "SRB", "SVK", "SVN", "SWE", "THA", "TUR", "TWN", "URY", "USA", "VAT", "VEN", "VNM"],
+      wonders: ["Colosseum", "Machu Picchu", "Great Wall of China", "Taj Mahal", "Christ the Redeemer"] } },
+    // Hong Kong and Macao have no entry of their own (they belong to CHN here)
+    bianka: { name: "Bianka", v: 1, profile: { passports: ["POL"], home: "NLD", plug: null, bianka: true,
+      visited: ["ALB", "AUT", "BEL", "CHE", "CHN", "CZE", "DEU", "DNK", "ESP", "FRA", "GBR", "GRC", "HRV", "HUN", "IDN", "IND", "ISL", "ITA", "JOR", "JPN", "KHM", "LAO", "LKA", "LTU", "LUX", "LVA", "MAR", "MCO", "MNE", "MYS", "NLD", "NZL", "POL", "PRT", "ROU", "SRB", "SVK", "SVN", "THA", "TUR", "TWN", "USA", "VAT", "VNM"],
+      wonders: [] } },
+  };
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { return null; } };
-  const isMalte = () => ls(FLAG) === "1";
-  function setMalte(on) {
-    if (on === isMalte()) return;
-    if (on) {
-      ls(SAVED, ls(KEY) || "{}");
-      // keep visited countries Malte ticks while in Malte mode
-      const keep = JSON.parse(ls("worldmap.profile.v1.malte") || "null");
-      ls(KEY, JSON.stringify(keep || MALTE)); ls(FLAG, "1");
-    } else {
-      ls("worldmap.profile.v1.malte", ls(KEY));
-      ls(KEY, ls(SAVED) || "{}"); ls(SAVED, null); ls(FLAG, null);
-    }
+  const traveller = () => Object.keys(TRAVELLERS).find(k => ls("atlas." + k) === "1") || null;
+  const isMalte = () => traveller() === "malte";
+  function setTraveller(next) {
+    const now = traveller();
+    if (next === now) return;
+    if (now) { ls(KEY + "." + now, ls(KEY)); ls("atlas." + now, null); }   // keep what was ticked on this map
+    else ls(SAVED, ls(KEY) || "{}");
+    if (next) { ls(KEY, ls(KEY + "." + next) || JSON.stringify(TRAVELLERS[next].profile)); ls("atlas." + next, "1"); }
+    else { ls(KEY, ls(SAVED) || "{}"); ls(SAVED, null); }
     const u = new URL(location.href), had = u.search;
-    u.searchParams.delete("malte"); u.searchParams.delete("visitor");
+    ["malte", "bianka", "visitor"].forEach(k => u.searchParams.delete(k));
     if (u.search !== had) location.replace(u.toString()); else location.reload();
   }
+  const setMalte = on => setTraveller(on ? "malte" : null);
+
+  // v0.14.13: Malte's map has the German passport only. Lists saved before that still have the Polish one: take it out once.
+  if (!ls("atlas.malte.onepass")) {
+    const strip = q => { if (q?.passports) q.passports = q.passports.filter(x => x !== "POL"); return q; };
+    const kept = JSON.parse(ls(KEY + ".malte") || "null");
+    if (kept) ls(KEY + ".malte", JSON.stringify(strip(kept)));
+    if (isMalte() && window.PROFILE) { strip(PROFILE.data); PROFILE.save(); }
+    ls("atlas.malte.onepass", "1");
+  }
+  // countries added to a list above since this device first opened that map
+  const who = traveller();
+  if (who) {
+    const seed = "atlas." + who + ".list", had = Number(ls(seed) || 1), t = TRAVELLERS[who];
+    if (had < t.v && window.PROFILE) { PROFILE.data.visited = [...new Set([...PROFILE.data.visited, ...t.profile.visited])]; PROFILE.save(); }
+    ls(seed, String(t.v));
+    document.documentElement.dataset.traveller = who;
+  }
+
   const q = new URLSearchParams(location.search);
-  if (q.has("malte")) setMalte(true);
-  if (q.has("visitor")) setMalte(false);
+  for (const k of Object.keys(TRAVELLERS)) if (q.has(k)) setTraveller(k);
+  if (q.has("visitor")) setTraveller(null);
   let typed = "";
   document.addEventListener("keydown", ev => {
     if (ev.target.closest?.("input, select, textarea")) return;
-    typed = (typed + (ev.key || "")).slice(-5).toLowerCase();
-    if (typed === "malte") { typed = ""; setMalte(!isMalte()); }
+    typed = (typed + (ev.key || "")).slice(-6).toLowerCase();
+    const k = Object.keys(TRAVELLERS).find(x => typed.endsWith(x));
+    if (k) { typed = ""; setTraveller(traveller() === k ? null : k); }
   });
-  function maltePill() {
-    if (!isMalte()) return;
-    const logo = document.querySelector(".topbar .logo");
+  function travellerPill() {
+    const k = traveller();
+    if (!k) return;
+    const logo = document.querySelector(".topbar .logo"), name = TRAVELLERS[k].name;
     const pill = document.createElement("button");
-    pill.type = "button"; pill.className = "malte-pill"; pill.title = "Malte mode: your own passports and countries. Tap to go back to the visitor view.";
-    pill.textContent = "Malte";
-    pill.onclick = () => setMalte(false);
+    pill.type = "button"; pill.className = "malte-pill " + k; pill.title = `${name}'s map: ${name}'s own passport and countries. Tap to go back to the visitor view.`;
+    pill.textContent = name;
+    pill.onclick = () => setTraveller(null);
     logo?.after(pill);
   }
-  window.V10 = { setMalte, isMalte, toast, ALIAS };
+  window.V10 = { setMalte, isMalte, traveller, setTraveller, TRAVELLERS, toast, ALIAS };
 })();
 
 // ---- money: currencies visitors can't use (v0.9 review) -------------------------------------------

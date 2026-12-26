@@ -42,8 +42,9 @@ window.EXPLORE = (() => {
     paper: { name: "Paper", bg: "#f7f4ed", land: "#dcd4c5", on: "#a22720", ink: "#25211f", soft: "#75695f", line: "#f7f4ed" },
     night: { name: "Night", bg: "#12202e", land: "#2a3d50", on: "#ffb84d", ink: "#f4efe6", soft: "#9fb2c4", line: "#12202e" },
     red: { name: "Red", bg: "#a22720", land: "#b9493f", on: "#fff4df", ink: "#fffaf0", soft: "#f0c9bf", line: "#a22720" },
+    blue: { name: "Blue", bg: "#eef4fc", land: "#cbd9ec", on: "#1f5fc4", ink: "#14233b", soft: "#5a6d8a", line: "#eef4fc" },
   };
-  let look = "paper";
+  let look = window.V10?.traveller?.() === "bianka" ? "blue" : "paper";
   const flagUrl = c => (c.iso2 ? `flags/${c.iso2.toLowerCase()}.svg` : null);
   const load = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
   async function paint(cv) {
