@@ -4,9 +4,11 @@ A small always-on display for an old iPhone: the next trains from Maintal Ost wi
 
 | What | Source | How often |
 | --- | --- | --- |
-| Trains and delays | [Transitous](https://transitous.org/api/) (non-commercial, open-source projects only) | Every 1 to 2 minutes, every 5 at night |
+| Trains and delays | [Transitous](https://transitous.org/api/) (non-commercial, open-source projects only) | Every 1 to 3 minutes, every 5 at night |
 | Weather | DWD through [Bright Sky](https://brightsky.dev/), with [Open-Meteo](https://open-meteo.com/) as backup | Every 10 minutes |
 
+- **Screen on:** the page holds a screen wake lock. Safari grants it only after one tap and drops it on reload, so also set Auto-Lock to Never on the phone.
+- **New versions:** the page compares itself with the published file once an hour and reloads only when it changed.
 - **Another station:** change `STOP`, `LAT` and `LON` at the top of the script in `index.html`. Find the ID with `https://api.transitous.org/api/v1/geocode?text=Station+name`. The direction names (Frankfurt, Hanau) are in the two buttons.
 - **Clothes:** the temperature limits are in `outfit()`. It looks at the coldest "feels like" value of the next 9 hours.
 - **Limit:** replacement buses are not shown. During construction work, check rmv.de.

@@ -81,6 +81,7 @@ nav button:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
 .row.x time,.row.x .to{text-decoration:line-through;color:var(--on-2)}
 .note{font-size:calc(20*var(--u));font-weight:600;padding:calc(20*var(--u)) 0}
 #stale{margin-top:calc(10*var(--u));padding:calc(5*var(--u)) calc(10*var(--u));border-radius:calc(6*var(--u));background:var(--red);color:#fff;font-weight:600}
+#hint{position:fixed;z-index:1;left:calc(var(--l) + 14*var(--u));right:calc(var(--r) + 14*var(--u));bottom:calc(var(--b) + 5*var(--u));min-height:44px;padding:calc(8*var(--u));border:0;border-radius:calc(10*var(--u));background:var(--yellow);color:#0b1d4a;font:inherit;font-weight:600;cursor:pointer}
 [hidden]{display:none!important}
 
 /* Weather */
@@ -106,6 +107,7 @@ footer a{color:inherit}
 
 /* Landscape: trains left, weather right */
 @media (orientation:landscape){
+  #hint{left:auto;width:calc(300*var(--u))}
   :root{--u:min(calc((100vw - var(--l) - var(--r)) / 760), calc((100dvh - var(--b)) / 372))}
   body{flex-direction:row}
   #trains{flex:1.28;padding:calc(8*var(--u)) calc(20*var(--u)) calc(var(--b) + 4*var(--u)) calc(max(var(--l),14*var(--u)) + 4*var(--u))}
@@ -162,6 +164,8 @@ footer a{color:inherit}
   <footer><span id="updated"></span>Trains: <a href="https://transitous.org/sources/">Transitous</a> · Weather: <a href="https://brightsky.dev/">DWD, Bright Sky</a> · <a href="/impressum/">Contact</a></footer>
 </section>
 
+<button id="hint" hidden></button>
+
 <script>
 {
 /* ---------- Settings ---------- */
@@ -202,6 +206,7 @@ const shortName = n => String(n ?? '')
   .replace(/ Bahnhof$/, '').replace(/ \(Main\)$/, '');
 
 async function loadTrains(){
+  loadTrains.last = Date.now();
   try {
     const j = await getJSON(`${TRAINS}stoptimes?stopId=${encodeURIComponent(STOP)}&n=16&mode=RAIL`);
     trains = {at: Date.now(), list: j.stopTimes.filter(s => s.place.departure).map(s => ({
@@ -214,11 +219,11 @@ async function loadTrains(){
     store.set('trains', trains);
   } catch { trainError = true; }
   draw();
-  // Every minute shortly before a train, otherwise every two. Easy on the free service at night.
-  const soon = trains.list.some(t => t.dep > Date.now() && t.dep - Date.now() < 12 * MIN);
+  // Every minute in the 10 minutes before your train, otherwise every three. Easy on the free service.
+  const soon = trains.list.some(t => t.dir === dir && t.dep > Date.now() && t.dep - Date.now() < 10 * MIN);
   const h = hourOf(Date.now());
   clearTimeout(loadTrains.t);
-  loadTrains.t = setTimeout(loadTrains, trainError ? MIN : h >= 1 && h < 4 ? 5 * MIN : soon ? MIN : 2 * MIN);
+  loadTrains.t = setTimeout(loadTrains, trainError ? MIN : h >= 1 && h < 4 ? 5 * MIN : soon ? MIN : 3 * MIN);
 }
 
 async function loadRoute(t){
@@ -304,6 +309,7 @@ async function fromOpenMeteo(){                 // backup if DWD can't be reache
       gust: h.wind_gusts_10m[i], kind: kind(h.weather_code[i]), sun: !!h.is_day[i] && h.weather_code[i] < 2}))};
 }
 async function loadWeather(){
+  loadWeather.last = Date.now();
   let ok = false;
   for (const source of [fromDWD, fromOpenMeteo]) {
     try {
@@ -420,27 +426,56 @@ function draw(){
   document.documentElement.style.setProperty('--dy', Math.round(Math.sin(a) * 2) + 'px');
 }
 
-let lock = null;
-async function stayAwake(){
-  if (document.hidden || lock && !lock.released) return;
-  try { lock = await navigator.wakeLock?.request('screen'); } catch {}   // not allowed in Low Power Mode
+/* Keep the screen on. Safari allows this only after one tap; after that the page can renew it by itself. */
+let lock = null, asking = false;
+const awake = () => !!lock && !lock.released;
+async function stayAwake(tapped){
+  if (document.hidden || awake() || asking) return;
+  let hint = 'Tap once to keep the screen on';
+  if (!navigator.wakeLock) {
+    if (tapped) store.set('hintSeen', true);
+    hint = store.get('hintSeen') ? '' : 'Set Auto-Lock to Never in Settings, then tap here';
+  } else {
+    asking = true;
+    try { lock = await navigator.wakeLock.request('screen'); hint = ''; lock.addEventListener('release', () => stayAwake()); }
+    catch { if (tapped) hint = 'Turn off Low Power Mode, then tap here'; else if (!$('hint').hidden) hint = $('hint').textContent; }
+    asking = false;
+  }
+  $('hint').textContent = hint; $('hint').hidden = !hint;
 }
 
 $('west').parentNode.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (b) { dir = b.dataset.dir; store.set('dir', dir); draw(); }
 });
-addEventListener('click', stayAwake);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { stayAwake(); loadTrains(); loadWeather(); } });
-addEventListener('online', () => { loadTrains(); loadWeather(); });
+addEventListener('click', () => stayAwake(true));
 
-// Pick up new versions of this page once a night, but only when the site is reachable
-const opened = Date.now();
-setInterval(async () => {
-  if (hourOf(Date.now()) === 3 && Date.now() - opened > 5 * HOUR) {
-    try { if ((await fetch(location.pathname, {method: 'HEAD', cache: 'no-store'})).ok) location.reload(); } catch {}
-  }
-}, 20 * MIN);
+function refresh(){ stayAwake(); loadTrains(); loadWeather(); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+addEventListener('online', refresh);
+addEventListener('pageshow', e => { if (e.persisted) refresh(); });
+
+// Safety net: iPhones can pause timers. If an update is overdue or the screen lock was lost, start again.
+setInterval(() => {
+  if (document.hidden) return;
+  const now = Date.now();
+  if (now - loadTrains.last > 6 * MIN) loadTrains();
+  if (now - loadWeather.last > 12 * MIN) loadWeather();
+  stayAwake();
+}, 20000);
+
+// Load a new version of this page when there is one. Never reload without a reason: that would need a new tap.
+let version = null;
+async function checkVersion(){
+  try {
+    const r = await fetch(location.pathname, {cache: 'no-store'});
+    if (!r.ok) return;
+    const html = await r.text();
+    if (version && html !== version && html.includes('id="clock"')) location.reload();
+    version = html;
+  } catch {}
+}
+checkVersion(); setInterval(checkVersion, HOUR);
 
 draw(); setInterval(draw, 1000);
 loadTrains(); loadWeather(); stayAwake();
