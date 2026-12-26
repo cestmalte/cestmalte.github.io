@@ -674,6 +674,7 @@ window.X2 = (() => {
         <h2>Travel Atlas</h2>
         <p>Colour the world by what matters for your next visit: visa rules for your passport, safety, budget, weather, plugs and more. Tap any country for its card.</p>
         <p class="small">Values marked <span class="estimate">Estimate</span> are researched, not official. Always check official sources before you travel.</p>
+        <p>Questions or ideas? Write to me on <a href="https://www.instagram.com/cestmalte/" target="_blank" rel="noopener">Instagram</a> or <a href="https://wa.me/4915771808717" target="_blank" rel="noopener">WhatsApp</a>.</p>
         <p class="small"><a href="/impressum/">Legal notice (Impressum)</a></p>
       </section>
       <section data-pane="privacy" ${tab === "privacy" ? "" : "hidden"}>
