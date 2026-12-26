@@ -41,15 +41,16 @@
   --ink:#eef2fc; --ink-2:#a3b2d3; --paper:#000; --soft-ink:#94a2c0; --rule:#1c2436;
   --far:#0b1738; --near:#0a1129; --wood:#060b1c; --metal:#4a5c85; --glass:#ffdf8c; --slab:#26324f;
   --sun:#e6ebf7; --late:#ff8f82; --cloud:#24345c; --train:#b3261e; --train-2:#7d1813;
-  --board:#000; --b-ink:#eef2fc; --b-ink-2:#94a2c0; --b-rule:#243050; --b-late:#ff9d91; --pill:#eef2fc; --pill-ink:#a81a13;
+  --board:#0d1c4d; --b-ink:#eef2fc; --b-ink-2:#a6b5dc; --b-rule:#ffffff24; --b-late:#ff9d91; --pill:#eef2fc; --pill-ink:#a81a13;
   --blue:#5b95f5; --red:#d6453b; --yellow:#e0b43a; --pale:#8d9cba}
 .dark.grey{--sky-a:#000;--sky-b:#0e1626;--sky-c:#33415f;--far:#0f182b}
 .dark.glow{--sky-a:#000;--sky-b:#1b1a45;--sky-c:#a04f52;--far:#33204a;--near:#1c1533;--wood:#110e22}
 .late body{opacity:.68} /* softer between 22:00 and 06:00 */
 
 *{box-sizing:border-box;margin:0;min-width:0}
+html.late{background:#000!important}
 html{background:var(--board);-webkit-text-size-adjust:100%}
-.late{background:#000}
+
 body{height:100dvh;overflow:hidden;display:flex;flex-direction:column;background:var(--board);color:var(--ink);
   font:500 calc(18*var(--u))/1.25 Barlow,"DIN Alternate","Helvetica Neue",Arial,sans-serif;
   -webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -125,19 +126,27 @@ footer a{color:inherit;text-decoration:none}
 
 @media (orientation:portrait) and (max-width:600px){#full{display:none!important}} /* iPhones can't use it */
 
-/* Landscape: sky left, platform display right */
+/* Landscape: one picture across the whole screen, trains written into the sky on the right */
 @media (orientation:landscape){
   :root{--u:min(calc((100vw - var(--l) - var(--r)) / 800), calc(100dvh / 390))}
-  body{flex-direction:row}
-  #top{flex:1.08;padding:calc(6*var(--u)) calc(20*var(--u)) 0 calc(max(var(--l),18*var(--u)) + 4*var(--u))}
-  #board{flex:1;display:flex;flex-direction:column;justify-content:center;padding:calc(10*var(--u)) calc(max(var(--r),18*var(--u)) + 4*var(--u)) calc(var(--b) + 10*var(--u)) calc(24*var(--u))}
-  #clock{font-size:calc(84*var(--u))}
+  #top{position:absolute;inset:0;padding:calc(8*var(--u)) 0 0 calc(max(var(--l),18*var(--u)) + 6*var(--u))}
+  #top>.shift{width:calc(346*var(--u))}
+  #board{position:absolute;inset:0 0 auto auto;width:calc(max(var(--r),18*var(--u)) + 384*var(--u));background:none;
+    padding:calc(20*var(--u)) calc(max(var(--r),18*var(--u)) + 6*var(--u)) 0 calc(14*var(--u));
+    --b-ink:var(--ink);--b-ink-2:var(--ink-2);--b-rule:color-mix(in srgb,var(--ink) 22%,transparent);--b-late:var(--late);--pill:var(--red);--pill-ink:#fff}
+  #clock{font-size:calc(88*var(--u))}
   #temp{font-size:calc(50*var(--u))}
   #wear{margin-top:calc(4*var(--u))}
   #rain{height:calc(42*var(--u));margin-top:calc(2*var(--u))}
-  .orb{bottom:calc(150*var(--u));width:calc(130*var(--u));height:calc(89*var(--u))}
-  #scene{width:calc(332*var(--u));height:calc(172.8*var(--u));margin-left:calc(-166*var(--u))}
-  footer{right:calc(max(var(--r),18*var(--u)) + 4*var(--u))}
+  .count{font-size:calc(104*var(--u));margin-top:0}
+  .count.long{line-height:1.686}
+  .when{margin-top:calc(3*var(--u))}
+  .to{margin-top:calc(3*var(--u))}
+  .then{margin-top:calc(5*var(--u))}
+  .orb{right:auto;left:calc(max(var(--l),18*var(--u)) + 268*var(--u));bottom:calc(136*var(--u));width:calc(124*var(--u));height:calc(85*var(--u))}
+  #top:has(#rain:not([hidden])) .orb{bottom:calc(84*var(--u))}
+  #scene{left:calc(max(var(--l),18*var(--u)) - 8*var(--u));margin-left:0;width:calc(332*var(--u));height:calc(172.8*var(--u))}
+  footer{right:calc(max(var(--r),18*var(--u)) + 6*var(--u));bottom:auto;top:calc(4*var(--u))}
   #hint{left:auto;width:calc(310*var(--u))}
 }
 @media (prefers-reduced-motion:reduce){.fall{animation:none}#toWest,#toEast,#tools,footer{transition:none}}
@@ -422,15 +431,15 @@ function sceneArt(dark, wet){
   const lit = (x, y) => `<path stroke="${dark ? '#ffdf8c' : '#fff'}" stroke-width="1.600" stroke-dasharray="1.600 3.400" opacity="${dark ? .75 : .3}" d="M${x} ${y}V130"/>`;
   const hanau = '<path fill="var(--far)" d="M150 150v-20l9-9 9 9v6l8-8 9 8v-26l3-3v-20l5-12 5 12v20l3 3v24l10-9 10 9v7l9-8 9 8v9z"/>' + lit(193, 104);
   const tree = (x, y, h) => `<path fill="var(--wood)" d="M${x} ${y - 34 * h}q${9 * h} ${5 * h} ${7 * h} ${15 * h}t-${5 * h} ${10 * h}v${9 * h}h-${4 * h}v-${9 * h}q-${8 * h}-1-${5 * h}-${10 * h}t${7 * h}-${15 * h}z"/>`;
-  const masts = [-290, -140, 10, 160, 350, 500, 650].map(x => `<path d="M${x} 164v-52h16M${x} 122l12-10"/>`).join('');
+  const masts = [-290, -140, 10, 160, 350, 500, 650, 800, 950, 1100, 1250].map(x => `<path d="M${x} 164v-52h16M${x} 122l12-10"/>`).join('');
   const train = (id, x, y, flip) => `<g id="${id}"><g transform="translate(${x} ${y})${flip ? ' scale(-1 1)' : ''}">${dark ? '<path fill="#ffdf8c" opacity=".16" d="M2 27-70 18v20z"/>' : ''}${car(0, 108, true)}${car(110, 100)}${car(212, 100)}${car(314, 100)}<circle cx="5" cy="27" r="2" fill="#fff3cf"/></g></g>`;
   return `<svg id="scene" viewBox="0 0 390 203">
     <g transform="translate(-158 -33.100) scale(1.240)">${frankfurt(dark, lit)}</g>
     <g transform="translate(232 48.300) scale(.65)">${hanau}</g>
-    <path fill="var(--near)" d="M-500 203V136C-300 122-80 138 40 138S200 134 300 128 480 122 620 132 800 136 990 126v77z"/>
-    ${tree(-60, 158, .9)}${tree(-34, 158, .7)}${tree(352, 158, .8)}${tree(376, 158, 1)}${tree(440, 158, .75)}
-    <g fill="none" stroke="var(--metal)" stroke-width="1.500" opacity=".5">${masts}<path d="M-500 114H990"/></g>
-    <path stroke="var(--metal)" stroke-width="2" d="M-500 164.500H990"/>
+    <path fill="var(--near)" d="M-500 203V136C-300 122-80 138 40 138S200 134 300 128 480 122 620 132 800 136 990 126 1300 138 1500 130v73z"/>
+    ${tree(-60, 158, .9)}${tree(-34, 158, .7)}${tree(352, 158, .8)}${tree(376, 158, 1)}${[[440, .75], [560, 1], [588, .8], [716, .9], [842, .7], [868, 1], [1020, .85], [1180, 1]].map(([x, h]) => tree(x, 158, h)).join('')}
+    <g fill="none" stroke="var(--metal)" stroke-width="1.500" opacity=".5">${masts}<path d="M-500 114H1500"/></g>
+    <path stroke="var(--metal)" stroke-width="2" d="M-500 164.500H1500"/>
     ${train('toEast', 330, 126, true)}
     ${dark ? '<radialGradient id="lamp"><stop stop-color="#ffdf8c" stop-opacity=".5"/><stop offset="1" stop-color="#ffdf8c" stop-opacity="0"/></radialGradient><circle cx="315" cy="118" r="42" fill="url(#lamp)"/>' : ''}
     <path fill="var(--slab)" d="M194 166H344v7H194z"/>
@@ -439,7 +448,7 @@ function sceneArt(dark, wet){
     <g transform="translate(140 -2)"><path fill="var(--glass)" d="M97 168v-8h2.500v8zM101 168v-8h2.500v8z"/><path fill="var(--yellow)" d="M96 162v-9q0-4 4.200-4t4.200 4v9z"/><circle cx="100.200" cy="145" r="3.400" fill="#c98d6b"/>
     ${wet && wet !== 'snow' ? '<path fill="none" stroke="var(--metal)" stroke-width="1.200" d="M106 156v-19"/><path fill="var(--red)" d="M92 140q2-11 14-11t14 11z"/>' : ''}</g>
     ${train('toWest', 200, 162)}
-    <path stroke="var(--metal)" stroke-width="2.500" d="M-500 201.500H990"/>
+    <path stroke="var(--metal)" stroke-width="2.500" d="M-500 201.500H1500"/>
   </svg>`;
 }
 
@@ -455,8 +464,9 @@ function drawScene(now, next){
   if (key !== drawScene.key) { drawScene.key = key; paint(dark, grey, look, wet); }
 
   // Both trains start at the edge of the screen 30 minutes before departure and end at the platform
-  const half = $('top').clientWidth / $('scene').clientWidth * 195;
-  for (const [id, t, way] of [['toWest', next.west, half - 23], ['toEast', next.east, -half - 117]]) {
+  const area = $('top').getBoundingClientRect(), art = $('scene').getBoundingClientRect(), unit = art.width / 390;
+  const left = (area.left - art.left) / unit, right = (area.right - art.left) / unit;
+  for (const [id, t, way] of [['toWest', next.west, right - 218], ['toEast', next.east, left - 312]]) {
     const far = t ? Math.min(1, Math.max(0, (t.dep - now) / (30 * MIN))) : 0;
     $(id).style.display = t ? '' : 'none';
     $(id).style.transform = `translateX(${(far * way).toFixed(2)}px)`;
