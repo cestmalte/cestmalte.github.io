@@ -45,7 +45,7 @@ window.FAMILIES = (() => {
       { key: "health", label: "Health", maps: [["vaccines", "Vaccines"], ["malaria", "Malaria"], ["water", "Tap water"], ["air", "Air quality"]] },
       "safety",
       { key: "lgbt", label: "LGBTQ+", maps: [["lgbt", "Laws"], ["lgbt-att", "Acceptance"]] }]],
-    ["Weather", [{ key: "weather", label: "Weather", maps: [["season", "Best time"], ["weather", "Temperature"], ["rain", "Rain"], ["sun", "Sun"]] }, "climate"]],
+    ["Weather", [{ key: "weather", label: "Weather", maps: [["season", "Travel season"], ["weather", "Temperature"], ["rain", "Rain"], ["sun", "Sun"]] }, "climate"]],
     ["Money", [{ key: "costs", label: "Costs", maps: [["budget", "Daily budget"], ["tipping", "Tipping"], ["pay", "Payment methods"]] }, { key: "rate", label: "Exchange rate", maps: [["fx", "Your rate"], ["usdeur", "USD and EUR"], ["currency", "Currencies"]] }]],
     ["On the ground", ["plugs", { key: "around", label: "Getting around", maps: [["drive", "Driving side"], ["rides", "Ride apps"]] }, "timezone"]],
     ["People & culture", [{ key: "lang", label: "Language", maps: [["langfamily", "Families"], ["english", "English proficiency"]] }, "religion", "friendly", { key: "sport", label: "Sport", maps: [["sport", "National sport"], ["sportpop", "Most popular"]] }]],
@@ -69,8 +69,8 @@ window.FAMILIES = (() => {
   window.V09_GROUPS = () => build().map(([g, es]) => [g, es.flatMap(e => e.maps.map(([id]) => id))]);
   const nameOf = id => { const e = familyOf(id), t = tabOf(id); return !e ? mode(id)?.label || id : e.key === "visa" && !t.startsWith(e.label) ? `${e.label}: ${t}` : e.maps.length < 2 ? e.label : t.startsWith(e.label) ? t : `${e.label}: ${t.replace(/^(?!LGBT|English|GDP|USD)./, c => c.toLowerCase())}`; };
   // names Malte chose for a map that stands on its own (favourites), where the tab alone says too little
-  const SOLO = { unions: "Visa-free travel", fx: "Exchange rate", usdeur: "USD and EUR acceptance", langfamily: "Language families", english: "English proficiency", sportpop: "Most popular sport", urban: "Urbanisation rate", politics: "Political left–right map", plain: "Plain", physical: "Landscape" };
-  const shortName = id => { const e = familyOf(id); return SOLO[id] || (!e || e.maps.length < 2 ? e?.label || mode(id)?.label || id : e.key === "lgbt" ? `${e.label} ${tabOf(id).toLowerCase()}` : ["visa", "city"].includes(e.key) ? `${e.label}: ${tabOf(id)}` : tabOf(id)); };
+  const SOLO = { unions: "Visa-free travel", fx: "Exchange rate", usdeur: "USD and EUR accepted", langfamily: "Language families", english: "English proficiency", sportpop: "Most popular sport", urban: "Urbanisation rate", capital: "Capital dominance", politics: "Political left–right map", plain: "Plain", physical: "Landscape" };
+  const shortName = id => { const e = familyOf(id); return SOLO[id] || (!e || e.maps.length < 2 ? e?.label || mode(id)?.label || id : e.key === "lgbt" ? `${e.label} ${tabOf(id).toLowerCase()}` : e.key === "visa" ? `${e.label}: ${tabOf(id)}` : tabOf(id)); };
   document.addEventListener("atlas:mode", ev => { const e = familyOf(ev.detail); if (e && e.maps.length > 1) ls("atlas.tab." + e.key, ev.detail); strip(); });
 
   function tabsHtml(id, cls = "fam-tabs") {
