@@ -200,7 +200,7 @@
     safety: "risk", warning: "risk", warnings: "risk", danger: "risk", crime: "safety", homicide: "safety", homicides: "safety", murder: "safety", money: "budget", cost: "budget", costs: "budget", prices: "budget",
     plug: "plugs", socket: "plugs", sockets: "plugs", language: "langfamily", languages: "langfamily", religion: "religion", driving: "drive",
     time: "timezone", "time zone": "timezone", lgbt: "lgbt", "lgbtq+": "lgbt", gay: "lgbt", malaria: "malaria", vaccine: "vaccines", health: "vaccines", capital: "capital", "life in the capital": "capital", "living in the capital": "capital", cities: "urban", "city life": "urban", "living in cities": "urban", "city dwellers": "urban", city: "urban", urban: "urban", wealth: "gdp", gdp: "gdp", rich: "gdp", mountains: "physical",
-    rivers: "physical", deserts: "physical", political: "political", borders: "plain", countries: "political",
+    rivers: "physical", deserts: "physical", borders: "plain",
     history: "history", historical: "history", "old borders": "history", empires: "history", colonies: "history", year: "history" };
 
   // locate me: a blue dot where you are. Only asks for your location when you tap the button.
@@ -346,7 +346,7 @@ window.NO_VISITOR_FX = { PRK: "Visitors can't use the North Korean won. Tours ar
   const old = c => v(c).homicide_y != null && v(c).homicide_y < OLD;
   const sm = MODES.find(m => m.id === "safety");
   if (sm) {
-    sm.label = "Homicide";   // v0.10.1: Malte asked to rename "Crime (homicides)"
+    sm.label = "Homicide rate";   // v0.10.1: Malte asked to rename "Crime (homicides)"
     // v0.10.1 fix: shade() must return the normal colour too; returning null made the map paint every recent figure grey
     sm.shade = c => { const it = sm.legend.find(l => l.key === sm.classify(c)); if (!it) return null; return old(c) ? `color-mix(in srgb, ${it.color} 60%, #cfc8bd)` : it.color; };
     const ov = sm.value; sm.value = c => { const x = ov(c); return x && old(c) ? x + " · old figure" : x; };

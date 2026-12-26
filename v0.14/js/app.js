@@ -1024,6 +1024,7 @@
     panel.querySelectorAll("button[data-id]").forEach(b => b.classList.toggle("on", b.dataset.id === state.mode.id || (!!fam && b.dataset.fam === fam)));
   }
   function setMode(id) {
+    if (id === "political") id = "plain";   // v0.14.9: Malte removed the Countries map; old links open the plain one
     state.mode = MODES.find(m => m.id === id) || MODES[0];
     window.ACTIVE_MODE = state.mode;
     renderCard();
