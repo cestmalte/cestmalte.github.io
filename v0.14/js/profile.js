@@ -19,7 +19,7 @@ window.PROFILE = (() => {
   const RIGHTS = ["Same-sex relations legal", "Partnerships recognised", "Marriage", "Adoption", "Can serve in the military", "Anti-discrimination law", "Gender identity laws"];
   const EN_KEY = c => c.en_pct >= 80 || (c.en_native && c.en_pct == null) ? "native" : c.en_pct == null ? null
     : c.en_pct >= 50 ? "e50" : c.en_pct >= 25 ? "e25" : c.en_pct >= 10 ? "e10" : "e0";
-  const EN_LABEL = { native: "English-speaking country", e50: "Most people (50–80%)", e25: "Many (25–50%)", e10: "Some (10–25%)", e0: "Few (under 10%)" };
+  const EN_LABEL = { native: "English-speaking country", e50: "Most people (50–80%)", e25: "A quarter to half (25–50%)", e10: "Some (10–25%)", e0: "Few (under 10%)" };
   const enText = c => c.english == null ? null : EN_LABEL[c.english] + (c.en_pct != null ? ` · ${Math.round(c.en_pct)}% speak English` : " · official language");
   const swap = (id, patch) => { const m = MODES.find(x => x.id === id); if (m) Object.assign(m, patch); };
   swap("lgbt", {

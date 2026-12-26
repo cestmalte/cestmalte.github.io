@@ -19,7 +19,7 @@ window.EXPLORE = (() => {
     if (window.SHEET?.state) APP.select(null);
     APP.select(c.id, { zoomIn: true });
     const b = SEASON.best(c)?.text;
-    V10.toast(`How about ${c.name}?${b && b !== "No ideal month" ? ` Best months: ${b}.` : ""}`);
+    V10.toast(`How about ${c.name}?${b && b !== "No ideal month" ? ` Best months in ${c.climate.city}: ${b}.` : ""}`);
   }
   document.addEventListener("keydown", ev => {
     if (ev.metaKey || ev.ctrlKey || ev.altKey || ev.key.toLowerCase() !== "r" || ev.target.closest?.("input, select, textarea, dialog") || window.MAP_CLICK) return;

@@ -47,8 +47,8 @@
 </head>
 <body>
   <!-- Explore 2: own copy of the /explore code (js/, css/) plus js/x2.js; core data in data/core/ (v0.10: no longer loaded from /map/) -->
-  <h1 class="visually-hidden">Travel Atlas: visas, safety and costs for every country</h1>
   <header class="topbar">
+    <h1 class="visually-hidden">Travel Atlas: visas, safety and costs for every country</h1>
     <a class="logo" href="./" title="Travel Atlas"><img src="icon.svg" alt="" width="30" height="30"><span>Travel Atlas</span></a>
     <div class="control mode-control">
       <label class="visually-hidden" for="mode">Colour the map by</label>
@@ -83,7 +83,7 @@
         <button id="zoom-out" aria-label="Zoom out">−</button>
         <button id="zoom-reset" aria-label="Reset view">⟲</button>
       </div>
-      <p class="credit">Travel Atlas by <a href="/">c’est malte</a> · <a href="#" id="about-link">About the data</a></p><!-- Impressum link: add back once /impressum/ is filled in -->
+      <p class="credit">Travel Atlas by <a href="/">c’est malte</a> · <a href="#" id="about-link">About the data</a> · <a href="/impressum/">Impressum</a> · <a href="/privacy/">Privacy</a></p>
     </section>
     <aside id="card" class="card" aria-live="polite" hidden></aside>
   </main>
@@ -128,7 +128,11 @@
   <script src="js/theme.js"></script>
   <script src="js/touch.js"></script>
   <script>
-    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js");
+      // the installed app starts at /explore/, which always leads to the newest version; this keeps that page for offline starts
+      navigator.serviceWorker.register("/explore/sw.js", { scope: "/explore/" }).catch(() => {});
+    }
   </script>
 </body>
 </html>

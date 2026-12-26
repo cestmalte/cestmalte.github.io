@@ -59,7 +59,7 @@ window.COMPARE = (() => {
     const shapes = outlines(cs), facts = cs.map(c => Object.fromEntries(GLANCE.facts(c).map(f => [f[0].replace(/^visa-p\d/, "visa"), f])));
     const fact = (k, label) => row(label, cs.map((c, i) => { const f = facts[i][k]; if (!f) return null; const m = mode(f[0]); return { text: f[2], sub: f[3], col: !["timezone", "english"].includes(k) && m ? APP.colorOf(m, c) : null }; }));
     const body = [["Your trip", fact("visa", "Visa") + fact("risk", "Travel advice") + withBest("budget", "Budget per day", -1, cs) +
-      row("Best months", cs.map(c => (SEASON.best(c) ? { html: `<b>${esc(SEASON.best(c).text)}</b>${SEASON.strip(c)}` } : null))) + fact("weather", `Now, in ${MONTHS[MONTH]}`) +
+      row("Best months", cs.map(c => (SEASON.best(c) ? { html: `<b>${esc(SEASON.best(c).text)}</b> <span class="small">in ${esc(c.climate.city)}</span>${SEASON.strip(c)}` } : null))) + fact("weather", `Now, in ${MONTHS[MONTH]}`) +
       fact("timezone", "Time now") + fact("plugs", "Your plug") + fact("water", "Tap water") + fact("english", "Language")],
     ...GROUPS.map(([g, rows]) => [g, rows.map(([id, label, dir]) => withBest(id, label, dir, cs)).join("")])];
     dlg.innerHTML = `<div class="settings cmp" style="--n:${cs.length}">
