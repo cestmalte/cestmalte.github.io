@@ -392,20 +392,34 @@
   }).on("end", ev => release(ev));
   // v0.10: endless sideways panning: keep the middle of the screen over the main copy of the world
   // (the copies look identical, so the shift is invisible) and never let the map leave the screen vertically
+  // v0.14.9: on phones the open country card hides the lower part of the map, so the map ends at the card's top edge
+  let cardTop = null;   // measured when the card rests somewhere, not on every frame
+  const mapBottom = H => (cardTop == null || cardEl.hidden || !mobileQuery.matches ? H : Math.max(H * 0.4, Math.min(H, cardTop)));
+  const measureCard = () => { cardTop = window.SHEET ? SHEET.top() - svg.node().getBoundingClientRect().top : null; };
+  // back inside the limits after the card, the window or the projection changed (never interrupts a flight to a country)
+  function settle(ms = 250) {
+    if (GLOBE || morphing || svg.node().__transition) return;
+    const t = d3.zoomTransform(svg.node()), to = wrapT(t);
+    if (to === t) return;
+    if (ms && !REDUCED) svg.transition().duration(ms).call(zoom.transform, to); else svg.call(zoom.transform, to);
+  }
+  document.addEventListener("sheet", () => { measureCard(); settle(); });
   function wrapT(t, H = svg.node().getBoundingClientRect().height, Wd = svg.node().getBoundingClientRect().width) {
     if (GLOBE || !worldW) return t;
     let x = t.x;
     const cx = (Wd / 2 - x) / t.k;
     if (cx > worldX0 + worldW) x += Math.ceil((cx - worldX0 - worldW) / worldW) * worldW * t.k;
     else if (cx < worldX0) x -= Math.ceil((worldX0 - cx) / worldW) * worldW * t.k;
-    // v0.10.1: the land's top and bottom edges can't be dragged past the screen edges (was: past the middle);
-    // when the land is shorter than the screen it stays centred
-    const span = (landY1 - landY0) * t.k;
-    // v0.11: phones keep the freer v0.10 limit (the middle of the screen stays over the map)
-    // v0.14: on Mercator the top edge stops under the search bar (there is nothing north of it)
-    const y = (PHONE || mobileQuery.matches) && flatKind === "mercator" ? Math.min(Math.min(130, H * 0.2) - landY0 * t.k, Math.max(H / 2 - landY1 * t.k, t.y))
-      : PHONE || mobileQuery.matches ? Math.min(H / 2 - worldY0 * t.k, Math.max(H / 2 - worldY1 * t.k, t.y))
-      : span <= H ? H / 2 - (landY0 + landY1) / 2 * t.k : Math.min((mobileQuery.matches ? 0 : 84) - landY0 * t.k, Math.max(H - landY1 * t.k, t.y));
+    // v0.14.9: up and down the map stops at the poles, on every screen and in both projections: no empty sea above the
+    // north pole or below the south pole. Zoomed out so far that the whole world is shorter than the screen, it stays put.
+    const top = -worldY0 * t.k, B = mapBottom(H);
+    let low = B - worldY1 * t.k, y;
+    if (low >= top) y = Math.max(top, Math.min(low, B / 2 - (landY0 + landY1) / 2 * t.k));
+    else {
+      // Mercator stretches Antarctica endlessly: stop at the last land north of it (phones: with that in the middle)
+      if (flatKind === "mercator") low = Math.min(top, Math.max(low, (PHONE || mobileQuery.matches ? H / 2 : H) - landY1 * t.k));
+      y = Math.max(low, Math.min(top, t.y));
+    }
     return x === t.x && y === t.y ? t : d3.zoomIdentity.translate(x, y).scale(t.k);
   }
   zoom.constrain((t, ext) => wrapT(t, ext[1][1] - ext[0][1], ext[1][0] - ext[0][0]));
@@ -612,7 +626,7 @@
   const HOME = { ll: [14, 36], k: 1.8 };
   function homeT() {
     const { width, height } = svg.node().getBoundingClientRect(), p = !GLOBE && isMobile() && height > width && projection(HOME.ll);
-    return p ? wrapT(d3.zoomIdentity.translate(width / 2, height / 2).scale(HOME.k).translate(-p[0], -p[1])) : d3.zoomIdentity;
+    return p ? wrapT(d3.zoomIdentity.translate(width / 2, height / 2).scale(HOME.k).translate(-p[0], -p[1])) : wrapT(d3.zoomIdentity);
   }
 
   // ---- spinning globe ------------------------------------------------------
@@ -716,6 +730,7 @@
     const svgTop = svg.node().getBoundingClientRect().top;
     const bottom = isMobile() && !cardEl.hidden ? (window.SHEET ? Math.max(top + 120, SHEET.top() - svgTop) : fullH * 0.42) : fullH;
     const height = bottom - top;
+    if (isMobile()) measureCard();
     // v0.11: on wide screens the card floats over the right of the map: centre in the part left of it
     const vw = !isMobile() && !cardEl.hidden ? Math.max(200, cardEl.getBoundingClientRect().left - svg.node().getBoundingClientRect().left) : width;
     let [[x0, y0], [x1, y1]] = path.bounds({ type: "FeatureCollection", features: fs });
@@ -952,6 +967,7 @@
     if (open) { renderCard(); cardEl.scrollTop = 0; }
     paint();
     if (zoomIn && open) zoomTo(id, part);
+    if (!open) settle();
     writeHash();
   }
   cardEl.addEventListener("click", ev => { if (ev.target.closest(".card-close")) select(null); });
@@ -1182,7 +1198,7 @@
   };
 
   window.addEventListener("hashchange", readHash);
-  window.addEventListener("resize", layout);
+  window.addEventListener("resize", () => { layout(); if (!cardEl.hidden) measureCard(); settle(0); });
   svg.classed("globe", GLOBE);
   viewBtn.textContent = GLOBE ? "Flat" : "Globe";
   layout();
