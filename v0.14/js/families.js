@@ -99,7 +99,7 @@ window.FAMILIES = (() => {
   function favs() {
     let l = null; try { l = JSON.parse(ls("atlas.favs")); } catch { /* broken entry */ }
     if (!Array.isArray(l)) { const rec = window.X2?.recommended?.() || []; l = rec.length ? ["visited", ...rec.filter(x => x !== "visited")] : START; }   // the interests of earlier versions become favourites
-    return [...new Set(l.map(x => (x === "political" ? "plain" : x)))].filter(mode);   // the Countries map was removed in v0.14.9
+    return [...new Set(l.map(x => (x === "political" ? "plain" : x)))].filter(mode);   // the Countries map was removed in v0.14.10
   }
   function setFavs(l) { ls("atlas.favs", JSON.stringify(l)); document.dispatchEvent(new CustomEvent("atlas:favs")); }
   const toggleFav = id => { const f = favs(), on = f.includes(id); setFavs(on ? f.filter(x => x !== id) : [...f, id]); return !on; };
