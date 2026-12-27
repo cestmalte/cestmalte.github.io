@@ -1,1 +1,41 @@
 /* v0.17: Storm tracks (js/storms.js) */
+:root { --storm-land: #16263b; --storm-sea: #06101f; --storm-line: #86a5cc; }
+#map[data-mode="storms"], :root[data-theme="dark"] #map[data-mode="storms"] { background: radial-gradient(120% 95% at 50% 45%, #0c2038, var(--storm-sea) 74%); }
+#world[data-mode="storms"] .sphere { fill: transparent !important; stroke: none; }
+#map.globe #world[data-mode="storms"] .sphere { fill: #0a1c33 !important; stroke: #2b4a72; stroke-width: 1px; }
+#world[data-mode="storms"] :is(.graticule, .rapa-nui) { display: none; }
+#world[data-mode="storms"] .country { fill: var(--storm-land) !important; stroke: var(--storm-line); stroke-opacity: .28; stroke-width: .6px; }
+#world[data-mode="storms"] .country.hover:not(.hover-line) { fill: #20354f !important; }
+#world[data-mode="storms"] .country.hover-line { stroke: #dbe9ff; stroke-opacity: .85; stroke-width: 1.2px; }
+#world[data-mode="storms"] .country.selected { fill: #2a4569 !important; stroke: #fff; stroke-opacity: .8; stroke-width: 1px; filter: none; }   /* no golden glow: here gold says how often a storm comes */
+#world[data-mode="storms"] .dot { stroke: var(--storm-line); stroke-opacity: .4; }
+#world[data-mode="storms"] .dot:is(.hover, .selected) { stroke: #dbe9ff; stroke-opacity: 1; }
+
+.st-legend { padding-top: 10px; }
+.st-line { margin: 0 0 8px; font-size: 13px; line-height: 1.4; }
+.legend .st-key { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
+.legend .st-key li { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; font-size: 13px; line-height: 1.35; }
+.st-key i { flex: none; width: 18px; height: 5px; border-radius: 3px; } .st-key small { margin-left: auto; color: var(--muted); font-size: 12px; }
+.st-top { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; } .st-top > span { flex: 1 0 100%; color: var(--muted); font-size: 12px; }
+.st-top button { min-height: 32px; margin: 0; padding: 4px 10px; border: 1px solid var(--rule); border-radius: 10px; background: none; color: inherit; font: 600 12.5px/1.25 var(--sans); text-align: left; cursor: pointer; }
+.st-top button:hover { border-color: var(--ink); } .st-top small { display: block; font-weight: 400; color: var(--muted); font-size: 11.5px; }
+
+/* the bar: Year / Month next to the slider. It lies on a picture that always moves, so no blur behind it: that would be worked out again for every frame */
+.storm-bar { max-width: 460px; -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--panel); }
+.storm-bar .yb-year { min-width: 2.5em; }
+.storm-bar .st-date { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.year-bar .st-by { flex: none; display: grid; gap: 2px; padding: 2px; border-radius: 9px; background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.year-bar .st-by button { all: unset; box-sizing: border-box; position: relative; padding: 2px 9px; border-radius: 7px; font: 600 11.5px/17px var(--sans); color: var(--muted); text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.year-bar .st-by button::after { content: none; }
+.year-bar .st-by button[aria-pressed="true"] { background: var(--ink); color: var(--panel); }
+.year-bar .st-by button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+@media (max-width: 760px) { .storm-bar { width: min(330px, calc(100% - 80px)); } .year-bar .st-by button { padding: 5px 8px; } }
+
+/* tooltip: a year in twelve bars */
+.st-year { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; width: 168px; margin-top: 6px; }
+.st-year i { display: flex; flex-direction: column; justify-content: flex-end; height: 40px; font-style: normal; text-align: center; }
+.st-year b { display: block; border-radius: 2px 2px 0 0; } .st-year span { font: 9.5px/12px var(--sans); color: var(--muted); border-top: 1px solid var(--rule); }
+.st-year .on span { color: var(--ink); font-weight: 700; }
+.st-dot { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; }
+/* the dot of a territory would take the colour of its whole country (Guam that of the USA); its own coast glows instead */
+#world[data-mode="storms"] .dot-part { fill: var(--storm-land) !important; }
