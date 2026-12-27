@@ -8,7 +8,7 @@
     window.PROFILE ? PROFILE.visited() : d3.json(BASE + "data/core/visited.json"),
     d3.json(BASE + "data/core/countries.json").catch(() => ({})),
     d3.json(BASE + "data/core/wonders.json").catch(() => []),
-    d3.json("/v0.14/data/fx.json").catch(() => d3.json("data/fx.json")).catch(() => null),
+    d3.json("data/fx.json").catch(() => null),
     // Explore 2: regions where the UK FCDO advises against travel (shown on the travel-warnings map)
     d3.json("data/regions.topo.json").then(t => topojson.feature(t, t.objects[Object.keys(t.objects)[0]]).features).catch(() => []),
   ]);
@@ -384,7 +384,7 @@
     const t = ev.transform, kChanged = t.k !== state.k;
     state.k = t.k;
     zg.attr("transform", t);
-    window.NAMES?.frame(); window.HISTDRAW?.frame(false, 0, true);
+    window.NAMES?.frame(); window.HISTDRAW?.frame(false, 0, true); window.NIGHT?.frame();
     track(ev);
     flatMoving();
     if (kChanged) {   // v0.10: only on zoom, not on every pan frame (these restyle or repaint the whole map)
@@ -655,7 +655,7 @@
     stopSpin();
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) { setGlobe(false, { remember: false }); done?.(); return; }
     morphing = true;
-    window.NAMES?.clear();
+    window.NAMES?.clear(); window.NIGHT?.hide();
     fitFlat();
     const r0 = globeProj.rotate(), s0 = globeProj.scale(), t0 = globeProj.translate();
     const s1 = flatProj.scale(), t1 = flatProj.translate();
@@ -777,6 +777,7 @@
   const expanded = new Set();  // legend rows opened into sub-rows (religion branches)
   function paint() {
     svg.attr("data-mode", state.mode.id);   // v0.10: lets CSS hide borders on the start maps
+    g.attr("data-mode", state.mode.id);     // v0.15.6: also on the world itself: its copies left and right only see styles that start here
     // v0.11.1: the Visited map always shows borders again (Malte undid the v0.10.1 "no borders until you mark a country")
     extraLayers.forEach(l => l.draw(path, false));
     countryPaths.filter(d => d.properties.id).style("fill", d => colorFor(d.properties.id))
@@ -839,7 +840,7 @@
     PANEL.head(m, F && !m.hidden ? F.starHtml(m.id) : "");
     PANEL.key(m, m.noRows ? [] : m.legend.filter(l => m.keepEmpty || l.keep || counts.get(l.key)).map(l => ({ ...l, n: counts.get(l.key) || 0 })));
     PANEL.body.innerHTML = `${F ? F.tabsHtml(m.id) : ""}${m.header || ""}${list ? `<ul>${list}</ul>` : ""}${m.footer || ""}
-      <div class="lg-foot">${m.noRows || m.hidden || m.within ? "" : `<button type="button" class="see-list" data-list>${PANEL.ICON.list}See the list</button>`}${window.REGIONS?.linkHtml(m) || ""}${aboutMap(m)}</div>${m.hidden ? "" : PANEL.favs(m)}`;
+      <div class="lg-foot">${m.noRows || m.hidden || m.within ? "" : `<button type="button" class="see-list" data-list>${PANEL.ICON.list}See the list</button>`}${window.REGIONS?.linkHtml(m) || ""}${aboutMap(m)}</div>`;
     legendEl.querySelectorAll("button.expand").forEach(b => b.onclick = ev => {
       ev.stopPropagation();
       const k = b.dataset.parent;
@@ -995,8 +996,8 @@
     writeHash();
   }
   cardEl.addEventListener("click", ev => { if (ev.target.closest(".card-close")) select(null); });
-  // v0.15: phones open the map list from the map's name in the bottom panel
-  legendEl.addEventListener("click", ev => { if (ev.target.closest(".lg-pick")) { ev.stopPropagation(); openPanel(true); } });
+  // v0.15: phones open the map list from the bottom panel: the map's name or "All maps"
+  legendEl.addEventListener("click", ev => { if (ev.target.closest(".lg-pick, .lg-all")) { ev.stopPropagation(); openPanel(true); } });
   svg.on("click", ev => { if (state.mode.click && !ev.target.closest?.(".country, .dot, .wonder, use")) { state.mode.click(evLonLat(ev), ev); return; } if (atSea(ev) && touched() && pinInfo(ev, null)) return; if (ev.target === svg.node() || ev.target.classList.contains("sphere")) select(null); });
 
   // Mode picker

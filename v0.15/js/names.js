@@ -71,12 +71,13 @@ window.NAMES = (() => {
   // which names fit at 1x, 2x, 4x and 8x zoom
   function place(path) {
     const proj = path.projection(), globe = APP.globe, scale = proj.scale();
-    const key = [globe, scale.toFixed(2), proj.translate(), globe && proj.rotate(), globe && APP.k].join();
+    const night = APP.state.mode.id === "night";   // the Night map names only cities, the biggest ones from 2x zoom
+    const key = [night, globe, scale.toFixed(2), proj.translate(), globe && proj.rotate(), globe && APP.k].join();
     if (key === lastKey) return;
     lastKey = key;
     const r = globe && proj.rotate(), front = ll => !globe || d3.geoDistance(ll, [-r[0], -r[1]]) < 1.25;
     const pos = l => (front(l.ll) ? proj(l.ll) : null);
-    const cs = countries.map(l => ({ ...l, p: pos(l) })).filter(l => l.p), ts = cities.map(l => ({ ...l, p: pos(l) })).filter(l => l.p);
+    const cs = (night ? [] : countries).map(l => ({ ...l, p: pos(l) })).filter(l => l.p), ts = cities.map(l => ({ ...l, p: pos(l) })).filter(l => l.p);
     tiers = new Map();
     for (const k of globe ? [APP.k] : TIERS) {
       const boxes = [], out = [], z = globe ? 1 : k, unit = scale / 1000 * z;   // screen pixels per label unit at this zoom
@@ -90,8 +91,8 @@ window.NAMES = (() => {
         if (w > room * 1.3 && !(k >= 8 && room < 60) && !(k >= 4 && room < 14)) continue;
         tryPlace(l, w, 15, 0, room < 16);   // too small for its shape: the name goes below the dot
       }
-      if (k >= 4) for (const l of ts) {
-        if (l.kind === 0 ? (P.labels[l.id]?.[2] || 0) * unit < 46 : k < 8 || l.kind > 2) continue;
+      if (k >= 4 || (night && k >= 2)) for (const l of ts) {
+        if (night ? l.pop < (k >= 8 ? 0 : k >= 4 ? 2000 : 8000) : l.kind === 0 ? (P.labels[l.id]?.[2] || 0) * unit < 46 : k < 8 || l.kind > 2) continue;
         tryPlace(l, l.n.length * 5.6 + 12, 13, 1);
       }
       tiers.set(k, out);

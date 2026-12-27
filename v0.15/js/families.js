@@ -41,7 +41,7 @@ window.FAMILIES = (() => {
   const visaMaps = () => MODES.filter(m => m.id.startsWith("visa-p")).map((m, i, a) => [m.id, a.length > 1 ? m.label.replace(/ passport$/, "") : "Your passport"]);
   const defs = () => [
     ["Personal", ["visited"]],
-    ["World", [{ key: "world", label: "World map", maps: [["plain", "Plain"], ["physical", "Landscape"]] }, "history", "explorers"]],
+    ["World", [{ key: "world", label: "World map", maps: [["plain", "Plain"], ["physical", "Landscape"], ["night", "Night"]] }, "history", "explorers"]],
     ["Before you go", [{ key: "visa", label: "Visa", maps: [...visaMaps(), ["unions", "Visa-free travel"]] }, "risk",
       { key: "health", label: "Health", maps: [["vaccines", "Vaccines"], ["malaria", "Malaria"], ["water", "Tap water"], ["air", "Air quality"]] },
       "safety",
@@ -70,7 +70,7 @@ window.FAMILIES = (() => {
   window.V09_GROUPS = () => build().map(([g, es]) => [g, es.flatMap(e => e.maps.map(([id]) => id))]);
   const nameOf = id => { const e = familyOf(id), t = tabOf(id); return !e ? mode(id)?.label || id : e.key === "visa" && !t.startsWith(e.label) ? `${e.label}: ${t}` : e.maps.length < 2 ? e.label : t.startsWith(e.label) ? t : `${e.label}: ${t.replace(/^(?!LGBT|English|GDP|USD)./, c => c.toLowerCase())}`; };
   // names Malte chose for a map that stands on its own (favourites), where the tab alone says too little
-  const SOLO = { unions: "Visa-free travel", fx: "Exchange rate", usdeur: "USD and EUR accepted", langfamily: "Language families", english: "English proficiency", sportpop: "Most popular sport", urban: "Urbanisation rate", capital: "Capital dominance", politics: "Political left–right map", plain: "Plain", physical: "Landscape" };
+  const SOLO = { unions: "Visa-free travel", fx: "Exchange rate", usdeur: "USD and EUR accepted", langfamily: "Language families", english: "English proficiency", sportpop: "Most popular sport", urban: "Urbanisation rate", capital: "Capital dominance", politics: "Political left–right map", plain: "Plain", physical: "Landscape", night: "Night" };
   const shortName = id => { const e = familyOf(id); return SOLO[id] || (!e || e.maps.length < 2 ? e?.label || mode(id)?.label || id : e.key === "lgbt" ? `${e.label} ${tabOf(id).toLowerCase()}` : e.key === "visa" ? `${e.label}: ${tabOf(id)}` : tabOf(id)); };
   document.addEventListener("atlas:mode", ev => { const e = familyOf(ev.detail); if (e && e.maps.length > 1) ls("atlas.tab." + e.key, ev.detail); });
 
