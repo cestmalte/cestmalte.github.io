@@ -48,7 +48,7 @@ window.NIGHT = (() => {
     get header() { return `<div class="night-key"><i></i><p><span>Dark</span><span>Bright city</span></p></div><ul class="night-sky">${on ? skyHtml() : ""}</ul>`; },
     classify: c => (c ? "l" : null),
     value: c => c.subregion || c.region || null,
-    note: "Where people live, seen from space after dark. Not every light is a city: oil and gas fields burn off gas, and fishing fleets light up the sea. Zoom in for city names, tap a country for its card. The sun and the moon stand over the places where they are right overhead at this moment. The lighter half of the map has daylight now; its city lights are shown all the same.",
+    note: "Where people live, seen from space after dark. Not every light is a city: oil and gas fields burn off gas, and at sea you see fishing fleets with their bright lamps (as they were in 2012; the lights on land are from 2016). Zoom in for city names, tap a country for its card. The sun and the moon stand over the places where they are right overhead at this moment. The lighter half of the map has daylight now; its city lights are shown all the same.",
   });
 
   const VERT = `#version 300 es
