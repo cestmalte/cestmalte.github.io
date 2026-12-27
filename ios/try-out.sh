@@ -34,7 +34,8 @@ start() {
 ME='localStorage.setItem("worldmap.profile.v1", JSON.stringify({passports:["DEU"],home:"DEU",plug:null,visited:["DEU","FRA","ITA","ESP","JPN","PRT","NLD","AUT","THA","USA"],wonders:[]}));localStorage.setItem("atlas.holdhint","1");'
 WAIT='await new Promise(r => setTimeout(r, 1500));'
 
-start "iPhone 18 Pro Max" phone; P=$(cat "$OUT/udid")
+PHONE=$(xcrun simctl list devices available | sed -n "s/^ *\(iPhone [0-9]* Pro Max\) (.*/\1/p" | sort -V | tail -1)
+start "$PHONE" phone; P=$(cat "$OUT/udid")
 try "$P" phone-first-start 'return "ready " + Object.keys(COUNTRIES).length'
 expect phone-first-start "ready 19"
 try "$P" phone-bridge "$ME"'

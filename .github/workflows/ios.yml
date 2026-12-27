@@ -9,7 +9,12 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: xcode-27
+    # the newest Xcode, and the one before it, which starts sooner when GitHub is busy
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [xcode-27, macos-26]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -31,5 +36,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: iphone-app-pictures
+          name: iphone-app-pictures-${{ matrix.runner }}
           path: ${{ runner.temp }}/pictures
