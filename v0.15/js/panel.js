@@ -156,7 +156,9 @@ window.PANEL = (() => {
     if (!drag?.active) { drag = null; return; }
     const d = drag; drag = null; eat = performance.now() + 400;
     const [t0, y0] = d.s[0], [t1, y1] = d.s[d.s.length - 1], v = t1 > t0 ? (y1 - y0) / (t1 - t0) : 0, p = d.p ?? d.p0;
-    settle(v < -.3 ? (p > 0 ? "open" : "key") : v > .3 ? (p > 0 ? "key" : "mini") : p > d.H * .4 ? "open" : p < (d.p0 < 0 ? 24 - d.E : 0) - (d.p0 < 0 ? 0 : 1) * Math.min(d.E / 2, 32) ? "mini" : "key", sizes());
+    // a slow pull: about 30 px are enough to leave the folded panel or the single line
+    const down = d.p0 < 0 ? p < 24 - d.E : p < -Math.min(d.E / 2, 32);
+    settle(v < -.3 ? (p > 0 ? "open" : "key") : v > .3 ? (p > 0 ? "key" : "mini") : p > d.H * .4 ? "open" : down ? "mini" : "key", sizes());
   };
   el.addEventListener("touchend", end); el.addEventListener("touchcancel", end);
   // a touch on the map folds it again

@@ -384,7 +384,7 @@
     const t = ev.transform, kChanged = t.k !== state.k;
     state.k = t.k;
     zg.attr("transform", t);
-    window.NAMES?.frame(); window.HISTDRAW?.frame(false, 0, true);
+    window.NAMES?.frame(); window.HISTDRAW?.frame(false, 0, true); window.NIGHT?.frame();
     track(ev);
     flatMoving();
     if (kChanged) {   // v0.10: only on zoom, not on every pan frame (these restyle or repaint the whole map)
@@ -655,7 +655,7 @@
     stopSpin();
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) { setGlobe(false, { remember: false }); done?.(); return; }
     morphing = true;
-    window.NAMES?.clear();
+    window.NAMES?.clear(); window.NIGHT?.hide();
     fitFlat();
     const r0 = globeProj.rotate(), s0 = globeProj.scale(), t0 = globeProj.translate();
     const s1 = flatProj.scale(), t1 = flatProj.translate();
@@ -777,6 +777,7 @@
   const expanded = new Set();  // legend rows opened into sub-rows (religion branches)
   function paint() {
     svg.attr("data-mode", state.mode.id);   // v0.10: lets CSS hide borders on the start maps
+    g.attr("data-mode", state.mode.id);     // v0.15.6: also on the world itself: its copies left and right only see styles that start here
     // v0.11.1: the Visited map always shows borders again (Malte undid the v0.10.1 "no borders until you mark a country")
     extraLayers.forEach(l => l.draw(path, false));
     countryPaths.filter(d => d.properties.id).style("fill", d => colorFor(d.properties.id))
