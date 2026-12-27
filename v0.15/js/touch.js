@@ -57,3 +57,17 @@
   const bar = document.querySelector(".topbar");
   if (bar) new ResizeObserver(() => document.documentElement.style.setProperty("--bar-h", Math.round(bar.getBoundingClientRect().bottom) + "px")).observe(bar);
 })();
+
+/* v0.15.7: the page itself enlarged by the browser (a pinch on a card, or an accessibility setting). The map, the country card and the
+   panel at the bottom use every finger themselves, so there was hardly a place left to pinch it back. While it is enlarged they
+   don't get the touches (this runs before all of them) and the browser moves or shrinks the page as usual. Taps still work. */
+(() => {
+  const vv = window.visualViewport; if (!vv) return;
+  const zoomed = () => vv.scale > 1.02;
+  let browserHasIt = false;
+  const check = () => document.documentElement.classList.toggle("page-zoomed", zoomed());
+  vv.addEventListener("resize", check); check();
+  // decided when the first finger lands, so nobody sees half a gesture
+  addEventListener("touchstart", ev => { if (ev.touches.length === 1) browserHasIt = zoomed(); if (browserHasIt) ev.stopPropagation(); }, { capture: true, passive: true });
+  for (const t of ["touchmove", "touchend", "touchcancel"]) addEventListener(t, ev => { if (browserHasIt) ev.stopPropagation(); }, { capture: true, passive: true });
+})();
