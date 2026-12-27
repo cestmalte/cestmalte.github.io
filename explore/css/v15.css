@@ -63,7 +63,7 @@ body.map-moving .topbar :is(.logo, .mode-btn, input[type="search"], .btn.more-bt
 /* the box can go away (js/panel.js): a small button with the map's name stays in its corner */
 .lg-hide { display: grid; place-items: center; width: 28px; height: 28px; margin: -3px -8px 0 0; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--muted); cursor: pointer; } .lg-hide:hover { background: var(--paper); color: var(--ink); }
 .legend.away > :not(.lg-show) { display: none !important; }
-.legend.away .lg-show { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 16px 0 13px; border: 0; border-radius: inherit; background: none; color: var(--ink); font: 500 14px var(--sans); white-space: nowrap; cursor: pointer; } .legend.away .lg-show svg { color: var(--muted); }
+.legend.away .lg-show { display: flex; align-items: center; justify-content: center; min-width: 132px; height: 42px; padding: 0 20px; border: 0; border-radius: inherit; background: none; color: var(--ink); font: 500 14px var(--sans); white-space: pre; cursor: pointer; } .lg-show i { font-style: normal; color: var(--muted); }
 .legend.away .lg-show:hover { background: var(--paper); }
 @media (min-width: 761px) {
   .legend { left: 20px; bottom: 20px; width: 286px; max-width: none; padding: 15px 18px; border-radius: 16px; box-shadow: 0 2px 14px rgba(40, 30, 20, .16); }
