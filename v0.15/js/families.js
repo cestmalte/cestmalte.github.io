@@ -50,7 +50,7 @@ window.FAMILIES = (() => {
     ["Money", [{ key: "costs", label: "Costs", maps: [["budget", "Daily budget"], ["tipping", "Tipping"], ["pay", "Payment methods"]] }, { key: "rate", label: "Exchange rate", maps: [["fx", "Your rate"], ["usdeur", "USD and EUR"], ["currency", "Currencies"]] }]],
     ["On the ground", ["plugs", { key: "around", label: "Getting around", maps: [["drive", "Driving side"], ["rides", "Ride apps"]] }, "timezone"]],
     ["People & culture", [{ key: "lang", label: "Language", maps: [["langfamily", "Families"], ["english", "English proficiency"]] }, "religion", "friendly", { key: "sport", label: "Sport", maps: [["sport", "National sport"], ["sportpop", "Most popular"]] }]],
-    ["Facts & figures", [{ key: "people", label: "Population", maps: [["population", "Population"], ["age", "Median age"], ["life", "Life expectancy"], ["fert", "Fertility rate"], ["sex", "Men and women"]] },
+    ["Facts & figures", [{ key: "people", label: "Population", maps: [["population", "Population"], ["age", "Median age"], ["life", "Life expectancy"], ["fert", "Fertility rate"], ["sex", "Gender ratio"]] },
       { key: "city", label: "Urban population", maps: [["urban", "Total"], ["capital", "In the capital"]] },
       { key: "politics", label: "Politics", maps: [["democracy", "Democracy"], ["corruption", "Corruption"], ["politics", "Left or right"]] },
       { key: "economy", label: "Economy", maps: [["gdp", "GDP per capita"], ["growth", "GDP growth"], ["inflation", "Inflation"], ["gini", "Income inequality"], ["hdi", "Quality of life"]] }]],

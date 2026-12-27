@@ -1,4 +1,4 @@
-"""v0.15.2: adds "sex" (men per 100 women) to data/people.json for the "Men and women" map. Run after build_people.py.
+"""v0.15.2: adds "sex" (men per 100 women) to data/people.json for the "Gender ratio" map. Run after build_people.py.
 Source: World Bank, Population estimates and projections, SP.POP.TOTL.FE.ZS (CC BY 4.0), which takes its figures from the
 UN World Population Prospects. 1960-2050; the other years stay empty.
 Taiwan is not in the World Bank's data: TAIWAN below is typed in from the Ministry of the Interior's register, newest year only."""

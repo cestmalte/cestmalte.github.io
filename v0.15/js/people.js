@@ -11,7 +11,7 @@ window.PEOPLE = (() => {
     age: { title: "Median age", tab: "Median age", fmt: v => `${one(v)} years` },
     life: { title: "Life expectancy", tab: "Life expectancy", fmt: v => `${one(v)} years` },
     fert: { title: "Children per woman", tab: "Children", fmt: v => v.toFixed(2), min: 0 },
-    sex: { title: "Men per 100 women", tab: "Men and women", fmt: v => `${one(v)} men per 100 women`, guides: [100] },   // v0.15.2, 1960 to 2050
+    sex: { title: "Men per 100 women", tab: "Gender ratio", fmt: v => `${one(v)} men per 100 women`, guides: [100] },   // v0.15.2, 1960 to 2050
   };
   const MODE_OF = { population: "pop", age: "age", life: "life", fert: "fert", sex: "sex" };
   // value in any year; between the five-year steps of the forecast it goes in a straight line
@@ -52,7 +52,7 @@ window.PEOPLE = (() => {
   // v0.15.2: men per 100 women. Two colours away from the middle, because neither end is the good one
   const share = r => { const m = r / (r + 100) * 100; return `${m.toFixed(1)}% men, ${(100 - m).toFixed(1)}% women`; };
   MODES.push({
-    id: "sex", label: "Men and women", title: "Men per 100 women", filterable: true, greyNoData: true,
+    id: "sex", label: "Gender ratio", title: "Men per 100 women", filterable: true, greyNoData: true,
     legend: [["0", "Many more women: under 90"], ["1", "More women: 90–98"], ["2", "About equal: 98–102"], ["3", "More men: 102–110"], ["4", "Many more men: over 110"]].map(([key, label], i) => ({ key, label, color: `var(--sex-${i + 1})` })),
     classify: c => { const v = c.sex_ratio; return v == null ? null : v < 90 ? "0" : v < 98 ? "1" : v <= 102 ? "2" : v <= 110 ? "3" : "4"; },
     value: c => (c.sex_ratio == null ? null : `${one(c.sex_ratio)} men per 100 women`),
@@ -134,6 +134,6 @@ window.PEOPLE = (() => {
   }
   const s = Card.SECTIONS.find(x => x.title === "Economy & population");
   if (s) { const base = s.rows; s.rows = c => base(c).flatMap(r => (r?.[0] === "Population over time" ? [["People over time", cardHtml(c) || r[1]]]
-    : r?.[0] === "Median age" ? [["Men and women", c.sex_ratio == null ? null : `${one(c.sex_ratio)} men per 100 women <span class="small">${share(c.sex_ratio)}</span>`], r] : [r])); }
+    : r?.[0] === "Median age" ? [["Gender ratio", c.sex_ratio == null ? null : `${one(c.sex_ratio)} men per 100 women <span class="small">${share(c.sex_ratio)}</span>`], r] : [r])); }
   return { ready, at, latest, points, span, spark, chart, block, chartHtml, MODE_OF, get data() { return D; } };
 })();
