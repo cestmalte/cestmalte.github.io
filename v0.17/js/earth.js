@@ -105,7 +105,7 @@
       vec2 d = (px - uMid) / uScale; vec3 nrm = vec3(d.x, -d.y, z), sunDir = normalize(vec3(-.42, .46, .78));
       float lit = dot(nrm, sunDir); c *= .50 + .58 * smoothstep(-.35, .85, lit);
       float spec = pow(max(dot(reflect(-sunDir, nrm), vec3(0., 0., 1.)), 0.), 22.);
-      c += vec3(1., .93, .80) * spec * .20 * sea;
+      c += vec3(.62, .84, 1.) * spec * .17 * sea;
       float rim = pow(1. - z, 2.6); c = mix(c, vec3(.46, .70, 1.) * (.45 + .6 * smoothstep(-.4, .8, lit)), rim * .78);
       float edge = clamp(z * uScale / uDpr / 9., 0., 1.); c = mix(vec3(.40, .66, 1.) * .85, c, .4 + .6 * edge);
     }
