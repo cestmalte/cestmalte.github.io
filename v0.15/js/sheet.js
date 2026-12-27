@@ -57,7 +57,7 @@
 
   // v0.12: iPhones push the page up for the keyboard and sometimes leave it there, which shows as a blank strip
   // at the bottom: put it back once the keyboard is gone
-  const unshift = () => { if (mq.matches && !(window.visualViewport?.scale > 1.02) && !document.activeElement?.matches?.("input, select, textarea") && (scrollY || document.scrollingElement.scrollTop)) scrollTo(0, 0); };
+  const unshift = () => { if (mq.matches && !document.activeElement?.matches?.("input, select, textarea") && (scrollY || document.scrollingElement.scrollTop)) scrollTo(0, 0); };
   document.addEventListener("focusout", () => setTimeout(unshift, 60));
   window.visualViewport?.addEventListener("resize", unshift);
 
