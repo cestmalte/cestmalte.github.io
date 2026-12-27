@@ -30,6 +30,7 @@ window.SETTINGS = (() => {
       <p class="st-h">Appearance</p>${seg("theme", THEME.get(), [["auto", "Automatic"], ["light", "Light"], ["dark", "Dark"]])}
       ${sw("names", "Names on the map", "", window.NAMES?.on)}
       ${sw("cvd", "Colour-blind friendly colours", "Blue to orange instead of green to red.", EXPLORE.cvd.on)}
+      ${sw("seen", "Tick landmarks and routes", "A Visited button for them on the Landscape map.", LANDSCAPE.ticks)}
       ${APP.phone ? sw("globe", "Globe button", "Can be slow on older phones.", APP.phoneGlobe) : ""}`;
   };
   const favs = () => {
@@ -67,7 +68,7 @@ window.SETTINGS = (() => {
     dlg.innerHTML = `<div class="st-head"><h2>Settings</h2><button type="button" class="card-close" data-close aria-label="Close">×</button>
         <nav class="st-nav">${SECTIONS.map(([k, t]) => `<button type="button" data-goto="${k}">${esc(t)}</button>`).join("")}</nav></div>
       <div class="st-body">${SECTIONS.map(([k]) => `<section data-part="${k}"></section>`).join("")}
-        <p class="small st-foot">Travel Atlas v0.16.9 · <button type="button" class="link" data-act="about">About</button> · <button type="button" class="link" data-act="sources">Sources</button></p></div>
+        <p class="small st-foot">Travel Atlas v0.16.10 · <button type="button" class="link" data-act="about">About</button> · <button type="button" class="link" data-act="sources">Sources</button></p></div>
       <p class="st-later" hidden>The map updates when you close this page. <button type="button" class="btn primary" data-close>Done</button></p>`;
     SECTIONS.forEach(([k]) => part(k));
     dlg.querySelector(".st-later").hidden = !reload;
@@ -97,6 +98,7 @@ window.SETTINGS = (() => {
     if (d.sw === "names") NAMES.set(t.checked);
     if (d.sw === "cvd") EXPLORE.cvd.set(t.checked);
     if (d.sw === "terr") { TERR.setSeparate(t.checked); part("terr"); dlg.querySelector('[data-sw="terr"]').focus(); }
+    if (d.sw === "seen") LANDSCAPE.ticks = t.checked;
     if (d.sw === "globe") APP.setPhoneGlobe(t.checked);
     if (d.state) { TERR.setCounts(d.state, t.checked); t.checked = TERR.counts(d.state); later(); }
     if ("file" in d && t.files[0]) restore(t.files[0]);

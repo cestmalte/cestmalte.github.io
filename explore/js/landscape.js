@@ -9,7 +9,7 @@ window.LANDSCAPE = (() => {
   const LIFE = [["Rainforest", "#1f6b52"], ["Savanna", "#a9a23c"], ["Hot desert", "#eda75c"], ["Cold desert", "#dcb98a"], ["Steppe", "#cfb35f"], ["Mediterranean", "#9c9a48"], ["Mild and green", "#6fa055"], ["Cold winters, warm summers", "#4f8a5f"], ["Northern forest", "#2f6b68"], ["Tundra and high mountains", "#a3ab97"], ["Ice", "#e3eff2"]];
   const SHORT = ["Rainforest", "Savanna", "Hot desert", "Cold desert", "Steppe", "Mediterranean", "Temperate", "Continental", "Taiga", "Tundra", "Ice"];
   const SEAS = ["#8bc1b9", "#5fadb0", "#3c8e9c", "#2a748a", "#1e5e79", "#164c69", "#103b58", "#0b2a44", "#0b2a44"];
-  const opt = Object.assign({ marks: true, routes: true, borders: true }, (() => { try { return JSON.parse(localStorage.getItem("atlas.land")); } catch { return null; } })());
+  const opt = Object.assign({ marks: true, routes: true, borders: true, seen: true }, (() => { try { return JSON.parse(localStorage.getItem("atlas.land")); } catch { return null; } })());
   let D = null, rivers = null, borders = null, loading = null, pick = null, prog = 1, cursor = null, on = false, paused = false, W = 0, H = 0, want = 0, hits = [], line = [];
 
   // ---- colours of the sheets (the same sums as in js/terrain.js) ------------------------------------------------------------------
@@ -136,7 +136,7 @@ window.LANDSCAPE = (() => {
       for (const [x, y] of spots(m.ll)) {
         const cy = y - s * .36; if (!me && !free(x, cy, s * .42, s * .42)) continue;
         g.globalAlpha = pick && !me ? (pick.kind === "route" ? .55 : .8) : 1;
-        g.drawImage(sp, x - s / 2 - sp.pad, cy - s / 2 - sp.pad, s + sp.pad * 2, s + sp.pad * 2); g.globalAlpha = 1;
+        g.drawImage(sp, x - s / 2 - sp.pad, cy - s / 2 - sp.pad, s + sp.pad * 2, s + sp.pad * 2); if (seen(m.id)) tickMark(x + s * .4, cy - s * .32); g.globalAlpha = 1;
         full.push([x, cy, s * .46, s * .46]); hits.push({ x, y: cy, r: Math.max(16, s * .55), m }); texts.push([m, x, cy + s * .5 + 7, me]);
       }
     }
@@ -202,6 +202,17 @@ window.LANDSCAPE = (() => {
     return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, d1 + (d2 - d1) * u];
   }
 
+  // ---- been there: landmarks and routes ticked by the visitor. They live in the profile (field "seen"), so Malte's and Bianka's maps keep their own
+  // Switched off in Settings, the button and the ticks are gone, but what was ticked is kept.
+  const seen = id => opt.seen && !!window.PROFILE?.data.seen?.includes(id);
+  function toggleSeen(id) { const d = PROFILE.data, l = d.seen || []; d.seen = l.includes(id) ? l.filter(x => x !== id) : [...l, id]; PROFILE.save(); }
+  const TICK = "M5 12.5l4.5 4.5L19 7.5", icon = (d, n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  const seenButton = id => { if (!opt.seen) return ""; const y = seen(id); return `<button type="button" class="lc-seen${y ? " on" : ""}" data-lc="seen" aria-pressed="${y}" title="${y ? "Been there. Tap to undo" : "Mark as visited"}">${icon(y ? TICK : "M12 5.5v13M5.5 12h13", 17)}Visited</button>`; };
+  function tickMark(x, y) {   // the small tick on the picture of a visited landmark
+    g.fillStyle = "#a22720"; g.strokeStyle = "#fffdf6"; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 6.5, 0, 7); g.fill(); g.stroke();
+    g.lineWidth = 1.7; g.lineCap = g.lineJoin = "round"; g.beginPath(); g.moveTo(x - 2.8, y + .2); g.lineTo(x - .8, y + 2.2); g.lineTo(x + 2.9, y - 2); g.stroke();
+  }
+
   // ---- when to draw ---------------------------------------------------------------------------------------------------------------------------
   function frame() { if (on && !paused && !want) want = requestAnimationFrame(tick); }
   function tick() {
@@ -254,7 +265,7 @@ window.LANDSCAPE = (() => {
   mapEl.addEventListener("mousemove", e => { pointer = e; if (on) mapEl.classList.toggle("on-mark", !!under(e)); }, true);
   function hover(ll, c) {
     const o = pointer && under(pointer);
-    if (o) return `<strong>${esc(o.n)}</strong><br><span class="tt-value">${o.kind === "route" ? esc(`${o.how} · ${o.len}`) : o.h != null ? `${o.h.toLocaleString("en-US").replace("-", "−")} m` : "Landmark"}</span>`;
+    if (o) return `<strong>${esc(o.n)}</strong><br><span class="tt-value">${o.kind === "route" ? esc(`${o.how} · ${o.len}`) : o.h != null ? `${o.h.toLocaleString("en-US").replace("-", "−")} m` : "Landmark"}${seen(o.id) ? " · Visited" : ""}</span>`;
     const h = heightAt(ll), ice = c?.id === "GRL" || ll?.[1] < -62;
     if (c) return `<strong>${esc(c.name)}</strong><br><span class="tt-value">${h == null || ice ? esc(c.subregion || "") : h < 0 ? "At sea level" : `about ${round(h)} m above the sea`}</span>`;
     return h != null && h < -30 && ll ? `<strong>Sea</strong><br><span class="tt-value">about ${round(h)} m deep</span>` : null;
@@ -276,7 +287,7 @@ window.LANDSCAPE = (() => {
     const hi = route ? o.e[o.top] : null;
     card.className = route ? "route" : prof ? "mark" : "mark plain";
     card.innerHTML = `<button type="button" class="card-close" data-lc="close" aria-label="Close">×</button>
-      <header>${route ? `<i class="lc-thread" aria-hidden="true"></i>` : `<i class="lc-pic">${LANDGLYPHS.svg(o.k)}</i>`}<div><h2>${esc(o.n)}</h2><p>${esc(route ? o.sub : o.h != null ? `${o.h.toLocaleString("en-US").replace("-", "−")} m ${o.h < 0 ? "below" : "above"} the sea`.replace("−", "") : "")}</p></div></header>
+      <header>${route ? `<i class="lc-thread" aria-hidden="true"></i>` : `<i class="lc-pic">${LANDGLYPHS.svg(o.k)}</i>`}<div><h2>${esc(o.n)}</h2><p>${esc(route ? o.sub : o.h != null ? `${o.h.toLocaleString("en-US").replace("-", "−")} m ${o.h < 0 ? "below" : "above"} the sea`.replace("−", "") : "")}</p></div>${seenButton(o.id)}</header>
       ${prof ? `<figure><img alt="" draggable="false"><div class="lc-cursor" hidden><b></b></div><figcaption></figcaption></figure>` : ""}
       <div class="lc-text"><p>${esc(o.t)}</p>${route ? `<dl><div><dt>Length</dt><dd>${esc(o.len)}</dd></div><div><dt>How</dt><dd>${esc(o.how)}</dd></div>${o.sea ? "" : `<div><dt>Highest point</dt><dd>about ${round(hi)} m</dd></div>`}<div><dt>Countries</dt><dd>${need}</dd></div></dl>` : ""}</div>
       ${o.c.length ? `<div class="lc-where">${route ? `<h3>Along the way${visaMode() ? ", with your visa colours" : ""}</h3>` : ""}${chips(o.c, route)}</div>` : ""}
@@ -343,7 +354,7 @@ window.LANDSCAPE = (() => {
     if (pick.kind === "route") cursor = pick.pts[Math.round(t * (pick.pts.length - 1))]; else { const d = (t * 2 - 1) * pick.cut.s / 111.32; cursor = pick.cut.ns ? [pick.ll[0], pick.ll[1] - d] : [pick.ll[0] + d / Math.cos(pick.ll[1] * RAD), pick.ll[1]]; } frame();
   });
   card.addEventListener("pointerleave", () => { cursor = null; follow(null); frame(); });
-  card.addEventListener("click", e => { const b = e.target.closest("[data-lc]"); if (!b) return; const v = b.dataset.lc; if (v === "close") close(); else if (v === "next") { const l = D.marks, i = l.indexOf(pick); open(l[(i + 1) % l.length]); } else { close(false); APP.select(v, { zoomIn: true }); } });
+  card.addEventListener("click", e => { const b = e.target.closest("[data-lc]"); if (!b) return; const v = b.dataset.lc; if (v === "close") close(); else if (v === "seen") { toggleSeen(pick.id); b.outerHTML = seenButton(pick.id); card.querySelector(".lc-seen").focus({ preventScroll: true }); if (listOpen) APP.legend(); frame(); } else if (v === "next") { const l = D.marks, i = l.indexOf(pick); open(l[(i + 1) % l.length]); } else { close(false); APP.select(v, { zoomIn: true }); } });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && pick) close(); });
   addEventListener("resize", () => { cutPicture(); frame(); });
 
@@ -359,9 +370,10 @@ window.LANDSCAPE = (() => {
     return `<div class="land-key"><svg viewBox="0 0 ${w} ${h + 17}" role="img" aria-label="Every sheet of paper is one step in height, from 9,000 metres below the sea to more than 5,000 metres above it">${s}${lab(0, "−9,000 m", "start")}${lab(L0, "0")}${lab(L0 + lw * 3, "1,000")}${lab(L0 + lw * 6, "3,000")}${lab(w, "5,000", "end")}</svg>
       <ul>${LIFE.map(([n, c], i) => `<li><i style="background:${i === 10 ? sheet(5, 10) : sheet(0, i)}"></i>${SHORT[i]}</li>`).join("")}</ul></div>
       <div class="land-see"><button type="button" data-land="list" aria-expanded="${listOpen}">Great routes<b>${listOpen ? "−" : "+"}</b></button><button type="button" data-land="any">Take me somewhere</button></div>
-      ${listOpen && D ? `<ul class="land-routes">${D.routes.map(r => `<li><button type="button" data-land="r:${r.id}"${r === pick ? ' class="on"' : ""}><span>${esc(r.n)}</span><small>${esc(r.len.replace(/ to .* km/, " km").replace("about ", ""))}</small></button></li>`).join("")}</ul>` : ""}
+      ${listOpen && D ? `<ul class="land-routes">${D.routes.map(r => `<li><button type="button" data-land="r:${r.id}"${r === pick ? ' class="on"' : ""}><span>${esc(r.n)}${seen(r.id) ? icon(TICK, 14) : ""}</span><small>${esc(r.len.replace(/ to .* km/, " km").replace("about ", ""))}</small></button></li>`).join("")}</ul>` : ""}
       <div class="land-opts">${[["marks", "Landmarks"], ["routes", "Routes"], ["borders", "Borders"]].map(([k, t]) => `<label><input type="checkbox" data-land-opt="${k}"${opt[k] ? " checked" : ""}>${t}</label>`).join("")}</div>`;
   }
+  function setOpt(k, v) { opt[k] = v; try { localStorage.setItem("atlas.land", JSON.stringify(opt)); } catch { /* private mode */ } frame(); }
   let been = [];
   document.addEventListener("click", e => {
     const b = e.target.closest?.("[data-land]"); if (!b) return; const v = b.dataset.land;
@@ -369,7 +381,7 @@ window.LANDSCAPE = (() => {
     else if (v === "any") load().then(() => { let l = D.marks.filter(m => !been.includes(m.id) && m.id !== "pole"); if (!l.length) { been = []; l = D.marks; } const m = l[Math.floor(Math.random() * l.length)]; been.push(m.id); open(m); });
     else open(D.routes.find(r => r.id === v.slice(2)));
   });
-  document.addEventListener("change", e => { const k = e.target.dataset?.landOpt; if (!k) return; opt[k] = e.target.checked; try { localStorage.setItem("atlas.land", JSON.stringify(opt)); } catch { /* private mode */ } frame(); });
+  document.addEventListener("change", e => { const k = e.target.dataset?.landOpt; if (!k) return; setOpt(k, e.target.checked); });
   function fromHash() { const id = new URLSearchParams(location.hash.slice(1)).get("at") || start; start = null; if (!id || !D || pick?.id === id) return; const o = [...D.routes, ...D.marks].find(q => q.id === id); if (o) open(o, { write: false }); }
   let start = new URLSearchParams(location.hash.slice(1)).get("at");   // app.js rewrites the address before the data is here
 
@@ -385,5 +397,6 @@ window.LANDSCAPE = (() => {
   const ready = () => { if (!window.APP) return setTimeout(ready, 60); APP.addLayer(redrawn); show(APP.state.mode.id === "physical"); };
   ready();
   document.addEventListener("atlas:mode", e => show(e.detail === "physical"));
-  return { frame, pause, open: id => load().then(() => { const o = [...D.routes, ...D.marks].find(o => o.id === id); if (o) open(o); }), close, get open_() { return pick; }, get on() { return on; }, get data() { return D; }, load };
+  return { frame, pause, open: id => load().then(() => { const o = [...D.routes, ...D.marks].find(o => o.id === id); if (o) open(o); }), close, get open_() { return pick; }, get on() { return on; }, get data() { return D; }, load,
+    get ticks() { return opt.seen; }, set ticks(v) { setOpt("seen", v); if (pick) { card.querySelector(".lc-seen")?.remove(); card.querySelector("header").insertAdjacentHTML("beforeend", seenButton(pick.id)); } if (on && listOpen) APP.legend(); } };
 })();
