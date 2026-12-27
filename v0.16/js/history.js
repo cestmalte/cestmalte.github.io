@@ -35,6 +35,8 @@ window.HIST = (() => {
   const LAND = 134.9e3;   // land without Antarctica, in 1000 km²
   const area = km => (km >= 1000 ? `${(km / 1000).toFixed(km >= 9950 ? 0 : 1)} million km²` : km >= 1 ? `${d3.format(",")(km * 1000)} km²` : "under 1,000 km²");
   const share = km => { const p = km / LAND * 100; return p >= 10 ? `${Math.round(p)}%` : p >= 1 ? `${p.toFixed(1)}%` : p >= .1 ? `${p.toFixed(1)}%` : "<0.1%"; };
+  // the state in a link: #mode=history&y=1550&state=ottoman-empire (made from its full name, so it survives a rebuild of the data)
+  const slug = s => full(s).toLowerCase().replace(/đ/g, "d").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const lifeOf = s => { const l = DR.D.of[s]; return { a: Math.min(...l.map(r => r.a)), b: Math.max(...l.map(r => r.b)), max: l.reduce((m, r) => (r.km > m.km ? r : m)) }; };
   const now = s => DR.D.of[s].find(r => r.a <= year && r.b >= year);
   const span = (a, b) => (b >= LAST ? `since ${ylab(a)}` : a === b ? ylab(a) : a < 0 && b < 0 ? `${-a} to ${-b} BC` : a >= 0 && b >= 0 && a < 1000 && b < 1000 ? `AD ${a} to ${b}` : `${ylab(a)} to ${b < 1000 ? ylab(b) : b}`);
@@ -45,6 +47,8 @@ window.HIST = (() => {
   const fix = y => { y = Math.max(FIRST, Math.min(TODAY, Math.round(y))); return y === 0 ? 1 : y; };
   const fromHash = () => { const m = /[#&]y=(-?\d+|today)/i.exec(location.hash); return m ? (/today/i.test(m[1]) ? TODAY : fix(+m[1])) : null; };
   let year = fromHash() ?? fix(Number(ls("atlas.histyear") === "Today" ? TODAY : ls("atlas.histyear") || 1650));
+  const linkedState = () => new URLSearchParams(location.hash.slice(1)).get("state");
+  let wanted = linkedState();   // a state from a link, until the borders are loaded; read here because app.js rewrites the address
   let ready = false, failed = false, story = null, at = 0, sel = null, spot = null, hashTimer = 0;   // sel: state on the card, spot: { ll, id } the place that was tapped
   const isToday = () => year >= TODAY;
 
@@ -60,7 +64,13 @@ window.HIST = (() => {
     bar?.sync(); if (flip && active()) APP.refresh(); else panel();
     if (sel != null || spot) card();
     ls("atlas.histyear", isToday() ? "Today" : String(y));
-    clearTimeout(hashTimer); hashTimer = setTimeout(() => { if (active()) APP.writeHash(); }, 400);
+    saveHash();
+  }
+  function saveHash() { clearTimeout(hashTimer); hashTimer = setTimeout(() => { if (active()) APP.writeHash(); }, 400); }
+  function arrive() {   // open the state a link asks for
+    if (!wanted || !ready || !active()) return;
+    const l = DR.D.states.map((q, s) => s).filter(s => DR.D.of[s].length && slug(s) === wanted), s = l.find(now) ?? l[0];
+    wanted = null; if (s != null) { endStory(); open(s, { go: true }); } else saveHash();
   }
   DR.show2 = v => { if (DR.on !== v) DR.show(v); };
 
@@ -97,7 +107,7 @@ window.HIST = (() => {
   }
 
   // ---- timeline --------------------------------------------------------------------------------------------------------------
-  const ICON = { play: `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>`, pause: `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M7 5.5h3.5v13H7zM13.5 5.5H17v13h-3.5z"/></svg>` };
+  const ICON = { share: `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.8"/><circle cx="6" cy="12" r="2.8"/><circle cx="18" cy="19" r="2.8"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>`, play: `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>`, pause: `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M7 5.5h3.5v13H7zM13.5 5.5H17v13h-3.5z"/></svg>` };
   let bar = null;
   function timeline() {
     const el = document.createElement("div"); el.className = "hbar"; el.hidden = true;
@@ -180,7 +190,7 @@ window.HIST = (() => {
   }
   function stateHtml(s) {
     const L = lifeOf(s), r = now(s), em = empire(s), note = em?.text || noteOf(s), bl = r && DR.D.blocks[r.bl], h = r ? heirs(r) : [];
-    return `<header><i style="background:${colour(s)}"></i><div><h2>${esc(short(s))}</h2><p>${full(s) !== short(s) ? esc(full(s)) + " · " : ""}${span(L.a, L.b)}</p></div></header>
+    return `<header><i style="background:${colour(s)}"></i><div><h2>${esc(short(s))}</h2><p>${full(s) !== short(s) ? esc(full(s)) + " · " : ""}${span(L.a, L.b)}</p></div><button type="button" class="c-ico hc-share" data-h="share" title="Share this state" aria-label="Share ${esc(short(s))}">${ICON.share}</button></header>
       ${bl ? `<p class="hc-part">Part of: <b>${esc(bl)}</b></p>` : ""}${note ? `<p class="hc-note">${esc(note)}</p>` : ""}${em ? `<p class="hc-cap"><span>Capital</span>${esc(em.capital)}</p>` : ""}
       ${r ? `<dl><div><dt>In ${ylab(year)}</dt><dd>${area(r.km)}</dd></div><div><dt>At its largest</dt><dd>${area(L.max.km)} <button type="button" class="link" data-h="go" data-y="${L.max.a}">${ylab(L.max.a)} ›</button></dd></div></dl>` : `<p class="hc-gone">Not on the map in ${ylab(year)}. <button type="button" class="link" data-h="go" data-y="${L.max.a}">Go to ${ylab(L.max.a)}, when it was largest ›</button></p>`}
       ${chart(s)}
@@ -197,6 +207,7 @@ window.HIST = (() => {
   let ev = null;
   function card(fresh) {
     const wasScroll = el.scrollTop, on = active() && ready && (sel != null || spot || ev);
+    if (ready) saveHash();
     el.hidden = !on; document.body.classList.toggle("hcard-open", !!on && !el.hidden);
     if (!on) return;
     if (APP.state.selected || APP.state.part) APP.select(null); // one card at a time
@@ -261,6 +272,10 @@ window.HIST = (() => {
       ruler: () => { sel = +d.s; ev = null; if (year < +d.y || year > +d.b) set(+d.y); card(); }, country: () => { const id = d.id; close(); endStory(); APP.select(id, { zoomIn: false }); },
       opt: () => { const k = d.k, v = DR.opt[k] = !DR.opt[k]; ls("atlas.hist." + k, v ? "1" : "0"); b.setAttribute("aria-pressed", v); DR.frame(true, k === "today" ? 200 : 0); },
       stories, story: () => tell(d.id), step: () => tell(story.id, +d.i), endstory: endStory, grip: () => el.classList.toggle("tall"),
+      share: () => {   // /explore/ always leads to the newest version, so the link keeps working
+        const y = now(sel) ? year : lifeOf(sel).max.a;
+        EXPLORE.share({ title: `${short(sel)}, ${ylab(y)} · Travel Atlas`, url: `${location.origin}/explore/#mode=history&y=${y}&state=${slug(sel)}` });
+      },
       life: () => { const s = sel, L = lifeOf(s); look(s); play(Math.min(TODAY - 1, L.b), L.a); only = s; DR.pick(new Set([s])); if (small()) { close(); } else { sel = s; card(); } },
       scrub: () => { const r = b.querySelector("svg").getBoundingClientRect(); set(+d.a + (+d.b - +d.a) * Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))); },
     }[d.h] || (() => {}))();
@@ -283,7 +298,7 @@ window.HIST = (() => {
   MODES.push({
     id: "history", noRows: true, label: "Borders in history", start: true, get title() { return title(); }, get header() { panelKey = ""; return header(); },
     legend: [{ key: "c", label: "Countries", color: "var(--pol-1)" }], classify: c => (c ? "c" : null), shade: c => (isToday() ? `var(--pol-${window.V10_POL?.[c.id] || 1})` : "var(--hist-land)"),
-    value: c => (isToday() ? c.capital && "Capital: " + c.capital : null), click, hash: p => p.set("y", isToday() ? "today" : year),
+    value: c => (isToday() ? c.capital && "Capital: " + c.capital : null), click, hash: p => { p.set("y", isToday() ? "today" : year); const s = wanted || (sel != null ? slug(sel) : null); if (s) p.set("state", s); },
     hover(ll, c) {
       if (isToday()) return null; if (!ready || !ll) return "";
       const r = DR.hit(ll), bl = r && DR.D.blocks[r.bl];
@@ -295,7 +310,7 @@ window.HIST = (() => {
 
   function start() {
     if (ready) return;
-    DR.load().then(() => { ready = true; bar.draw(); DR.setYear(Math.min(LAST, year)); if (active()) { DR.show(!isToday()); APP.refresh(); } bar.sync(); }).catch(e => { console.warn("old borders", e); failed = true; panelKey = ""; panel(); });
+    DR.load().then(() => { ready = true; bar.draw(); DR.setYear(Math.min(LAST, year)); if (active()) { DR.show(!isToday()); APP.refresh(); } bar.sync(); arrive(); }).catch(e => { console.warn("old borders", e); failed = true; panelKey = ""; panel(); });
   }
   function mode() {
     const on = active();
@@ -303,15 +318,16 @@ window.HIST = (() => {
     bar.el.hidden = !on;
     // the globe turns to the old world, where most of the oldest states are, and holds still
     if (on && APP.globe) setTimeout(() => { if (active() && APP.globe && !story) { APP.stopSpin(); APP.flyTo([48, 32], Math.max(1, APP.k)); } }, 60);
-    if (on) { document.body.classList.add("has-year-bar"); start(); if (ready) DR.show(!isToday()); bar.sync(); }
+    if (on) { document.body.classList.add("has-year-bar"); start(); if (ready) DR.show(!isToday()); bar.sync(); setTimeout(arrive, 80); }
     else { stop(); endStory(); close(); DR.show(false); if (!["explorers", "night", "population", "age", "life", "fert", "sex"].includes(window.ACTIVE_MODE?.id)) document.body.classList.remove("has-year-bar"); }
   }
+  // a link opened while the atlas is already open. Listens before app.js does, which rewrites the address
+  addEventListener("hashchange", () => { const y = fromHash(); wanted = linkedState(); if (y != null && y !== year) set(y); setTimeout(arrive, 80); });
   whenApp(() => {
     bar = timeline(); const wrap = document.querySelector(".map-wrap"); wrap.append(box); document.querySelector(".layout").append(el);
     // redraw with the map: after a resize, a turn of the globe, a change of projection
     APP.addLayer((g, path, moving) => DR.frame(true, 0, !!moving || !!document.body.classList.contains("map-moving")));
     document.addEventListener("atlas:mode", mode);
-    addEventListener("hashchange", () => { const y = fromHash(); if (y != null && y !== year) set(y); });
     new MutationObserver(() => DR.frame(true)).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     // the country card and the history card never lie on top of each other
     new MutationObserver(() => { if (!document.getElementById("card").hidden) { close(); endStory(); } }).observe(document.getElementById("card"), { attributes: true, attributeFilter: ["hidden"] });

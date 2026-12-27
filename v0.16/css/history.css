@@ -59,6 +59,7 @@ body.hist-today #map .country { stroke: color-mix(in srgb, var(--paper) 40%, var
 .hcard[hidden] { display: none; }
 .hc-grip { display: none; }
 .hcard header { display: flex; gap: 12px; padding-right: 30px; } .hcard header > i { flex: none; width: 12px; border-radius: 4px; }
+.hc-share { flex: none; margin: -2px 6px 0 auto; cursor: pointer; }
 .hcard h2 { margin: 0; font: 400 26px/1.15 var(--serif); text-wrap: balance; } .hcard header p { margin: 4px 0 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
 .hc-now { background: repeating-linear-gradient(45deg, var(--muted) 0 1.5px, transparent 1.5px 4px); }
 .hc-part { margin: 12px 0 0; font-size: 13.5px; } .hc-part b { font-weight: 600; } .hc-note { margin: 12px 0 0; font-size: 14.5px; line-height: 1.5; } .hc-cap { margin: 10px 0 0; font-size: 13.5px; line-height: 1.45; } .hc-cap span { display: block; font-size: 12px; color: var(--muted); } .hc-gone { margin: 12px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
