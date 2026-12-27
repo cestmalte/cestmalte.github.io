@@ -147,7 +147,7 @@ window.Card = (() => {
       <div class="c-head"><h2>${c.flag ? c.flag + " " : ""}${esc(c.name)}</h2>${window.X2?.actions ? X2.actions(c) : ""}</div>
       <p class="sub">${[c.capital && esc(c.capital), esc(c.subregion || c.region || "")].filter(Boolean).join(" · ")}</p>
       ${modeBox(c)}
-      ${window.GLANCE ? GLANCE.tiles(c) + GLANCE.nav(c) : ""}
+      ${window.GLANCE ? GLANCE.tiles(c) : ""}${window.REGION_SETTINGS?.card(c) || ""}${window.TERR?.chips(c) || ""}${window.GLANCE ? GLANCE.nav(c) : ""}
       ${SECTIONS.map(s => { const rows = s.rows(c); if (s.optional && !rows.filter(r => r && r[1] != null && r[1] !== "").length) return "";
         return `<h3 data-sec="${esc(s.title)}">${s.title}${fr(s.title)}</h3>${kv(rows)}`; }).join("")}
       <details class="sources"><summary>Sources</summary><p class="small">${sourcesHtml()}</p></details>`;

@@ -621,10 +621,15 @@ window.X2 = (() => {
     });
     return { total: all.length, n: [...mine].filter(id => C(id)).length, by };
   }
+  // v0.16: territories ticked on their own (Settings) come after the countries and don't change their number
+  const terrs = () => window.TERR?.visitedParts() || [];
+  const terrCount = n => `${n} ${n === 1 ? "territory" : "territories"}`;
+  const listHash = () => "#visited=" + (P().visited || []).join(".") + (terrs().length ? "&territories=" + terrs().join(".") : "");
   function visitedText() {
-    const v = visitedSummary(), url = location.origin + location.pathname + "#visited=" + (P().visited || []).join(".");
+    const v = visitedSummary(), url = location.origin + location.pathname + listHash(), t = terrs();
     return `I've visited ${v.n} of ${v.total} countries (${Math.round(v.n / v.total * 100)}%).\n\n` +
       v.by.filter(b => b.seen.length).map(b => `${b.r} (${b.seen.length} of ${b.total}): ${b.seen.map(c => c.name).join(", ")}`).join("\n") +
+      (t.length ? `\nTerritories (${t.length}): ${t.map(TERR.nameOf).join(", ")}` : "") +
       `\n\nSee them on the map: ${url}`;
   }
   // v0.13: tick countries off in one list instead of opening every card
@@ -636,7 +641,8 @@ window.X2 = (() => {
       <button type="button" class="card-close" data-close aria-label="Close">×</button>
       <h2>Where have you been?</h2>
       <div class="vt-bar"><input type="search" placeholder="Find a country…" aria-label="Find a country"><span class="vt-n"><b>${mine.size}</b> ticked</span><button type="button" class="btn primary" data-done>Done</button></div>
-      ${by.map(([r, cs]) => `<section class="vp-cont"><h3>${r}</h3><div class="vt-list">${cs.map(c => `<label data-n="${esc(c.name.toLowerCase())}"><input type="checkbox" value="${c.id}" ${mine.has(c.id) ? "checked" : ""}><span>${c.flag || ""} ${esc(c.name)}</span></label>`).join("")}</div></section>`).join("")}</div>`;
+      ${by.map(([r, cs]) => `<section class="vp-cont"><h3>${r}</h3><div class="vt-list">${cs.map(c => `<label data-n="${esc(c.name.toLowerCase())}"><input type="checkbox" value="${c.id}" ${mine.has(c.id) ? "checked" : ""}><span>${c.flag || ""} ${esc(c.name)}</span></label>`).join("")}</div></section>`).join("")}
+      ${window.TERR?.separate ? `<section class="vp-cont" data-terr><h3>Territories</h3><div class="vt-list">${TERR.markable().map(k => `<label data-n="${esc(`${TERR.nameOf(k)} ${C(TERR.ownerOf(k)).name}`.toLowerCase())}"><input type="checkbox" data-part="${k}" ${TERR.been(k) ? "checked" : ""}><span>${TERR.flagHtml(k)} ${esc(TERR.nameOf(k))}</span></label>`).join("")}</div></section>` : ""}</div>`;
     const done = () => { editing = false; visited(); };
     dlg.querySelector("[data-done]").onclick = done;
     dlg.querySelector("[data-close]").onclick = () => { editing = false; dlg.close(); };
@@ -650,6 +656,7 @@ window.X2 = (() => {
       if (first) { first.click(); box.select(); }
     };
     dlg.querySelectorAll(".vt-list input").forEach(i => i.onchange = () => {
+      if (i.dataset.part) { PROFILE.setParts(i.checked ? [...P().parts, i.dataset.part] : P().parts.filter(x => x !== i.dataset.part)); return; }
       i.checked ? mine.add(i.value) : mine.delete(i.value);
       dlg.querySelector(".vt-n b").textContent = mine.size;
       PROFILE.setVisited([...mine]);
@@ -662,7 +669,7 @@ window.X2 = (() => {
     let dlg = document.getElementById("visited-dlg");
     if (!dlg) { dlg = document.createElement("dialog"); dlg.id = "visited-dlg"; dlg.className = "x2-dialog wide"; dlg.addEventListener("close", () => { editing = false; }); document.body.appendChild(dlg); }
     if (editing) return tickList(dlg);
-    const v = visitedSummary(), pct = Math.round(v.n / v.total * 100);
+    const v = visitedSummary(), pct = Math.round(v.n / v.total * 100), t = terrs(), any = v.n || t.length;
     dlg.innerHTML = `<div class="settings visited-page">
       <button type="button" class="card-close" data-close aria-label="Close">×</button>
       <div class="vp-head">
@@ -672,23 +679,25 @@ window.X2 = (() => {
             stroke-dasharray="${(pct / 100 * 314.2).toFixed(1)} 314.2" transform="rotate(-90 60 60)"/>
           <text x="60" y="58" text-anchor="middle" font-size="26" font-weight="700">${v.n}</text>
           <text x="60" y="80" text-anchor="middle" font-size="12">of ${v.total}</text></svg>
-        <div><h2>You've been to ${v.n} ${v.n === 1 ? "country" : "countries"}</h2>
+        <div><h2>You've been to ${v.n} ${v.n === 1 ? "country" : "countries"}${t.length ? ` and ${terrCount(t.length)}` : ""}</h2>
           <p class="small">${pct}% of the world's ${v.total} countries. ${v.n ? "Tap a country to open it on the map." : "Tick the countries you know, or tap “Mark as visited” on any country's card."}</p>
           <div class="vp-actions">
             <button type="button" class="btn ${v.n ? "" : "primary"}" data-vedit>${v.n ? "Add or remove" : "Tick my countries"}</button>
-            <button type="button" class="btn ${v.n ? "primary" : ""}" data-vpic ${v.n ? "" : "disabled"}>Make a picture</button>
-            <button type="button" class="btn" data-vshare ${v.n ? "" : "disabled"}>Share my list</button>
-            <button type="button" class="btn" data-vdown ${v.n ? "" : "disabled"}>Download as text</button>
+            <button type="button" class="btn ${v.n ? "primary" : ""}" data-vpic ${any ? "" : "disabled"}>Make a picture</button>
+            <button type="button" class="btn" data-vshare ${any ? "" : "disabled"}>Share my list</button>
+            <button type="button" class="btn" data-vdown ${any ? "" : "disabled"}>Download as text</button>
             <button type="button" class="btn" data-vmap>Show on the map</button>
             <span class="small" data-vmsg></span></div></div>
       </div>
       ${v.by.map(b => `<section class="vp-cont"><h3>${b.r} <span class="small">${b.seen.length} of ${b.total}</span></h3>
         <div class="vp-bar"><span style="width:${(b.seen.length / b.total * 100).toFixed(1)}%"></span></div>
         <div class="vp-chips">${b.seen.map(c => `<button type="button" class="chip" data-go="${c.id}">${c.flag || ""} ${esc(c.name)}</button>`).join("") || `<span class="small">None yet</span>`}</div></section>`).join("")}
-      <p class="small">Saved only on this device. <button type="button" class="link" data-vclear ${v.n ? "" : "hidden"}>Clear my list</button></p></div>`;
+      ${t.length ? `<section class="vp-cont"><h3>Territories <span class="small">${t.length}</span></h3><div class="vp-chips">${t.map(k => `<button type="button" class="chip" data-gopart="${k}">${TERR.flagHtml(k)} ${esc(TERR.nameOf(k))}</button>`).join("")}</div></section>` : ""}
+      <p class="small">Saved only on this device. <button type="button" class="link" data-vclear ${any ? "" : "hidden"}>Clear my list</button></p></div>`;
     const msg = dlg.querySelector("[data-vmsg]");
     dlg.querySelector("[data-close]").onclick = () => dlg.close();
     dlg.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { dlg.close(); APP.select(b.dataset.go, { zoomIn: true }); });
+    dlg.querySelectorAll("[data-gopart]").forEach(b => b.onclick = () => { dlg.close(); APP.select(TERR.ownerOf(b.dataset.gopart), { zoomIn: true, part: b.dataset.gopart }); });
     dlg.querySelector("[data-vedit]").onclick = () => { editing = true; visited(); };
     dlg.querySelector("[data-vpic]").onclick = () => { dlg.close(); EXPLORE.poster(); };
     dlg.querySelector("[data-vshare]").onclick = async () => {
@@ -702,8 +711,14 @@ window.X2 = (() => {
       a.download = "my-countries.txt"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     };
     dlg.querySelector("[data-vmap]").onclick = () => { dlg.close(); APP.setMode("visited"); };
-    dlg.querySelector("[data-vclear]").onclick = () => { if (confirm("Clear your visited list on this device?")) { PROFILE.setVisited([]); visited(); } };
+    dlg.querySelector("[data-vclear]").onclick = () => { if (confirm("Clear your visited list on this device?")) { P().parts = []; PROFILE.setVisited([]); visited(); } };
     if (!dlg.open) dlg.showModal();
+  }
+
+  // from Settings: the list of ticks, at its last section
+  function tickTerritories() {
+    editing = true; visited();
+    document.querySelector("#visited-dlg [data-terr]")?.scrollIntoView();
   }
 
   // ---- About / Privacy / Sources ---------------------------------------------------------
@@ -825,5 +840,5 @@ window.X2 = (() => {
 
   header();   // v0.15: at once, because app.js looks for the "Show visited" switch in it
 
-  return { fmtShort: d => fmtDate(d, false), visited, ready, dualWarning, recommended, actions, about, openTrips, start, get extra() { return EXTRA; } };
+  return { fmtShort: d => fmtDate(d, false), visited, listHash, tickTerritories, ready, dualWarning, recommended, actions, about, openTrips, start, get extra() { return EXTRA; } };
 })();
