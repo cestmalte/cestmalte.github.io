@@ -840,7 +840,7 @@
     PANEL.head(m, F && !m.hidden ? F.starHtml(m.id) : "");
     PANEL.key(m, m.noRows ? [] : m.legend.filter(l => m.keepEmpty || l.keep || counts.get(l.key)).map(l => ({ ...l, n: counts.get(l.key) || 0 })));
     PANEL.body.innerHTML = `${F ? F.tabsHtml(m.id) : ""}${m.header || ""}${list ? `<ul>${list}</ul>` : ""}${m.footer || ""}
-      <div class="lg-foot">${m.noRows || m.hidden || m.within ? "" : `<button type="button" class="see-list" data-list>${PANEL.ICON.list}See the list</button>`}${window.REGIONS?.linkHtml(m) || ""}${aboutMap(m)}</div>${m.hidden ? "" : PANEL.favs(m)}`;
+      <div class="lg-foot">${m.noRows || m.hidden || m.within ? "" : `<button type="button" class="see-list" data-list>${PANEL.ICON.list}See the list</button>`}${window.REGIONS?.linkHtml(m) || ""}${aboutMap(m)}</div>`;
     legendEl.querySelectorAll("button.expand").forEach(b => b.onclick = ev => {
       ev.stopPropagation();
       const k = b.dataset.parent;
@@ -996,8 +996,8 @@
     writeHash();
   }
   cardEl.addEventListener("click", ev => { if (ev.target.closest(".card-close")) select(null); });
-  // v0.15: phones open the map list from the map's name in the bottom panel
-  legendEl.addEventListener("click", ev => { if (ev.target.closest(".lg-pick")) { ev.stopPropagation(); openPanel(true); } });
+  // v0.15: phones open the map list from the bottom panel: the map's name or "All maps"
+  legendEl.addEventListener("click", ev => { if (ev.target.closest(".lg-pick, .lg-all")) { ev.stopPropagation(); openPanel(true); } });
   svg.on("click", ev => { if (state.mode.click && !ev.target.closest?.(".country, .dot, .wonder, use")) { state.mode.click(evLonLat(ev), ev); return; } if (atSea(ev) && touched() && pinInfo(ev, null)) return; if (ev.target === svg.node() || ev.target.classList.contains("sphere")) select(null); });
 
   // Mode picker
