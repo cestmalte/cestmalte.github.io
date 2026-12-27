@@ -62,7 +62,7 @@ window.GLANCE = (() => {
     .map(s => `<button type="button" data-jump="${esc(s.title)}">${esc(SHORT[s.title] || s.title)}</button>`).join("")}</nav>`;
 
   document.addEventListener("click", ev => {
-    const t = ev.target.closest?.(".gl"), j = ev.target.closest?.("[data-jump]");
+    const t = ev.target.closest?.(".gl[data-map]"), j = ev.target.closest?.("[data-jump]");
     if (t) { APP.setMode(t.dataset.map); if (window.SHEET?.state) SHEET.snap("peek"); }
     if (j) {
       const card = document.getElementById("card"), go = () => {

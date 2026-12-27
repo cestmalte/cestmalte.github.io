@@ -1,0 +1,65 @@
+/* v0.16: easter eggs: the trip to the Moon (js/moon.js) and Null Island (js/nullisland.js) */
+
+/* ---- Null Island ---- */
+.ni-flag { width: 1.35em; height: .9em; border-radius: 3px; vertical-align: -.08em; }
+.null-island .ni-shoal { fill: #7fc4c9; opacity: .75; }
+.null-island text { display: none; font: italic 600 12px var(--serif); fill: var(--ink); stroke: var(--paper); stroke-width: 3px; paint-order: stroke; }
+.null-island.near text { display: inline; }
+#world[data-mode="night"] .null-island { opacity: .8; }
+
+/* ---- the moon on the Night map ---- */
+body.on-moon #map, body.on-moon #map * { cursor: pointer; }
+.night-moon svg { transition: transform .2s; } body.on-moon .night-moon svg { transform: scale(1.25); }
+body.moon-wait .night-moon svg { animation: mn-wait .7s ease-in-out infinite alternate; }
+@keyframes mn-wait { to { transform: scale(1.35); } }
+
+/* ---- the Moon ---- */
+.moon-trip { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: none; color: #f1eee7; font-family: var(--sans);
+  -webkit-user-select: none; user-select: none; overscroll-behavior: contain; }
+.moon-trip::backdrop { background: none; }
+.mn-view { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; } .mn-view:active { cursor: grabbing; }
+.moon-trip:focus { outline: none; } .moon-trip :focus-visible { outline: 2px solid #ffd28a; outline-offset: 2px; }
+.mn-pins, .mn-panel, .mn-home span, .mn-page { opacity: 0; transition: opacity .25s; }
+.moon-trip.there :is(.mn-pins, .mn-panel, .mn-home span, .mn-page) { opacity: 1; transition-duration: .7s; }
+.moon-trip:not(.there) :is(.mn-pins, .mn-panel) { pointer-events: none; }
+
+.mn-pins { position: absolute; inset: 0; pointer-events: none; }
+/* the point is exactly on the landing site; the number stands beside it, away from its neighbour, and belongs to the tap area */
+.mn-pin { position: absolute; left: 0; top: -20px; display: flex; align-items: center; gap: 4px; height: 40px; min-width: 44px; margin-left: -8px; padding: 0 8px 0 2px; border: 0; background: none; color: #fff; font: 600 13px var(--sans); cursor: pointer; }
+.moon-trip.there .mn-pin { pointer-events: auto; } .mn-pin[hidden] { display: none; }
+.mn-pin.mn-l { flex-direction: row-reverse; left: auto; right: 100%; margin: 0 -8px 0 0; padding: 0 2px 0 8px; }
+.mn-pin i { flex: none; width: 12px; height: 12px; border: 2px solid #fff; border-radius: 50%; background: #e0453a; box-shadow: 0 0 0 1px rgba(0, 0, 0, .5), 0 1px 5px rgba(0, 0, 0, .7); }
+.mn-pin span { text-shadow: 0 0 3px #000, 0 0 5px #000, 0 1px 2px #000; }
+.mn-pin:hover i, .mn-pin.on i { background: #ffd28a; } .mn-pin.on span { color: #ffd28a; }
+
+.mn-home { position: absolute; z-index: 2; left: 20px; top: 20px; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0; border: 0; background: none; color: inherit; font: 500 15px var(--sans); cursor: pointer; }
+.mn-home span { text-shadow: 0 0 4px #000, 0 0 8px #000; } .mn-home canvas { width: 56px; height: 56px; border-radius: 50%; } .mn-home:hover span { text-decoration: underline; text-underline-offset: 3px; }
+
+.mn-panel { position: absolute; z-index: 1; right: 20px; top: 50%; width: 340px; padding: 20px; transform: translateY(-50%); border-radius: 18px; background: rgba(9, 12, 22, .86); }
+.mn-panel h2 { margin: 0; font: 400 30px/1.2 var(--serif); } .mn-panel p { margin: 10px 0 0; font-size: 15px; line-height: 1.5; }
+.mn-panel .mn-sub { margin-top: 2px; font-size: 14px; color: #b9bccb; } .mn-panel .mn-who { color: #d8d8e0; }
+.mn-text { min-height: 196px; }
+.mn-chips { display: flex; gap: 8px; margin-top: 16px; }
+.mn-chips button { flex: 1 1 0; height: 44px; border: 1px solid rgba(255, 255, 255, .28); border-radius: 12px; background: rgba(12, 15, 26, .6); color: inherit; font: 600 15px var(--sans); cursor: pointer; }
+.mn-chips button:hover { border-color: #fff; } .mn-chips button.on { border-color: #ffd28a; background: #ffd28a; color: #1d1a17; }
+.mn-panel .mn-credit { margin-top: 12px; font-size: 12px; color: #9a9eb0; }
+
+.mn-page { position: absolute; z-index: 1; left: 24px; bottom: 24px; width: 220px; transform: rotate(3deg); filter: drop-shadow(0 8px 22px rgba(0, 0, 0, .6)); pointer-events: none; }
+.mn-p { font: 600 8px var(--sans); letter-spacing: 1px; fill: #9b8a66; }
+.mn-big { font: 700 23px/1 var(--serif); letter-spacing: 4px; } .mn-mid { font: 700 13px/1 var(--sans); letter-spacing: .6px; } .mn-day { font: 600 9.5px/1 var(--sans); letter-spacing: .8px; }
+.mn-stamp { opacity: 0; transform-origin: 105px 76px; }
+.moon-trip.there .mn-stamp { opacity: .88; animation: mn-thump .32s cubic-bezier(.5, 0, .9, .5) .9s backwards; }
+@keyframes mn-thump { from { opacity: 0; transform: scale(2.4) rotate(9deg); } 85% { opacity: 1; transform: scale(.95); } to { opacity: .88; transform: none; } }
+
+@media (max-width: 760px) {
+  .mn-home { left: 14px; top: calc(14px + env(safe-area-inset-top)); flex-direction: column; align-items: flex-start; gap: 6px; font-size: 14px; }
+  .mn-page { left: auto; right: 16px; bottom: auto; top: calc(18px + env(safe-area-inset-top)); width: min(160px, 41vw); }
+  .mn-panel { left: 0; right: 0; top: auto; bottom: 0; width: auto; transform: none; padding: 14px 18px calc(12px + env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0; background: rgba(9, 12, 22, .82); }
+  .mn-panel h2 { font-size: 24px; } .mn-panel p { margin-top: 6px; } .mn-text { min-height: 152px; } .mn-chips { margin-top: 10px; } .mn-panel .mn-credit { margin-top: 8px; }
+}
+/* a phone on its side */
+@media (min-width: 761px) and (max-height: 500px) {
+  .mn-panel { width: 300px; padding: 14px; } .mn-panel h2 { font-size: 22px; } .mn-panel p { margin-top: 6px; font-size: 14px; line-height: 1.4; } .mn-text { min-height: 150px; } .mn-chips { gap: 6px; margin-top: 8px; }
+  .mn-page { width: 130px; left: 14px; bottom: 14px; } .mn-home { left: 14px; top: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .moon-trip *, .night-moon svg { animation: none !important; transition: none !important; } }

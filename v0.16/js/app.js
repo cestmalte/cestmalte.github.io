@@ -96,7 +96,8 @@
 
   // v0.14: a territory (state.part, e.g. Greenland) has its own small card; its country is state.selected
   function renderCard() {
-    if (state.part) TERR.card(cardEl, state.part);
+    if (state.part === NULLISLAND.PART) NULLISLAND.card(cardEl);   // v0.16: easter egg (js/nullisland.js)
+    else if (state.part) TERR.card(cardEl, state.part);
     else if (state.selected) Card.render(cardEl, COUNTRIES[state.selected]);
   }
 
@@ -343,6 +344,7 @@
     islandDot.attr("cx", ip ? ip[0] : -99).attr("cy", ip ? ip[1] : -99).attr("r", 3 * inv)
       .style("display", ip && z >= 3 && onFront(RAPA_NUI) ? null : "none");
     if (stars) stars.attr("transform", d => `translate(${d.xy}) scale(${inv})`).style("display", d => onFront([d.lon, d.lat]) ? null : "none");
+    window.NULLISLAND?.frame();
   }
 
   // ---- easter egg: the New Seven Wonders (press 7) ------------------------
@@ -500,7 +502,10 @@
       const target = ev.target, at = { bubbles: true, cancelable: true, clientX: ev.clientX, clientY: ev.clientY };
       clearTimeout(tapTimer);
       tapTimer = setTimeout(() => { if (target.isConnected) target.dispatchEvent(new MouseEvent("click", at)); }, DOUBLE);
+      return;
     }
+    // v0.16: the moon on the Night map (js/moon.js) and Null Island (js/nullisland.js) lie above whatever is below them
+    if (window.MOON?.tap(ev) || window.NULLISLAND?.tap(ev)) ev.stopPropagation();
   }, true);
 
   // ---- v0.12: finger gestures, like the Google Maps app ---------------------------
@@ -755,7 +760,7 @@
   function isMobile() { return mobileQuery.matches; }
   function zoomTo(id, part = null) {
     const fs = shapes.filter(d => (part ? d.properties.part === part : d.properties.id === id && d.properties.part === id));
-    if (!fs.length) { const p = part && window.TERR?.points().find(x => x.part === part); if (p) APP.flyTo(p.c, 8); return; }
+    if (!fs.length) { const c = part === NULLISLAND.PART ? NULLISLAND.AT : part && window.TERR?.points().find(x => x.part === part)?.c; if (c) APP.flyTo(c, Math.max(8, APP.k)); return; }
     if (GLOBE) {   // turn the globe until the country faces us, then enlarge a little
       stopSpin();
       const [lon, lat] = d3.geoCentroid({ type: "FeatureCollection", features: fs });
@@ -1162,6 +1167,7 @@
     let last = null; try { last = localStorage.getItem("atlas.mode"); } catch { /* private mode */ }
     setMode(p.get("mode") || (last && byId.has(last) ? last : window.START_MODE || MODES[0].id));
     if (p.has("hl")) { state.highlight = p.get("hl"); paint(); }
+    if (p.get("p") === NULLISLAND.PART) { select(null, { part: NULLISLAND.PART, zoomIn: true }); return; }
     const c = p.get("c"), part = window.TERR?.has(p.get("p")) && TERR.ownerOf(p.get("p")) !== p.get("p") ? p.get("p") : null;
     const own = part ? TERR.ownerOf(part) : COUNTRIES[c] ? c : null;
     select(own || null, { part, zoomIn: !!(own || part) });
