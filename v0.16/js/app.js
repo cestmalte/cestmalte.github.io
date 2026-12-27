@@ -8,7 +8,7 @@
     window.PROFILE ? PROFILE.visited() : d3.json(BASE + "data/core/visited.json"),
     d3.json(BASE + "data/core/countries.json").catch(() => ({})),
     d3.json(BASE + "data/core/wonders.json").catch(() => []),
-    d3.json("/v0.15/data/fx.json").catch(() => d3.json("data/fx.json")).catch(() => null),
+    d3.json("data/fx.json").catch(() => null),
     // Explore 2: regions where the UK FCDO advises against travel (shown on the travel-warnings map)
     d3.json("data/regions.topo.json").then(t => topojson.feature(t, t.objects[Object.keys(t.objects)[0]]).features).catch(() => []),
   ]);
