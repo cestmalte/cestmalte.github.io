@@ -1,7 +1,7 @@
 /* v0.15: the frame of the legend. Computers: a box at the bottom left. Phones: a panel along the bottom edge that shows the
-   map's name (tap it for the list of maps) and one colour bar; pull it up, or tap it, for the whole legend, the maps that
-   belong together and your own maps. The class "open" on #legend says whether it is pulled up. Loaded before app.js, which
-   fills it (renderLegend). */
+   map's name, "All maps" (both open the list of maps, with your own maps at its top) and one colour bar; pull it up, or tap
+   it, for the whole legend and the maps that belong together; push it down and only the line with the name is left. The class
+   "open" on #legend says whether it is pulled up. Loaded before app.js, which fills it (renderLegend). */
 window.PANEL = (() => {
   const esc = s => Card.esc(s);
   const el = document.getElementById("legend"), mq = matchMedia("(max-width: 760px)"), REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -10,10 +10,11 @@ window.PANEL = (() => {
     list: ico('<path d="M8.5 6.5h11M8.5 12h11M8.5 17.5h11M4.5 6.5v.1M4.5 12v.1M4.5 17.5v.1"/>'),
     info: ico('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.7v.1"/>'),
     regions: ico('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 13l6-2 4 2.5 6-3M10 11l1.5-7M14 13.5L13 20"/>'),
+    maps: ico('<rect x="4.5" y="4.5" width="6" height="6" rx="1.5"/><rect x="13.5" y="4.5" width="6" height="6" rx="1.5"/><rect x="4.5" y="13.5" width="6" height="6" rx="1.5"/><rect x="13.5" y="13.5" width="6" height="6" rx="1.5"/>'),
     pen: ico('<path d="M5 19l1-4L16 5l3 3L9 18z"/>'),
   };
   el.innerHTML = `<button type="button" class="lg-grip" aria-expanded="false" aria-label="Show the whole legend"></button>
-    <div class="lg-head"><h2></h2><p class="lg-sub"></p><div class="lg-side"><span class="lg-star"></span></div></div>
+    <div class="lg-head"><h2></h2><p class="lg-sub"></p><div class="lg-side"><span class="lg-star"></span><button type="button" class="lg-all" aria-label="All maps" aria-haspopup="true">${ICON.maps}<span>All maps</span></button></div></div>
     <div class="lg-key" aria-hidden="true"></div><div class="lg-body"></div>`;
   const $ = s => el.querySelector(s), grip = $(".lg-grip"), headEl = $(".lg-head"), keyEl = $(".lg-key"), body = $(".lg-body"), side = $(".lg-side");
 
@@ -72,10 +73,9 @@ window.PANEL = (() => {
     }
   }
 
-  // ---- your maps ----------------------------------------------------------------------------------------------------------
+  // ---- your maps (top bar on computers) ----------------------------------------------------------------------------------------------------------
   const chips = cur => FAMILIES.favs().map(id => `<button type="button" class="fy-chip${id === cur ? " on" : ""}" data-fy="${id}">${esc(FAMILIES.shortName(id).replace(/^Visa: Your passport$/, "Visa"))}</button>`).join("") +
     `<button type="button" class="fy-chip fy-edit" data-settings="favs" title="Choose your maps" aria-label="Choose your maps">${ICON.pen}</button>`;
-  const favs = m => `<section class="lg-favs"><h3>Your maps</h3><div>${chips(m.id)}</div></section>`;
 
   // ---- the month picker sits next to the name on phones, in the top bar on computers -----------------------------------------
   const month = document.getElementById("month-wrap"), slot = document.createComment("month");
@@ -87,28 +87,39 @@ window.PANEL = (() => {
   }
 
   // ---- pulling the panel up and down ------------------------------------------------------------------------------------------
-  const isOpen = () => el.classList.contains("open");
+  // three heights: "mini" (one line: the map's name), "key" (plus the colour bar) and "open". "open" and "mini" are classes on
+  // #legend; a panel that is open keeps "mini" if that is where it folds back to.
+  const KEEP = "atlas.panel";
+  const isOpen = () => el.classList.contains("open"), isMini = () => el.classList.contains("mini");
+  const level = () => (isOpen() ? "open" : isMini() ? "mini" : "key");
   const fullH = () => Math.min(body.scrollHeight, parseFloat(getComputedStyle(body).maxHeight) || 9999);
   const keyH = () => (keyEl.firstChild ? keyEl.scrollHeight : 0);
+  const LINE = 32;   // the height of the single line, also in css/v15.css
+  try { if (localStorage.getItem(KEEP) === "mini") el.classList.add("mini"); } catch { /* private mode */ }
   let drag = null, anim = null, eat = 0;
-  const show = (b, k) => { body.style.height = b + "px"; keyEl.style.height = k + "px"; };
-  function settle(open, b0 = body.offsetHeight, k0 = keyEl.offsetHeight) {
+  const sizes = () => [body.offsetHeight, keyEl.offsetHeight, headEl.offsetHeight];
+  const parts = [body, keyEl, headEl];
+  function settle(to, from = sizes()) {
+    if (typeof to === "boolean") to = to ? "open" : isMini() ? "mini" : "key";
     anim?.cancel();
-    el.classList.toggle("open", open); el.classList.remove("dragging");
-    body.style.height = keyEl.style.height = "";
-    if (!open) body.scrollTop = 0;
-    grip.setAttribute("aria-expanded", open); grip.setAttribute("aria-label", open ? "Fold the legend" : "Show the whole legend");
-    const b1 = open ? fullH() : 0, k1 = open ? 0 : keyH();
-    if (REDUCED || !mq.matches || (b0 === b1 && k0 === k1)) { measure(); return; }
+    el.classList.toggle("open", to === "open"); el.classList.remove("dragging");
+    if (to !== "open") {
+      el.classList.toggle("mini", to === "mini"); body.scrollTop = 0;
+      try { if (to === "mini") localStorage.setItem(KEEP, "mini"); else localStorage.removeItem(KEEP); } catch { /* private mode */ }
+    }
+    parts.forEach(p => { p.style.height = ""; });
+    grip.setAttribute("aria-expanded", to === "open"); grip.setAttribute("aria-label", { open: "Fold the legend", key: "Show the whole legend", mini: "Show the colours" }[to]);
+    const end = sizes();
+    if (REDUCED || !mq.matches || end.every((h, i) => h === from[i])) { measure(); return; }
     el.classList.add("dragging");
     const t = { duration: 260, easing: "cubic-bezier(.2,.8,.2,1)" };
-    const a = anim = body.animate([{ height: b0 + "px" }, { height: b1 + "px" }], t);
-    keyEl.animate([{ height: k0 + "px" }, { height: k1 + "px" }], t);
+    const [a] = parts.map((p, i) => p.animate([{ height: from[i] + "px" }, { height: end[i] + "px" }], t));
+    anim = a;
     a.onfinish = a.oncancel = () => { if (anim === a) { anim = null; if (!drag?.active) el.classList.remove("dragging"); measure(); } };
   }
   el.addEventListener("click", ev => {
     if (!mq.matches || performance.now() < eat) return;
-    if (ev.target.closest(".lg-grip") || (ev.target.closest(".lg-head, .lg-key") && !ev.target.closest("button, a, select, label"))) settle(!isOpen());
+    if (ev.target.closest(".lg-grip") || (ev.target.closest(".lg-head, .lg-key") && !ev.target.closest("button, a, select, label"))) settle({ mini: "key", key: "open", open: "key" }[level()]);
   });
   el.addEventListener("touchstart", ev => {
     drag = null;
@@ -127,20 +138,27 @@ window.PANEL = (() => {
       ev.preventDefault();
       if (Math.abs(dy) < 6) return;
       anim?.cancel();
-      Object.assign(drag, { active: true, y, b0: body.offsetHeight, k0: keyH(), H: 0 });
-      el.classList.add("dragging"); drag.H = fullH() || 1;
+      // the position: 0 = folded with the colour bar, below 0 towards the single line, above 0 towards the whole legend
+      const b0 = body.offsetHeight, was = level();
+      el.classList.add("dragging");
+      const K = keyH(), H = fullH() || 1, E = K + Math.max(0, headEl.scrollHeight - LINE);
+      Object.assign(drag, { active: true, y, K, H, E, p0: was === "mini" ? -E : b0 });
       return;
     }
     ev.preventDefault();
-    const b = Math.max(0, Math.min(drag.H, drag.b0 + drag.y - y));
-    show(b, drag.k0 * (1 - b / drag.H));
+    const { K, H, E } = drag, p = drag.p = Math.max(-E, Math.min(H, drag.p0 + drag.y - y));
+    body.style.height = Math.max(0, p) + "px";
+    keyEl.style.height = (p > 0 ? K * (1 - p / H) : Math.max(0, K + p)) + "px";
+    headEl.style.height = p < -K ? LINE + E + p + "px" : "auto";
     drag.s.push([performance.now(), y]); if (drag.s.length > 6) drag.s.shift();
   }, { passive: false });
   const end = () => {
     if (!drag?.active) { drag = null; return; }
     const d = drag; drag = null; eat = performance.now() + 400;
-    const [t0, y0] = d.s[0], [t1, y1] = d.s[d.s.length - 1], v = t1 > t0 ? (y1 - y0) / (t1 - t0) : 0, b = body.offsetHeight;
-    settle(v < -.3 ? true : v > .3 ? false : b > d.H * .4, b, keyEl.offsetHeight);
+    const [t0, y0] = d.s[0], [t1, y1] = d.s[d.s.length - 1], v = t1 > t0 ? (y1 - y0) / (t1 - t0) : 0, p = d.p ?? d.p0;
+    // a slow pull: about 20 px are enough to leave the folded panel or the single line
+    const down = d.p0 < 0 ? p < 20 - d.E : p < -Math.min(d.E / 2, 20);
+    settle(v < -.3 ? (p > 0 ? "open" : "key") : v > .3 ? (p > 0 ? "key" : "mini") : p > d.H * .4 ? "open" : down ? "mini" : "key", sizes());
   };
   el.addEventListener("touchend", end); el.addEventListener("touchcancel", end);
   // a touch on the map folds it again
@@ -156,5 +174,5 @@ window.PANEL = (() => {
   mq.addEventListener("change", place);
   addEventListener("resize", () => { clearTimeout(place.t); place.t = setTimeout(() => window.APP?.legend(), 200); });
   place();
-  return { head, key, body, chips, favs, ICON, get open() { return mq.matches && isOpen(); }, set: settle };
+  return { head, key, body, chips, ICON, get open() { return mq.matches && isOpen(); }, set: settle };
 })();
