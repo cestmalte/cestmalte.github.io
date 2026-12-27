@@ -70,6 +70,8 @@ try "$P" phone-share 'EXPLORE.share({ title: "Travel Atlas", url: location.href 
 try "$P" phone-dark 'THEME.set("dark"); location.hash = "mode=budget"; '"$WAIT"' return document.documentElement.dataset.theme'
 expect phone-dark dark
 try "$P" phone-history 'THEME.set("auto"); location.hash = "mode=history"; await new Promise(r => setTimeout(r, 5000)); return APP.state.mode.id'
+try "$P" phone-night 'location.hash = "mode=night"; await new Promise(r => setTimeout(r, 6000)); return APP.state.mode.id'
+try "$P" phone-mountains 'location.hash = "mode=physical"; await new Promise(r => setTimeout(r, 6000)); return APP.state.mode.id'
 try "$P" phone-landscape 'location.hash = "mode=visa&c=JPN"; await new Promise(r => setTimeout(r, 3000)); return innerWidth + "x" + innerHeight' -landscape
 try "$P" phone-landscape-map 'APP.select(null); location.hash = "mode=budget"; await new Promise(r => setTimeout(r, 3000)); return "ok"' -landscape
 xcrun simctl shutdown "$P"
