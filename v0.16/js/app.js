@@ -189,7 +189,7 @@
   let hatchPaths;
   function drawHatch() {
     hatchPaths = hatchLayer.selectAll("path")
-      .data(shapes.filter(d => d.properties.id && COUNTRIES[d.properties.id].visited)).join("path")
+      .data(shapes.filter(d => d.properties.id && (window.TERR?.separate && partOf(d) ? TERR.been(partOf(d)) : COUNTRIES[d.properties.id].visited))).join("path")
       .attr("fill", "url(#hatch-visited)").attr("d", path);
   }
   drawHatch();
@@ -315,7 +315,9 @@
     const z = GLOBE ? state.gk : state.k;
     if (d.area * z * z > 60 || !onFront(d.c)) return false;
     if (d.part ? d.part === state.part : d.id === state.selected && !state.part) return true;
-    if (d.part && z < 3) return false;
+    const own = ownMark(d);
+    if (d.part && z < 3 && own !== "yes") return false;   // a territory you ticked shows from afar
+    if (own) return !dimmedAt(d);
     const c = COUNTRIES[d.id];
     return state.mode.classify(c) != null && !isDimmed(c);
   }
@@ -759,6 +761,13 @@
   }
 
   // ---- colouring --------------------------------------------------------
+  // v0.16: with "Territories separately" on (Settings), a territory has a colour of its own on Your map: "yes" or "no", else null
+  function ownMark(d) {
+    const part = state.mode.id === "visited" && window.TERR?.separate ? partOf(d) : null;
+    return part && idOf(d) ? (TERR.been(part) ? "yes" : "no") : null;
+  }
+  const fillOf = d => { const k = ownMark(d); return k ? state.mode.legend.find(l => l.key === k).color : colorFor(idOf(d)); };
+  const dimmedAt = d => { const k = ownMark(d); return k ? state.highlight != null && state.highlight !== k : isDimmed(COUNTRIES[idOf(d)]); };
   function colorFor(id) {
     if (!id) return null;
     const key = state.mode.classify(COUNTRIES[id]);
@@ -780,11 +789,11 @@
     g.attr("data-mode", state.mode.id);     // v0.15.6: also on the world itself: its copies left and right only see styles that start here
     // v0.11.1: the Visited map always shows borders again (Malte undid the v0.10.1 "no borders until you mark a country")
     extraLayers.forEach(l => l.draw(path, false));
-    countryPaths.filter(d => d.properties.id).style("fill", d => colorFor(d.properties.id))
-      .classed("dimmed", d => isDimmed(COUNTRIES[d.properties.id]));
+    countryPaths.filter(d => d.properties.id).style("fill", fillOf)
+      .classed("dimmed", dimmedAt);
     // v0.7: tiny-country dots only where they say something (a value on this map, matching the highlight, or selected)
-    if (dots) dots.style("fill", d => colorFor(d.id))
-      .classed("dimmed", d => isDimmed(COUNTRIES[d.id]))
+    if (dots) dots.style("fill", fillOf)
+      .classed("dimmed", dimmedAt)
       .style("display", d => (dotShown(d) ? null : "none"));
     hatchLayer.style("display", hatchOn() ? null : "none");
     if (hatchOn() && GLOBE) hatchPaths.attr("d", path);   // the globe skips hidden hatching while it turns
@@ -883,7 +892,7 @@
       .on("click", (ev, d) => clickOn(d, ev));
   }
   // v0.14: a territory opens its own small card, everything else the country's
-  const partOf = d => { const p = d.part || d.properties?.part; return p && p !== idOf(d) && window.TERR?.has(p) ? p : null; };
+  function partOf(d) { const p = d.part || d.properties?.part; return p && p !== idOf(d) && window.TERR?.has(p) ? p : null; }
   const touched = () => performance.now() - lastTouch < 1200;
   function clickOn(d, ev) {
     const id = idOf(d), part = partOf(d);
@@ -930,8 +939,8 @@
       const part = pn ? ` <span class="tt-value">(${Card.esc(pn)})</span>` : "";
       // v0.10: a map can write its own tooltip (Borders in history), and overlays add a line (climate zones)
       const ll = (state.mode.hover || window.TT_EXTRA) ? evLonLat(ev) : null;
-      const own = state.mode.hover ? state.mode.hover(ll, c) : null;
-      tooltip.innerHTML = (own ?? (`<strong>${Card.esc(c.name)}</strong>${part}<br><span class="tt-value">${Card.esc(state.mode.value(c) ?? "No data")}</span>` +
+      const mark = ownMark(d), own = state.mode.hover && !mark ? state.mode.hover(ll, c) : null;
+      tooltip.innerHTML = (own ?? (`<strong>${Card.esc(c.name)}</strong>${part}<br><span class="tt-value">${Card.esc((mark ? (mark === "yes" ? "Visited" : "Still to explore") : state.mode.value(c)) ?? "No data")}</span>` +
         Card.trendTooltip(state.mode.trend, c) + zoneHere(id, ev) + (state.mode.tip?.(c) || ""))) + (window.TT_EXTRA ? TT_EXTRA(ll) : "");
       const box = svg.node().getBoundingClientRect();
       tooltip.style.left = (ev.clientX - box.left + 14) + "px";
