@@ -303,7 +303,7 @@ window.HIST = (() => {
     // the globe turns to the old world, where most of the oldest states are, and holds still
     if (on && APP.globe) setTimeout(() => { if (active() && APP.globe && !story) { APP.stopSpin(); APP.flyTo([48, 32], Math.max(1, APP.k)); } }, 60);
     if (on) { document.body.classList.add("has-year-bar"); start(); if (ready) DR.show(!isToday()); bar.sync(); }
-    else { stop(); endStory(); close(); DR.show(false); if (!["explorers", "population", "age", "life", "fert"].includes(window.ACTIVE_MODE?.id)) document.body.classList.remove("has-year-bar"); }
+    else { stop(); endStory(); close(); DR.show(false); if (!["explorers", "population", "age", "life", "fert", "sex"].includes(window.ACTIVE_MODE?.id)) document.body.classList.remove("has-year-bar"); }
   }
   whenApp(() => {
     bar = timeline(); const wrap = document.querySelector(".map-wrap"); wrap.append(box); document.querySelector(".layout").append(el);

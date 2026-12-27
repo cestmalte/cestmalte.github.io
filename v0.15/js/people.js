@@ -11,8 +11,9 @@ window.PEOPLE = (() => {
     age: { title: "Median age", tab: "Median age", fmt: v => `${one(v)} years` },
     life: { title: "Life expectancy", tab: "Life expectancy", fmt: v => `${one(v)} years` },
     fert: { title: "Children per woman", tab: "Children", fmt: v => v.toFixed(2), min: 0 },
+    sex: { title: "Men per 100 women", tab: "Men and women", fmt: v => `${one(v)} men per 100 women`, guides: [100] },   // v0.15.2, 1960 to 2050
   };
-  const MODE_OF = { population: "pop", age: "age", life: "life", fert: "fert" };
+  const MODE_OF = { population: "pop", age: "age", life: "life", fert: "fert", sex: "sex" };
   // value in any year; between the five-year steps of the forecast it goes in a straight line
   function at(k, id, y) {
     const s = D?.[k][id]; if (!s) return null;
@@ -22,14 +23,17 @@ window.PEOPLE = (() => {
     const a = s[i - 1], b = s[i]; if (a == null || b == null) return null;
     return a + (b - a) * (y - ys[i - 1]) / (ys[i] - ys[i - 1]);
   }
-  const points = (k, id) => (D?.[k][id] ? D.years.map((y, i) => [y, D[k][id][i]]).filter(p => p[1] != null) : null);
+  const points = (k, id) => { const p = D?.[k][id] ? D.years.map((y, i) => [y, D[k][id][i]]).filter(p => p[1] != null) : []; return p.length > 1 ? p : null; };
+  // first and last year with figures
+  const spans = {};
+  const span = k => (spans[k] ||= d3.extent(points(k, "WLD") || D.years.map(y => [y]), p => p[0]));
   const latest = id => (D ? Object.fromEntries(Object.keys(SERIES).map(k => [k, at(k, id, 2025)])) : {});
   const ready = fetch("data/people.json").then(r => r.json()).then(x => {
     D = x;
     const go = () => {
       if (!window.APP || !window.COUNTRIES) return setTimeout(go, 80);
       // the World Bank has no figures for some small states; the UN does
-      for (const c of Object.values(COUNTRIES)) { const n = latest(c.id); c.fertility = n.fert ?? null; if (c.median_age == null && n.age) c.median_age = n.age; if (c.life_expectancy == null && n.life) c.life_expectancy = n.life; }
+      for (const c of Object.values(COUNTRIES)) { const n = latest(c.id); c.fertility = n.fert ?? null; c.sex_ratio = n.sex ?? null; if (c.median_age == null && n.age) c.median_age = n.age; if (c.life_expectancy == null && n.life) c.life_expectancy = n.life; }
       APP.refresh();
       document.dispatchEvent(new CustomEvent("atlas:people"));
     };
@@ -43,6 +47,16 @@ window.PEOPLE = (() => {
     classify: c => { const v = c.fertility; return v == null ? null : v < 1.5 ? "0" : v < 2.1 ? "1" : v < 3 ? "2" : v < 4.5 ? "3" : "4"; },
     value: c => (c.fertility == null ? null : `${c.fertility.toFixed(2)} children per woman`),
     note: "How many children a woman has on average. At about 2.1 a population stays the same size without migration.",
+  });
+
+  // v0.15.2: men per 100 women. Two colours away from the middle, because neither end is the good one
+  const share = r => { const m = r / (r + 100) * 100; return `${m.toFixed(1)}% men, ${(100 - m).toFixed(1)}% women`; };
+  MODES.push({
+    id: "sex", label: "Men and women", title: "Men per 100 women", filterable: true, greyNoData: true,
+    legend: [["0", "Many more women: under 90"], ["1", "More women: 90–98"], ["2", "About equal: 98–102"], ["3", "More men: 102–110"], ["4", "Many more men: over 110"]].map(([key, label], i) => ({ key, label, color: `var(--sex-${i + 1})` })),
+    classify: c => { const v = c.sex_ratio; return v == null ? null : v < 90 ? "0" : v < 98 ? "1" : v <= 102 ? "2" : v <= 110 ? "3" : "4"; },
+    value: c => (c.sex_ratio == null ? null : `${one(c.sex_ratio)} men per 100 women`),
+    note: "Everyone living in the country, all ages. Far more men usually means many foreign workers, as in the Gulf states. Far more women usually means that men die much earlier, as in Eastern Europe, or move abroad for work.",
   });
 
   // ---- line charts ---------------------------------------------------------------------------------------------
@@ -103,7 +117,8 @@ window.PEOPLE = (() => {
   function cardHtml(c) {
     if (!points("pop", c.id)) return null;
     const m = MODE_OF[window.ACTIVE_MODE?.id]; if (m) tab = m;
-    return `<div class="pc-tabs" data-cid="${c.id}">${Object.entries(SERIES).map(([k, s]) => `<button type="button" data-pc="${k}" class="${k === tab ? "on" : ""}" aria-pressed="${k === tab}">${s.tab}</button>`).join("")}</div><div class="pc-slot">${chartHtml(tab, c.id)}</div>`;
+    if (!points(tab, c.id)) tab = "pop";
+    return `<div class="pc-tabs" data-cid="${c.id}">${Object.entries(SERIES).filter(([k]) => points(k, c.id)).map(([k, s]) => `<button type="button" data-pc="${k}" class="${k === tab ? "on" : ""}" aria-pressed="${k === tab}">${s.tab}</button>`).join("")}</div><div class="pc-slot">${chartHtml(tab, c.id)}</div>`;
   }
   document.addEventListener("click", ev => {
     const b = ev.target.closest?.("[data-pc]"); if (!b) return;
@@ -114,10 +129,11 @@ window.PEOPLE = (() => {
   // in the map's info box
   function spark(modeId, id) {
     const k = MODE_OF[modeId], pts = k && points(k, id); if (!pts) return "";
-    const y = window.YEARS?.year ?? D.now, a = at(k, id, 1950), b = at(k, id, 2100), f = SERIES[k].fmt;
-    return `<div class="tt-trend">${chart({ ...opts(k, id), small: true, mark: y })}<span class="tt-value">1950: ${esc(f(a))} · 2100: ${esc(f(b))}</span></div>`;
+    const y = window.YEARS?.year ?? D.now, [y0, a] = pts[0], [y1, b] = pts[pts.length - 1], f = k === "sex" ? one : SERIES[k].fmt;
+    return `<div class="tt-trend">${chart({ ...opts(k, id), small: true, mark: y })}<span class="tt-value">${y0}: ${esc(f(a))} · ${y1}: ${esc(f(b))}</span></div>`;
   }
   const s = Card.SECTIONS.find(x => x.title === "Economy & population");
-  if (s) { const base = s.rows; s.rows = c => base(c).map(r => (r && r[0] === "Population over time" ? ["People over time", cardHtml(c) || r[1]] : r)); }
-  return { ready, at, latest, points, spark, chart, block, chartHtml, MODE_OF, get data() { return D; } };
+  if (s) { const base = s.rows; s.rows = c => base(c).flatMap(r => (r?.[0] === "Population over time" ? [["People over time", cardHtml(c) || r[1]]]
+    : r?.[0] === "Median age" ? [["Men and women", c.sex_ratio == null ? null : `${one(c.sex_ratio)} men per 100 women <span class="small">${share(c.sex_ratio)}</span>`], r] : [r])); }
+  return { ready, at, latest, points, span, spark, chart, block, chartHtml, MODE_OF, get data() { return D; } };
 })();

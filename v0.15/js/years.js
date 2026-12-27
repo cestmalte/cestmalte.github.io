@@ -5,7 +5,7 @@
 window.YEARS = (() => {
   // map -> [field the map reads, series in history.json]
   const SRC = { democracy: ["democracy", "democracy"], corruption: ["cpi", "cpi"], gdp: ["gdp_pc_usd", "gdp_pc"],
-    population: ["population", "@pop"], age: ["median_age", "@age"], life: ["life_expectancy", "@life"], fert: ["fertility", "@fert"] };
+    population: ["population", "@pop"], age: ["median_age", "@age"], life: ["life_expectancy", "@life"], fert: ["fertility", "@fert"], sex: ["sex_ratio", "@sex"] };
   const NOW = 2025, isPeople = m => SRC[m?.id]?.[1][0] === "@";   // "@" = data/people.json (js/people.js)
   const loaded = m => (isPeople(m) ? !!window.PEOPLE?.data : !!window.HISTORY);
   let year = null, timer = 0, bar = null;   // null = the latest figures, exactly as without the slider
@@ -40,7 +40,7 @@ window.YEARS = (() => {
   const PLAY = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>`;
   const PAUSE = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7 5.5h3.5v13H7zM13.5 5.5H17v13h-3.5z"/></svg>`;
   const spans = {};
-  const span = m => isPeople(m) ? [1950, 2100] : (spans[m.id] ||= d3.extent(Object.values(HISTORY.series[SRC[m.id][1]]).flat(), p => p[0]));
+  const span = m => isPeople(m) ? PEOPLE.span(SRC[m.id][1].slice(1)) : (spans[m.id] ||= d3.extent(Object.values(HISTORY.series[SRC[m.id][1]]).flat(), p => p[0]));
   const end = m => (isPeople(m) ? NOW : span(m)[1]);   // the year of the newest real figures
   const stop = () => { clearInterval(timer); timer = 0; const b = bar?.querySelector(".yb-play"); if (b) { b.innerHTML = PLAY; b.setAttribute("aria-label", "Play through the years"); } };
   function set(y) {
@@ -82,6 +82,7 @@ window.YEARS = (() => {
       const m = APP.state.mode, on = has(m) && loaded(m);
       // v0.14: switching between Population, Median age and so on keeps the year you were looking at
       if (last !== m.id) { stop(); const keep = isPeople(m) && isPeople({ id: last }); if (year != null && !keep) { year = null; if (on) APP.paint(); } last = m.id; }
+      if (on && year != null) { const [a, b] = span(m), y = Math.max(a, Math.min(b, year)); if (y !== year) { year = y; APP.paint(); } }   // not every map has 1950 or 2100
       if (!on && year != null) { stop(); year = null; APP.paint(); }
       bar.hidden = !on;
       if (on) { document.body.classList.add("has-year-bar"); sync(); } else if (!["history", "explorers"].includes(m.id)) document.body.classList.remove("has-year-bar");

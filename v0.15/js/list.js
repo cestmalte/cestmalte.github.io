@@ -6,7 +6,7 @@ window.LIST = (() => {
   const view = m => m.id;
   // the number behind each map; dir 1 = highest first, -1 = lowest first
   const NUM = {
-    population: [c => c.population, 1], age: [c => c.median_age, 1], life: [c => c.life_expectancy, 1], fert: [c => c.fertility, 1], rain: [c => c.climate?.rain?.[MONTH], 1], urban: [c => c.urban_pct, 1], capital: [c => v07(c).capshare, 1],
+    population: [c => c.population, 1], age: [c => c.median_age, 1], life: [c => c.life_expectancy, 1], fert: [c => c.fertility, 1], sex: [c => c.sex_ratio, 1], rain: [c => c.climate?.rain?.[MONTH], 1], urban: [c => c.urban_pct, 1], capital: [c => v07(c).capshare, 1],
     gdp: [(c, m) => (/PPP/.test(m.title) ? v07(c).gdpppp : c.gdp_pc_usd), 1], growth: [c => v09(c).growth10, 1], hdi: [c => c.hdi, 1], inflation: [c => c.inflation_pct, 1], gini: [c => c.gini, 1],
     democracy: [c => c.democracy, 1], corruption: [c => c.cpi, 1], lgbt: [c => c.lgbt, 1], "lgbt-att": [c => v09(c).att, 1], safety: [c => v07(c).homicide, 1], air: [c => c.pm25, 1],
     budget: [c => c.budget_eur, -1], english: [c => c.en_pct, 1], friendly: [c => c.friendly, 1],
@@ -80,6 +80,7 @@ window.LIST = (() => {
     if (k === "season") return SEASON.level(v)[1];
     if (k === "population") return v >= 1e9 ? (v / 1e9).toFixed(2) + " bn" : v >= 1e6 ? (v / 1e6).toFixed(v >= 1e7 ? 0 : 1) + " m" : Math.round(v / 1e3) + " k";
     if (k === "fert") return v.toFixed(2);
+    if (k === "sex") return v.toFixed(1);
     if (k === "rain") return `${Math.round(v)} mm`;
     if (["weather", "sun"].includes(k)) return k === "sun" ? `${v.toFixed(1)} h` : `${v.toFixed(1)} °C`;
     if (["english", "lgbt-att", "capital"].includes(k)) return Math.round(v) + "%";

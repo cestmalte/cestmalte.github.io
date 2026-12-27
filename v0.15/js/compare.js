@@ -9,7 +9,7 @@ window.COMPARE = (() => {
   const GROUPS = [
     ["Safety and health", [["safety", "Homicides per 100,000", -1], ["lgbt", "LGBTQ+ laws", 1], ["vaccines", "Vaccines", 0], ["air", "Air pollution (PM2.5)", -1]]],
     ["Everyday life", [["friendly", "Friendly to visitors", 0], ["english", "Speak English", 1], ["religion", "Religion", 0], ["langfamily", "Language family", 0], ["drive", "Driving side", 0], ["tipping", "Tipping", 0], ["pay", "Paying", 0]]],
-    ["People", [["population", "Population", 0], ["age", "Median age", 0], ["life", "Life expectancy", 1], ["hdi", "Quality of life (HDI)", 1]]],
+    ["People", [["population", "Population", 0], ["age", "Median age", 0], ["sex", "Men per 100 women", 0], ["life", "Life expectancy", 1], ["hdi", "Quality of life (HDI)", 1]]],
     ["Politics and economy", [["democracy", "Democracy", 1], ["corruption", "Clean politics (CPI)", 1], ["politics", "Government", 0], ["gdp", "GDP per capita", 0], ["growth", "Growth per year", 0], ["inflation", "Inflation", 0]]],
   ];
 

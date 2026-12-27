@@ -21,6 +21,7 @@ window.FAMILIES = (() => {
     MAP_INFO.rain = { ...(MAP_INFO.weather || {}), what: "How much it usually rains in the capital or main city, month by month." };
     const un = { src: "United Nations, World Population Prospects 2024 (CC BY 3.0 IGO)", url: "https://population.un.org/wpp/", ed: "1950–2100, medium variant. Years after 2024 are a forecast", taken: "2026-12-25" };
     MAP_INFO.fert = { what: "How many children a woman has on average.", ...un };
+    MAP_INFO.sex = { what: "How many men live in the country for every 100 women.", src: "World Bank, SP.POP.TOTL.FE.ZS (CC BY 4.0), based on the UN World Population Prospects; Taiwan: Ministry of the Interior, September 2026", url: "https://data.worldbank.org/indicator/SP.POP.TOTL.FE.ZS", ed: "2025; slider 1960–2050. Years after 2025 are a forecast", taken: "2026-12-27" };
     for (const id of ["population", "age", "life"]) if (MAP_INFO[id]) MAP_INFO[id] = { ...MAP_INFO[id], src: `${MAP_INFO[id].src}; other years: ${un.src}`, ed: `${MAP_INFO[id].ed || ""}. Slider: ${un.ed}` };
   }
   // one line with all three, on every weather map
@@ -49,7 +50,7 @@ window.FAMILIES = (() => {
     ["Money", [{ key: "costs", label: "Costs", maps: [["budget", "Daily budget"], ["tipping", "Tipping"], ["pay", "Payment methods"]] }, { key: "rate", label: "Exchange rate", maps: [["fx", "Your rate"], ["usdeur", "USD and EUR"], ["currency", "Currencies"]] }]],
     ["On the ground", ["plugs", { key: "around", label: "Getting around", maps: [["drive", "Driving side"], ["rides", "Ride apps"]] }, "timezone"]],
     ["People & culture", [{ key: "lang", label: "Language", maps: [["langfamily", "Families"], ["english", "English proficiency"]] }, "religion", "friendly", { key: "sport", label: "Sport", maps: [["sport", "National sport"], ["sportpop", "Most popular"]] }]],
-    ["Facts & figures", [{ key: "people", label: "Population", maps: [["population", "Population"], ["age", "Median age"], ["life", "Life expectancy"], ["fert", "Fertility rate"]] },
+    ["Facts & figures", [{ key: "people", label: "Population", maps: [["population", "Population"], ["age", "Median age"], ["life", "Life expectancy"], ["fert", "Fertility rate"], ["sex", "Men and women"]] },
       { key: "city", label: "Urban population", maps: [["urban", "Total"], ["capital", "In the capital"]] },
       { key: "politics", label: "Politics", maps: [["democracy", "Democracy"], ["corruption", "Corruption"], ["politics", "Left or right"]] },
       { key: "economy", label: "Economy", maps: [["gdp", "GDP per capita"], ["growth", "GDP growth"], ["inflation", "Inflation"], ["gini", "Income inequality"], ["hdi", "Quality of life"]] }]],
