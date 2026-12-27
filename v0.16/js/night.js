@@ -39,8 +39,19 @@ window.NIGHT = (() => {
   const over = ll => { const p = window.APP?.placeAt(ll); return p ? COUNTRIES[p.id]?.name || ocean(ll) : ocean(ll); };
   const skyHtml = () => {
     const s = now || sky();
-    return `<li>${SUN}<span><b>Sun</b> straight above ${Card.esc(over(s.sun))}</span></li><li>${moonSvg(s.age)}<span><b>Moon</b> straight above ${Card.esc(over(s.moon))}<small>${phase(s.age)}, ${Math.round(s.lit * 100)}% lit</small></span></li>`;
+    const row = (what, html) => `<li><button type="button" role="switch" aria-checked="${seen[what]}" data-sky="${what}">${html}</button></li>`;
+    return row("sun", `${SUN}<span><b>Sun</b> straight above ${Card.esc(over(s.sun))}</span>`)
+      + row("moon", `${moonSvg(s.age)}<span><b>Moon</b> straight above ${Card.esc(over(s.moon))}<small>${phase(s.age)}, ${Math.round(s.lit * 100)}% lit</small></span>`);
   };
+  // each of the two can be switched off in the legend (the sun together with its daylight); the choice stays on this device
+  const SEEN = "atlas.night.sky", seen = { sun: true, moon: true };
+  try { const off = localStorage.getItem(SEEN); if (off) for (const w of off.split(",")) seen[w] = false; } catch { /* no storage: both are shown */ }
+  document.addEventListener("click", ev => {
+    const b = ev.target.closest?.("[data-sky]"); if (!b) return;
+    const w = b.dataset.sky; seen[w] = !seen[w]; b.setAttribute("aria-checked", seen[w]);
+    try { const off = Object.keys(seen).filter(k => !seen[k]).join(); off ? localStorage.setItem(SEEN, off) : localStorage.removeItem(SEEN); } catch { /* only for now */ }
+    frame();
+  });
   let now = null;
 
   MODES.push({
@@ -49,7 +60,7 @@ window.NIGHT = (() => {
     get header() { return `<div class="night-key"><i></i><p><span>Dark</span><span>Bright city</span></p></div><ul class="night-sky">${on ? skyHtml() : ""}</ul>`; },
     classify: c => (c ? "l" : null),
     value: c => c.subregion || c.region || null,
-    note: "Where people live, seen from space after dark. Not every light is a city: oil and gas fields burn off gas, and at sea you see fishing fleets with their bright lamps. Move the year at the edge of the map to see how the lights changed: India and China light up, while Syria, Venezuela and the east of Ukraine go dark. Two things to know: the satellite hardly sees blue light, so a town that changes to white LED lamps can look dimmer than it is, and the boats at sea are always those of 2012. Zoom in for city names, tap a country for its card. The sun and the moon stand over the places where they are right overhead at this moment. The lighter half of the map has daylight now; its city lights are shown all the same.",
+    note: "Where people live, seen from space after dark. Not every light is a city: oil and gas fields burn off gas, and at sea you see fishing fleets with their bright lamps. Move the year at the edge of the map to see how the lights changed: India and China light up, while Syria, Venezuela and the east of Ukraine go dark. Two things to know: the satellite hardly sees blue light, so a town that changes to white LED lamps can look dimmer than it is, and the boats at sea are always those of 2012. Zoom in for city names, tap a country for its card. The sun and the moon stand over the places where they are right overhead at this moment. The lighter half of the map has daylight now; its city lights are shown all the same. You can switch off the sun, together with its daylight, and the moon.",
   });
 
   const VERT = `#version 300 es
@@ -58,7 +69,7 @@ window.NIGHT = (() => {
   precision highp float;
   uniform sampler2D lights, next, relief;   // the lights of the year shown and of the year it is changing to
   uniform vec2 size, shift;      // canvas in pixels; middle of the projection in pixels
-  uniform float scale, x0, worldW, dpr, lit, fade, full;   // pixels per projection unit; left edge and width of the world in pixels; how far the change to the next year is; width of the sharpest picture
+  uniform float scale, x0, worldW, dpr, lit, fade, full, daylight;   // pixels per projection unit; left edge and width of the world in pixels; how far the change to the next year is; width of the sharpest picture; 1 = the sun is shown
   uniform int kind;              // 0 Equal Earth, 1 Mercator, 2 globe
   uniform vec3 sun;              // direction of the sun, seen from the middle of the Earth
   uniform vec2 turn;             // globe: longitude and latitude in the middle
@@ -143,11 +154,11 @@ window.NIGHT = (() => {
     float s = dot(vec3(cos(lat) * cos(lon), cos(lat) * sin(lon), sin(lat)), sun);   // sine of the sun's height
     float day = smoothstep(-.10, .30, s), dusk = exp(-s * s * 900.);
     vec4 light = vec4(vec3(.36, .56, .92) * .17 * day + vec3(1., .60, .30) * .15 * dusk, .17 * day + .15 * dusk) + vec4(1., .78, .42, 1.) * .22 * pow(max(s, 0.), 60.);
-    light *= lit * face;
+    light *= lit * face * daylight;
     // Equal Earth leaves empty corners near the poles: the daylight fades out before it gets there
     if (kind == 0) light *= smoothstep(1.52, 1.25, abs(lat)) * mix(1., smoothstep(PI, PI - .5, abs(lon)), smoothstep(.35, .9, abs(lat)));
     col = vec4(col.rgb + light.rgb * (1. - col.a), col.a + light.a * (1. - col.a));
-    L *= 1. - .25 * day;
+    L *= 1. - .25 * day * daylight;
     float a = max(L.r, max(L.g, L.b));
     col = vec4(L + col.rgb * (1. - a), a + col.a * (1. - a));
     o = vec4(air.rgb + col.rgb * (1. - air.a), air.a + col.a * (1. - air.a));
@@ -240,7 +251,7 @@ window.NIGHT = (() => {
     gl.useProgram(pr);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    U = Object.fromEntries(["lights", "next", "fade", "full", "relief", "size", "shift", "scale", "x0", "worldW", "dpr", "lit", "kind", "turn", "sun"].map(n => [n, gl.getUniformLocation(pr, n)]));
+    U = Object.fromEntries(["lights", "next", "fade", "full", "relief", "size", "shift", "scale", "x0", "worldW", "dpr", "lit", "kind", "turn", "sun", "daylight"].map(n => [n, gl.getUniformLocation(pr, n)]));
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     tex = [gl.createTexture(), gl.createTexture()]; slot = 0; fade = 0; shown = lights.key; busy = false;
     upload(0, tex[0], lights); upload(2, gl.createTexture(), relief);
@@ -273,7 +284,7 @@ window.NIGHT = (() => {
     const r = globe ? pr.rotate() : [0, 0];
     gl.uniform2f(U.turn, -r[0] * Math.PI / 180, -r[1] * Math.PI / 180);
     const [sx, sy] = now.sun.map(x => x * RAD);
-    gl.uniform3f(U.sun, Math.cos(sy) * Math.cos(sx), Math.cos(sy) * Math.sin(sx), Math.sin(sy));
+    gl.uniform3f(U.sun, Math.cos(sy) * Math.cos(sx), Math.cos(sy) * Math.sin(sx), Math.sin(sy)); gl.uniform1f(U.daylight, seen.sun ? 1 : 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   // the signs for sun and moon lie above the lights and keep their size; on the flat map also on the copies left and right
@@ -283,7 +294,7 @@ window.NIGHT = (() => {
     const pr = APP.projection, v = APP.view, W = cv.parentNode.clientWidth, r = APP.globe && pr.rotate();
     ["sun", "moon"].forEach((what, w) => [-1, 0, 1].forEach(i => {
       const el = signBox.children[w * 3 + i + 1];
-      if (i && !v.worldW) { el.hidden = true; return; }
+      if (!seen[what] || (i && !v.worldW)) { el.hidden = true; return; }
       const p = r && d3.geoDistance(now[what], [-r[0], -r[1]]) > 1.5 ? null : pr(now[what]), x = p && (p[0] + i * v.worldW) * v.k + v.x;
       el.hidden = !p || x < -60 || x > W + 60;
       if (!el.hidden) el.style.transform = `translate(${x.toFixed(1)}px, ${(p[1] * v.k + v.y).toFixed(1)}px)`;
@@ -292,7 +303,7 @@ window.NIGHT = (() => {
   function tick() {
     now = sky();
     signBox.innerHTML = ["sun", "moon"].flatMap(w => [0, 1, 2].map(() => `<div class="night-${w}" hidden>${w === "sun" ? SUN : moonSvg(now.age)}<b>${w === "sun" ? "Sun" : "Moon"}</b></div>`)).join("");
-    const l = document.querySelector(".night-sky"); if (l) l.innerHTML = skyHtml();
+    const l = document.querySelector(".night-sky"); if (l) { const f = l.contains(document.activeElement) && document.activeElement.dataset.sky; l.innerHTML = skyHtml(); if (f) l.querySelector(`[data-sky="${f}"]`).focus({ preventScroll: true }); }
     frame();
   }
   document.addEventListener("visibilitychange", () => { if (on && !document.hidden) tick(); });   // back after a while: they have moved on
