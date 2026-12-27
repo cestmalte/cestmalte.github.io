@@ -16,3 +16,4 @@ body { padding-bottom: 0; }
   .card, .zoom { right: var(--side-r); }
   body:has(#card:not([hidden])) .zoom { right: calc(var(--side-r) + 414px); }
 }
+.topbar #month-wrap::after, #month-wrap::after { content: ""; width: 6px; height: 6px; margin-top: -2px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: translateY(-50%) rotate(45deg); }

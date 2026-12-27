@@ -83,7 +83,7 @@ store() {
   try "$1" "store-$2-1-visa" 'location.hash = "mode=visa"; '"$SLOW"' return "ok"'
   try "$1" "store-$2-2-country" 'location.hash = "mode=visa&c=JPN"; '"$SLOW"' return APP.state.selected'
   try "$1" "store-$2-3-budget" 'APP.select(null); location.hash = "mode=budget"; '"$SLOW"' return "ok"'
-  try "$1" "store-$2-4-season" 'location.hash = "mode=season"; '"$SLOW"' return APP.state.mode.id'
+  try "$1" "store-$2-4-season" 'location.hash = "mode=season"; '"$WAIT"' const m = document.getElementById("month"); m.value = [...m.options].find(o => o.text.startsWith("May")).value; m.dispatchEvent(new Event("change", { bubbles: true })); '"$SLOW"' return APP.state.mode.id'
   try "$1" "store-$2-5-history" 'location.hash = "mode=history"; '"$SLOW$SLOW"' return APP.state.mode.id'
   try "$1" "store-$2-6-visited" 'location.hash = "mode=visited"; '"$SLOW"' return APP.state.mode.id'
 }
