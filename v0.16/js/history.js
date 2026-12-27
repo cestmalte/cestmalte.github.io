@@ -1,6 +1,6 @@
 /* v0.14.5: "Borders in history", rebuilt. Every change of the world's borders from 3400 BC on, on a continuous timeline.
    This file: timeline, panel, state card, "who ruled here", events and stories. js/history-draw.js draws the map,
-   js/history-content.js holds the texts. Data: Cliopatria (CC BY 4.0), loaded when you open the map (1.3 MB zipped).
+   js/history-content.js holds the texts, js/history-empires.js the descriptions of important empires. Data: Cliopatria (CC BY 4.0), loaded when you open the map (1.3 MB zipped).
    Loaded after history-draw.js, before app.js. */
 window.HIST = (() => {
   const { ERAS, EVENTS, NOTES, STORIES } = HIST_CONTENT, DR = HISTDRAW;
@@ -30,7 +30,8 @@ window.HIST = (() => {
   };
   const names = [];
   const full = s => DR.D.states[s][0], short = s => (names[s] ||= SHORT[full(s)] || cut(full(s))), colour = s => DR.D.states[s][2];
-  const noteOf = s => NOTES.find(([re]) => re.test(full(s)))?.[1] || "";
+  const empire = s => HIST_EMPIRES.of(full(s));   // { capital, text } for the important ones, otherwise null
+  const noteOf = s => NOTES.find(([re]) => re.test(full(s)))?.[1] || empire(s)?.text.split(/(?<=[.?!]) /)[0] || "";   // one line, for the tooltip
   const LAND = 134.9e3;   // land without Antarctica, in 1000 km²
   const area = km => (km >= 1000 ? `${(km / 1000).toFixed(km >= 9950 ? 0 : 1)} million km²` : km >= 1 ? `${d3.format(",")(km * 1000)} km²` : "under 1,000 km²");
   const share = km => { const p = km / LAND * 100; return p >= 10 ? `${Math.round(p)}%` : p >= 1 ? `${p.toFixed(1)}%` : p >= .1 ? `${p.toFixed(1)}%` : "<0.1%"; };
@@ -178,9 +179,9 @@ window.HIST = (() => {
     return heirCache.get(r.g);
   }
   function stateHtml(s) {
-    const L = lifeOf(s), r = now(s), note = noteOf(s), bl = r && DR.D.blocks[r.bl], h = r ? heirs(r) : [];
+    const L = lifeOf(s), r = now(s), em = empire(s), note = em?.text || noteOf(s), bl = r && DR.D.blocks[r.bl], h = r ? heirs(r) : [];
     return `<header><i style="background:${colour(s)}"></i><div><h2>${esc(short(s))}</h2><p>${full(s) !== short(s) ? esc(full(s)) + " · " : ""}${span(L.a, L.b)}</p></div></header>
-      ${bl ? `<p class="hc-part">Part of: <b>${esc(bl)}</b></p>` : ""}${note ? `<p class="hc-note">${esc(note)}</p>` : ""}
+      ${bl ? `<p class="hc-part">Part of: <b>${esc(bl)}</b></p>` : ""}${note ? `<p class="hc-note">${esc(note)}</p>` : ""}${em ? `<p class="hc-cap"><span>Capital</span>${esc(em.capital)}</p>` : ""}
       ${r ? `<dl><div><dt>In ${ylab(year)}</dt><dd>${area(r.km)}</dd></div><div><dt>At its largest</dt><dd>${area(L.max.km)} <button type="button" class="link" data-h="go" data-y="${L.max.a}">${ylab(L.max.a)} ›</button></dd></div></dl>` : `<p class="hc-gone">Not on the map in ${ylab(year)}. <button type="button" class="link" data-h="go" data-y="${L.max.a}">Go to ${ylab(L.max.a)}, when it was largest ›</button></p>`}
       ${chart(s)}
       <div class="hc-btns"><button type="button" data-h="life">${ICON.play}Watch it rise and fall</button>${DR.D.states[s][1] ? `<a href="https://en.wikipedia.org/wiki/${encodeURIComponent(DR.D.states[s][1].replace(/ /g, "_"))}" target="_blank" rel="noopener">Wikipedia ↗</a>` : ""}</div>
