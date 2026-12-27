@@ -8,9 +8,9 @@ window.HIST = (() => {
   const whenApp = fn => (window.APP ? fn() : setTimeout(() => whenApp(fn), 60));
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
   const small = () => matchMedia("(max-width: 760px)").matches, calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const FIRST = -3400, LAST = 2012, TODAY = LAST + 1;
-  const ylab = y => (y >= TODAY ? "Today" : y < 0 ? `${-y} BC` : y < 1000 ? `AD ${y}` : String(y));
-  const era = y => (y >= TODAY ? "The map as it is now" : ERAS.filter(e => e[0] <= y).pop()?.[1] || "");
+  const FIRST = -3400, LAST = 2012;   // the data ends in 2012, and so does the timeline
+  const ylab = y => (y < 0 ? `${-y} BC` : y < 1000 ? `AD ${y}` : String(y));
+  const era = y => ERAS.filter(e => e[0] <= y).pop()?.[1] || "";
   const active = () => window.APP?.state.mode.id === "history";
 
   // ---- names ---------------------------------------------------------------------------------------------------------
@@ -43,27 +43,23 @@ window.HIST = (() => {
 
   // ---- the year ----------------------------------------------------------------------------------------------------------
   // the timeline gives recent centuries more room, because far more changed (and is known)
-  const AT = d3.scaleLinear([FIRST, -1000, 1, 1000, 1500, 1800, 1950, LAST, TODAY], [0, .1, .26, .46, .62, .79, .94, .985, 1]).clamp(true);
-  const fix = y => { y = Math.max(FIRST, Math.min(TODAY, Math.round(y))); return y === 0 ? 1 : y; };
-  const fromHash = () => { const m = /[#&]y=(-?\d+|today)/i.exec(location.hash); return m ? (/today/i.test(m[1]) ? TODAY : fix(+m[1])) : null; };
-  let year = fromHash() ?? fix(Number(ls("atlas.histyear") === "Today" ? TODAY : ls("atlas.histyear") || 1650));
+  const AT = d3.scaleLinear([FIRST, -1000, 1, 1000, 1500, 1800, 1950, LAST], [0, .1, .26, .46, .62, .79, .94, 1]).clamp(true);
+  const fix = y => { y = Math.max(FIRST, Math.min(LAST, Math.round(y))); return y === 0 ? 1 : y; };
+  const fromHash = () => { const m = /[#&]y=(-?\d+|today)/i.exec(location.hash); return m ? (/today/i.test(m[1]) ? LAST : fix(+m[1])) : null; };   // "today": links from before v0.16.2
+  let year = fromHash() ?? fix(Number(ls("atlas.histyear") === "Today" ? LAST : ls("atlas.histyear") || 1650));
   const linkedState = () => new URLSearchParams(location.hash.slice(1)).get("state");
   let wanted = linkedState();   // a state from a link, until the borders are loaded; read here because app.js rewrites the address
   let ready = false, failed = false, story = null, at = 0, sel = null, spot = null, hashTimer = 0;   // sel: state on the card, spot: { ll, id } the place that was tapped
-  const isToday = () => year >= TODAY;
 
   function set(y, { fade = 160, by } = {}) {
     y = fix(y);
-    const was = year; year = y;
+    year = y;
     if (by !== "play") stop();
     if (by !== "story" && by !== "play" && story) endStory();
-    const flip = was >= TODAY !== y >= TODAY;
-    document.body.classList.toggle("hist-today", active() && isToday());
-    if (ready) { DR.setYear(Math.min(LAST, y), fade); if (active()) DR.show2(!isToday()); }
-    if (flip && active()) { if (isToday()) close(); else if (APP.state.selected || APP.state.part) APP.select(null); }
-    bar?.sync(); if (flip && active()) APP.refresh(); else panel();
+    if (ready) DR.setYear(y, fade);
+    bar?.sync(); panel();
     if (sel != null || spot) card();
-    ls("atlas.histyear", isToday() ? "Today" : String(y));
+    ls("atlas.histyear", String(y));
     saveHash();
   }
   function saveHash() { clearTimeout(hashTimer); hashTimer = setTimeout(() => { if (active()) APP.writeHash(); }, 400); }
@@ -72,7 +68,6 @@ window.HIST = (() => {
     const l = DR.D.states.map((q, s) => s).filter(s => DR.D.of[s].length && slug(s) === wanted), s = l.find(now) ?? l[0];
     wanted = null; if (s != null) { endStory(); open(s, { go: true }); } else saveHash();
   }
-  DR.show2 = v => { if (DR.on !== v) DR.show(v); };
 
   // events stay on the map for a while: longer in ages where less is known
   const linger = y => (y < -500 ? 60 : y < 500 ? 25 : y < 1500 ? 14 : y < 1900 ? 7 : 3);
@@ -80,14 +75,14 @@ window.HIST = (() => {
 
   // ---- play -----------------------------------------------------------------------------------------------------------------
   let raf = 0, speed = Number(ls("atlas.histspeed")) || 1, only = null;
-  function play(until = TODAY, from) {
+  function play(until = LAST, from) {
     stop(); if (from != null) set(from, { by: "play" }); else if (year >= until) set(FIRST, { by: "play" });
     let t = AT(year), last = performance.now(), drawn = 0; const end = AT(until);
     const step = n => {
-      t += Math.min(80, n - last) / 1000 * speed / 80; last = n;     // 80 seconds from the first cities to today
+      t += Math.min(80, n - last) / 1000 * speed / 80; last = n;     // 80 seconds from the first cities to 2012
       const y = Math.min(until, fix(AT.invert(t)));
       if (y !== year && n - drawn > 110) { drawn = n; set(y, { fade: 150, by: "play" }); }
-      if (t >= end || y >= until) { stop(); if (only) { only = null; DR.pick(null); card(); } return; }
+      if (t >= end || y >= until) { if (year !== until) set(until, { fade: 150, by: "play" }); stop(); if (only) { only = null; DR.pick(null); card(); } return; }
       raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step); bar?.sync();
@@ -119,15 +114,15 @@ window.HIST = (() => {
         <input type="range" min="0" max="2000" step="1" aria-label="Year"></div>`;
     document.querySelector(".map-wrap").appendChild(el);
     const $ = s => el.querySelector(s), range = $("input[type=range]"), yb = $(".hb-year"), form = $(".hb-form"), inp = form.querySelector("input");
-    $(".hb-labels").innerHTML = [[-3000, "3000 BC"], [-1000, "1000 BC"], [1, "AD 1"], [500, "500"], [1000, "1000"], [1500, "1500"], [1800, "1800"], [1900, "1900"], [TODAY, "Today"]].map(([y, t]) => `<span style="left:${AT(y) * 100}%"${[-3000, 500, 1900].includes(y) ? ' class="wide"' : ""}>${t}</span>`).join("");
-    range.addEventListener("input", () => { let y = AT.invert(range.value / 2000); if (range.value >= 1994) y = TODAY; set(y, { fade: 0 }); });
+    $(".hb-labels").innerHTML = [[-3000, "3000 BC"], [-1000, "1000 BC"], [1, "AD 1"], [500, "500"], [1000, "1000"], [1500, "1500"], [1800, "1800"], [1900, "1900"], [LAST, String(LAST)]].map(([y, t]) => `<span style="left:${AT(y) * 100}%"${[-3000, 500, 1900].includes(y) ? ' class="wide"' : ""}>${t}</span>`).join("");
+    range.addEventListener("input", () => set(AT.invert(range.value / 2000), { fade: 0 }));
     range.addEventListener("keydown", ev => { if (/^Arrow(Left|Right)$/.test(ev.key)) { ev.preventDefault(); ev.stopPropagation(); change(ev.key === "ArrowLeft" ? -1 : 1); } });
     $(".hb-play").onclick = () => (raf && !story ? stop() : (endStory(), play()));
     $(".hb-prev").onclick = () => change(-1); $(".hb-next").onclick = () => change(1);
     $(".hb-speed").onclick = () => { speed = { .5: 1, 1: 2, 2: 4, 4: .5 }[speed] || 1; ls("atlas.histspeed", String(speed)); sync(); };
     yb.onclick = () => { stop(); yb.hidden = true; form.hidden = false; inp.value = ""; inp.focus(); };
     const closeForm = () => { form.hidden = true; yb.hidden = false; };
-    form.onsubmit = ev => { ev.preventDefault(); const m = /(-?\d+)\s*(b\.?\s*c|v\.?\s*chr)?/i.exec(inp.value); if (/today|heute/i.test(inp.value)) set(TODAY); else if (m) set(m[2] ? -Math.abs(+m[1]) : +m[1]); closeForm(); };
+    form.onsubmit = ev => { ev.preventDefault(); const m = /(-?\d+)\s*(b\.?\s*c|v\.?\s*chr)?/i.exec(inp.value); if (/today|heute/i.test(inp.value)) set(LAST); else if (m) set(m[2] ? -Math.abs(+m[1]) : +m[1]); closeForm(); };
     inp.onblur = closeForm; inp.addEventListener("keydown", ev => { ev.stopPropagation(); if (ev.key === "Escape") closeForm(); });
     function draw() {   // how much changed when, and a tick for every event
       const n = new Array(100).fill(0);
@@ -139,23 +134,22 @@ window.HIST = (() => {
       range.value = Math.round(AT(year) * 2000); range.setAttribute("aria-valuetext", ylab(year)); $(".hb-knob").style.left = AT(year) * 100 + "%";
       yb.textContent = ylab(year); const pb = $(".hb-play"), p = !!raf && !story; if (pb.dataset.on !== String(p)) { pb.dataset.on = p; pb.innerHTML = p ? ICON.pause : ICON.play; pb.setAttribute("aria-label", p ? "Pause" : "Play through history"); }
       $(".hb-speed").textContent = speed === .5 ? "½×" : speed + "×";
-      const e = !isToday() && eventsAt(year)[0], t = e ? `<b>${esc(e.t)}</b><small>${ylab(e.y)}</small>` : `<b>${esc(era(year))}</b>`; const now = $(".hb-now"); if (now.dataset.t !== t) { now.dataset.t = t; now.innerHTML = t; }
+      const e = eventsAt(year)[0], t = e ? `<b>${esc(e.t)}</b><small>${ylab(e.y)}</small>` : `<b>${esc(era(year))}</b>`; const now = $(".hb-now"); if (now.dataset.t !== t) { now.dataset.t = t; now.innerHTML = t; }
     }
     return { el, sync, draw };
   }
   // to the next year in which a border moved
   function change(d) {
     if (!ready) return;
-    if (d > 0) { const n = DR.steps.find(s => s > year); set(n ?? TODAY); }
-    else { if (isToday()) return set(LAST); const k = DR.stepOf(year); set(DR.steps[k] < year ? DR.steps[k] : DR.steps[Math.max(0, k - 1)]); }
+    if (d > 0) { const n = DR.steps.find(s => s > year); set(n ?? LAST); }
+    else { const k = DR.stepOf(year); set(DR.steps[k] < year ? DR.steps[k] : DR.steps[Math.max(0, k - 1)]); }
   }
 
   // ---- panel (the map's key) ---------------------------------------------------------------------------------------------------
   const SW = [["names", "Names"], ["cities", "Cities"], ["events", "Events"], ["today", "Today's borders"]];
   SW.forEach(([k]) => { const v = ls("atlas.hist." + k); if (v) DR.opt[k] = v === "1"; });
-  const title = () => (isToday() ? "Borders today" : `The world in ${ylab(year)}`);
+  const title = () => `The world in ${ylab(year)}`;
   function top() {
-    if (isToday()) return "";
     if (failed) return `<p class="hp-note">The old borders could not be loaded. <button type="button" class="link" data-h="retry">Try again</button></p>`;
     if (!ready) return `<p class="hp-note">Loading 5,400 years of borders…</p>`;
     const S = DR.slice(year), by = d3.rollups(S.recs, v => d3.sum(v, r => r.km), r => short(r.s)).slice(0, 7).sort((a, b) => b[1] - a[1]), m = by[0]?.[1] || 1;
@@ -163,14 +157,14 @@ window.HIST = (() => {
       <p class="hp-note">Largest by share of the world's land. ${S.recs.length} ${S.recs.length === 1 ? "state" : "states"} on the map${year < 1500 ? ". Plain land: peoples without a state, or nothing known" : ""}.</p>`;
   }
   const chips = () => `<div class="hp-chips">${SW.map(([k, t]) => `<button type="button" data-h="opt" data-k="${k}" aria-pressed="${DR.opt[k]}">${t}</button>`).join("")}</div>`;
-  const header = () => `<div class="hp"><div class="hp-live">${top()}</div>${isToday() ? "" : chips()}
+  const header = () => `<div class="hp"><div class="hp-live">${top()}</div>${chips()}
       <button type="button" class="hp-stories" data-h="stories"><span>Stories</span><small>${STORIES.length} journeys through time</small></button>
       <label class="hp-find"><span class="visually-hidden">Find a state of the past</span><input type="search" placeholder="Find a state, e.g. Inca Empire" autocomplete="off" data-h-find></label><div class="hp-hits"></div></div>`;
   let panelKey = "";
   function panel() {   // only the part that changes with the year, so typing in the search field isn't interrupted
     const lg = document.getElementById("legend"); if (!active() || !lg) return;
     const h = lg.querySelector(".lg-sub"), l = lg.querySelector(".hp-live"); if (h) h.textContent = title();
-    const key = ready ? DR.stepOf(year) + "|" + (year < 1500) + isToday() : ""; if (!l || (key && key === panelKey && l.childElementCount)) return;
+    const key = ready ? DR.stepOf(year) + "|" + (year < 1500) : ""; if (!l || (key && key === panelKey && l.childElementCount)) return;
     panelKey = key; l.innerHTML = top();
   }
 
@@ -202,7 +196,7 @@ window.HIST = (() => {
     const l = spot.list ||= DR.rulers(spot.ll); if (!l.length && !spot.id) return "";
     const nm = spot.name ||= spotName();
     return `<h3>Who ruled here</h3><p class="hc-where">${esc(nm)}</p><ol class="hc-rulers">${l.map(q => `<li class="${q.a <= year && q.b >= year ? "on" : ""}"><button type="button" data-h="ruler" data-y="${q.a}" data-b="${q.b}" data-s="${q.s}"><i style="background:${colour(q.s)}"></i><span>${esc(short(q.s))}</span><small>${span(q.a, q.b)}</small></button></li>`).join("")}
-      ${spot.id ? `<li class="${isToday() ? "on" : ""}"><button type="button" data-h="country" data-id="${spot.id}"><i class="hc-now"></i><span>${esc(COUNTRIES[spot.id].name)}</span><small>today ›</small></button></li>` : ""}</ol>${l.length ? "" : `<p class="hc-note">No state is recorded here before today's.</p>`}`;
+      ${spot.id ? `<li><button type="button" data-h="country" data-id="${spot.id}"><i class="hc-now"></i><span>${esc(COUNTRIES[spot.id].name)}</span><small>today ›</small></button></li>` : ""}</ol>${l.length ? "" : `<p class="hc-note">No state is recorded here before today's.</p>`}`;
   }
   let ev = null;
   function card(fresh) {
@@ -232,7 +226,6 @@ window.HIST = (() => {
   // a click on the map
   function click(ll, e) {
     document.getElementById("tooltip").hidden = true;
-    if (isToday()) { const p = ll && APP.placeAt(ll); APP.select(p?.id || null); return; }
     if (!ready) return;
     const b = document.getElementById("map").getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, m = DR.marks.find(q => x >= q.x0 && x <= q.x1 && Math.abs(q.y - y) < 14);
     if (story) { if (m) return; endStory(); }
@@ -251,7 +244,7 @@ window.HIST = (() => {
     box.innerHTML = `<button type="button" class="card-close" data-h="endstory" aria-label="Close">×</button><h2>Stories</h2><div>${STORIES.map(s => `<button type="button" data-h="story" data-id="${s.id}"><i style="background:${s.c}"></i><span><b>${esc(s.title)}</b><small>${esc(s.sub)}</small></span><em>${ylab(s.steps[0].y)}</em></button>`).join("")}</div>`;
   }
   function tell(id, i = 0) {
-    stop(); close(); story = STORIES.find(s => s.id === id); at = i; if (isToday()) { set(story.steps[0].y, { by: "story" }); }
+    stop(); close(); story = STORIES.find(s => s.id === id); at = i;
     const s = story.steps[i], n = story.steps.length;
     box.className = "hstory"; box.hidden = false; document.body.classList.add("hstory-open"); document.getElementById("legend").classList.remove("open");
     box.style.setProperty("--c", story.c);
@@ -276,7 +269,7 @@ window.HIST = (() => {
         const y = now(sel) ? year : lifeOf(sel).max.a;
         EXPLORE.share({ title: `${short(sel)}, ${ylab(y)} · Travel Atlas`, url: `${location.origin}/explore/#mode=history&y=${y}&state=${slug(sel)}` });
       },
-      life: () => { const s = sel, L = lifeOf(s); look(s); play(Math.min(TODAY - 1, L.b), L.a); only = s; DR.pick(new Set([s])); if (small()) { close(); } else { sel = s; card(); } },
+      life: () => { const s = sel, L = lifeOf(s); look(s); play(L.b, L.a); only = s; DR.pick(new Set([s])); if (small()) { close(); } else { sel = s; card(); } },
       scrub: () => { const r = b.querySelector("svg").getBoundingClientRect(); set(+d.a + (+d.b - +d.a) * Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))); },
     }[d.h] || (() => {}))();
   });
@@ -297,28 +290,28 @@ window.HIST = (() => {
   // ---- the map in the list of maps ---------------------------------------------------------------------------------------------------------
   MODES.push({
     id: "history", noRows: true, label: "Borders in history", start: true, get title() { return title(); }, get header() { panelKey = ""; return header(); },
-    legend: [{ key: "c", label: "Countries", color: "var(--pol-1)" }], classify: c => (c ? "c" : null), shade: c => (isToday() ? `var(--pol-${window.V10_POL?.[c.id] || 1})` : "var(--hist-land)"),
-    value: c => (isToday() ? c.capital && "Capital: " + c.capital : null), click, hash: p => { p.set("y", isToday() ? "today" : year); const s = wanted || (sel != null ? slug(sel) : null); if (s) p.set("state", s); },
+    legend: [{ key: "c", label: "Countries", color: "var(--pol-1)" }], classify: c => (c ? "c" : null), shade: () => "var(--hist-land)",
+    value: () => null, click, hash: p => { p.set("y", year); const s = wanted || (sel != null ? slug(sel) : null); if (s) p.set("state", s); },
     hover(ll, c) {
-      if (isToday()) return null; if (!ready || !ll) return "";
+      if (!ready || !ll) return "";
       const r = DR.hit(ll), bl = r && DR.D.blocks[r.bl];
       return `${r ? `<strong><span class="tt-sw" style="background:${colour(r.s)}"></span>${esc(short(r.s))}</strong>` : `<strong>No state known here</strong>`} <span class="tt-value">${ylab(year)}</span>${bl ? `<br><span class="tt-value">Part of: ${esc(bl)}</span>` : ""}${r && noteOf(r.s) ? `<span class="tt-note">${esc(noteOf(r.s))}</span>` : ""}${c ? `${r && noteOf(r.s) ? "" : "<br>"}<span class="tt-value">Today: ${esc(c.name)}</span>` : ""}`;
     },
-    note: "Every change of borders the sources know, from the first cities to today. Click anywhere to see who ruled there through the ages. Old borders are approximate: they were rarely lines, and before AD 1000 much is unknown. Dates can be a few years off, and some states are left out. States that carry on from one another keep their colour, and lands held by a large empire take shades of its colour. Events, cities and stories are written by us.",
+    note: "Every change of borders the sources know, from the first cities to 2012. Click anywhere to see who ruled there through the ages. Old borders are approximate: they were rarely lines, and before AD 1000 much is unknown. Dates can be a few years off, and some states are left out. States that carry on from one another keep their colour, and lands held by a large empire take shades of its colour. Events, cities and stories are written by us.",
   });
-  if (window.MAP_INFO) MAP_INFO.history = { what: "States and their borders from 3400 BC to 2012, then today's countries.", src: "Cliopatria, Seshat Global History Databank (CC BY 4.0), corrected, simplified and drawn by us", url: "https://github.com/Seshat-Global-History-Databank/cliopatria", ed: "Bennett et al. 2025", taken: "2026-12-25" };
+  if (window.MAP_INFO) MAP_INFO.history = { what: "States and their borders from 3400 BC to 2012.", src: "Cliopatria, Seshat Global History Databank (CC BY 4.0), corrected, simplified and drawn by us", url: "https://github.com/Seshat-Global-History-Databank/cliopatria", ed: "Bennett et al. 2025", taken: "2026-12-25" };
 
   function start() {
     if (ready) return;
-    DR.load().then(() => { ready = true; bar.draw(); DR.setYear(Math.min(LAST, year)); if (active()) { DR.show(!isToday()); APP.refresh(); } bar.sync(); arrive(); }).catch(e => { console.warn("old borders", e); failed = true; panelKey = ""; panel(); });
+    DR.load().then(() => { ready = true; bar.draw(); DR.setYear(year); if (active()) { DR.show(true); APP.refresh(); } bar.sync(); arrive(); }).catch(e => { console.warn("old borders", e); failed = true; panelKey = ""; panel(); });
   }
   function mode() {
     const on = active();
-    document.body.classList.toggle("hist-on", on); document.body.classList.toggle("hist-today", on && isToday());
+    document.body.classList.toggle("hist-on", on);
     bar.el.hidden = !on;
     // the globe turns to the old world, where most of the oldest states are, and holds still
     if (on && APP.globe) setTimeout(() => { if (active() && APP.globe && !story) { APP.stopSpin(); APP.flyTo([48, 32], Math.max(1, APP.k)); } }, 60);
-    if (on) { document.body.classList.add("has-year-bar"); start(); if (ready) DR.show(!isToday()); bar.sync(); setTimeout(arrive, 80); }
+    if (on) { document.body.classList.add("has-year-bar"); start(); if (ready) DR.show(true); bar.sync(); setTimeout(arrive, 80); }
     else { stop(); endStory(); close(); DR.show(false); if (!["explorers", "night", "population", "age", "life", "fert", "sex"].includes(window.ACTIVE_MODE?.id)) document.body.classList.remove("has-year-bar"); }
   }
   // a link opened while the atlas is already open. Listens before app.js does, which rewrites the address
