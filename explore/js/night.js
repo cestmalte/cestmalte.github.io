@@ -62,7 +62,7 @@ window.NIGHT = (() => {
   MODES.push({
     id: "night", noRows: true, label: "Night", title: "The Earth at night", start: true,
     legend: [{ key: "l", label: "Land", color: "var(--night-land)" }],
-    get header() { return `<div class="night-key"><i></i><p><span>Dark</span><span>Bright city</span></p></div><div class="night-sky">${on ? skyHtml() : ""}</div>`; },
+    get header() { return `<div class="night-key"><i></i><p><span>Dark</span><span>Bright city</span></p></div>${window.NIGHTSIGHTS?.button || ""}<div class="night-sky">${on ? skyHtml() : ""}</div>`; },
     classify: c => (c ? "l" : null),
     value: c => c.subregion || c.region || null,
     note: "Where people live, seen from space after dark. Not every light is a city: oil and gas fields burn off gas, and at sea you see fishing fleets with their bright lamps. Move the year at the edge of the map to see how the lights changed: India and China light up, while Syria, Venezuela and the east of Ukraine go dark. Two things to know: the satellite hardly sees blue light, so a town that changes to white LED lamps can look dimmer than it is, and the boats at sea are always those of 2012. Zoom in for city names, tap a country for its card. The sun and the moon stand over the places where they are right overhead at this moment. The lighter half of the map has daylight now; its city lights are shown all the same. You can switch off the sun, the moon and the daylight.",
@@ -183,7 +183,7 @@ window.NIGHT = (() => {
   // Two pictures are on the graphics chip: the one shown and the one it changes to. While the years run the small pictures do;
   // on computers the sharp one follows when you stop.
   const FIRST = 2012, LAST = 2023, files = new Map();
-  let year = LAST, shown = "", slot = 0, tex = [], fade = 0, fading = null, busy = false, rest = 0, playing = 0, bar = null;
+  let year = LAST, shown = "", slot = 0, tex = [], fade = 0, fading = null, busy = false, rest = 0, playing = 0, goal = LAST, wait = 0, bar = null;
   function lightsOf(y, sharp) {
     const f = `data/night/${y}${sharp ? "" : "-s"}.webp`;
     if (!files.has(f)) files.set(f, picture(f).then(im => { im.key = `${y}${sharp ? "" : "-s"}`; return im; }).catch(e => { files.delete(f); throw e; }));
@@ -222,17 +222,23 @@ window.NIGHT = (() => {
   const PLAY = icon("M8 5.5v13l10.5-6.5z"), PAUSE = icon("M7 5.5h3.5v13H7zM13.5 5.5H17v13h-3.5z");
   const all = () => { for (let y = FIRST; y <= LAST; y++) lightsOf(y, false).catch(() => {}); };   // so the next steps come at once
   function button() { const b = bar?.querySelector(".yb-play"); if (b) { b.innerHTML = playing ? PAUSE : PLAY; b.setAttribute("aria-label", playing ? "Pause" : "Play through the years"); } }
-  function stop() { if (!playing) return; clearInterval(playing); playing = 0; button(); settle(); }
-  function play() {
+  function stop() { clearTimeout(wait); if (!playing) return; clearInterval(playing); playing = 0; button(); settle(); }
+  function play(to = LAST) {
     if (playing) { stop(); return; }
-    all();
+    all(); goal = to;
     const step = () => {
       if (busy) return;   // the last year is still loading or fading
-      if (year >= LAST) { stop(); return; }
+      if (year >= goal) { stop(); return; }
       setYear(year + 1);
     };
     playing = setInterval(step, 850); button();
-    if (year >= LAST) setYear(FIRST); else step();
+    if (year >= goal) setYear(FIRST); else step();
+  }
+  // for the things to see (js/nightsights.js): show a year, or start at one and play to another once the flight there is over
+  function run(from, to) {
+    stop();
+    if (!from) { if (to !== year) setYear(to); return; }
+    all(); setYear(from); wait = setTimeout(() => { if (on) play(to); }, 1900);
   }
   function sync() { if (!bar) return; bar.querySelector("input").value = year; bar.querySelector(".yb-year").textContent = year; }
   function yearBar() {
@@ -242,7 +248,7 @@ window.NIGHT = (() => {
       <div class="yb-mid"><output class="yb-year"></output><input type="range" min="${FIRST}" max="${LAST}" step="1" aria-label="Year of the city lights"><div class="yb-ends"><span>${FIRST}</span><span>${LAST}</span></div></div>`;
     document.querySelector(".map-wrap").appendChild(bar);
     bar.querySelector("input").addEventListener("input", ev => { stop(); all(); setYear(+ev.target.value); });
-    bar.querySelector(".yb-play").onclick = play;
+    bar.querySelector(".yb-play").onclick = () => play();
     return bar;
   }
 
@@ -346,7 +352,7 @@ window.NIGHT = (() => {
   addEventListener("resize", () => frame());
 
   return {
-    frame, sky,
+    frame, sky, run,
     // while the globe unrolls into the flat map the lights are out; they come on again when it is flat
     hide() { if (on) { away = true; cv.classList.add("away"); signBox.classList.add("away"); } },
     get on() { return on; }, get year() { return year; },
