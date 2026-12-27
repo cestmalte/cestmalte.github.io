@@ -2,13 +2,12 @@
 :root { --hist-land: #ece5d6; --hist-sea: #b3cad4; }
 :root[data-theme="dark"] { --hist-land: #3a362f; --hist-sea: #14222e; }
 /* the map underneath only shows where the drawing hasn't arrived yet, in the same colours */
-body.hist-on:not(.hist-today) #map .country { fill: var(--hist-land) !important; stroke: none; }
-body.hist-on:not(.hist-today) #map .country.hover { stroke: none; }
-body.hist-on:not(.hist-today) #map:not(.globe) { background: var(--hist-sea); }
-body.hist-on:not(.hist-today) #map .sphere { fill: var(--hist-sea); stroke: none; }
-body.hist-on:not(.hist-today) #map .graticule { display: none; }
+body.hist-on #map .country { fill: var(--hist-land) !important; stroke: none; }
+body.hist-on #map .country.hover { stroke: none; }
+body.hist-on #map:not(.globe) { background: var(--hist-sea); }
+body.hist-on #map .sphere { fill: var(--hist-sea); stroke: none; }
+body.hist-on #map .graticule { display: none; }
 body.hist-on #map .dot, body.hist-on #map .rapa-nui { display: none !important; }
-body.hist-today #map .country { stroke: color-mix(in srgb, var(--paper) 40%, var(--ink)); stroke-opacity: .35; }
 #map[data-mode="history"] ~ #names { display: none; }
 #hist-view { position: absolute; z-index: 0; isolation: isolate; inset: 0; overflow: hidden; pointer-events: none; }
 #hist-view[hidden] { display: none; }
@@ -59,6 +58,7 @@ body.hist-today #map .country { stroke: color-mix(in srgb, var(--paper) 40%, var
 .hcard[hidden] { display: none; }
 .hc-grip { display: none; }
 .hcard header { display: flex; gap: 12px; padding-right: 30px; } .hcard header > i { flex: none; width: 12px; border-radius: 4px; }
+.hc-share { flex: none; margin: -2px 6px 0 auto; cursor: pointer; }
 .hcard h2 { margin: 0; font: 400 26px/1.15 var(--serif); text-wrap: balance; } .hcard header p { margin: 4px 0 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
 .hc-now { background: repeating-linear-gradient(45deg, var(--muted) 0 1.5px, transparent 1.5px 4px); }
 .hc-part { margin: 12px 0 0; font-size: 13.5px; } .hc-part b { font-weight: 600; } .hc-note { margin: 12px 0 0; font-size: 14.5px; line-height: 1.5; } .hc-cap { margin: 10px 0 0; font-size: 13.5px; line-height: 1.45; } .hc-cap span { display: block; font-size: 12px; color: var(--muted); } .hc-gone { margin: 12px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
