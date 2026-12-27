@@ -4,7 +4,7 @@
    caches from earlier versions are deleted so they don't pile up on visitors' phones. */
 // v0.15 lives next to v0.14 (/explore/). v0.14 deletes every other "atlas-" cache and this one must not delete v0.14's, so it has
 // a prefix of its own. Go back to "atlas-" when /explore/ switches to this version.
-const CACHE = "next-v0.15.3";
+const CACHE = "next-v0.15.5";
 const CORE = [
   "/v0.15/", "/v0.15/explore.css", "/v0.15/manifest.webmanifest", "/v0.15/icon.svg",
   "/v0.15/css/tokens.css", "/v0.15/css/app.css", "/v0.15/css/dark.css", "/v0.15/css/v09.css", "/v0.15/css/v10.css", "/v0.15/css/v12.css", "/v0.15/css/v13.css", "/v0.15/css/v14.css", "/v0.15/css/history.css", "/v0.15/css/v15.css",
