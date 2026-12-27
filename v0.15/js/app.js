@@ -1014,7 +1014,7 @@
     ["Population", ["population", "age", "life", "urban"]],
   ]);
   // modes with a yearly series get a small trend chart in the tooltip
-  const TREND_OF = { democracy: "democracy", corruption: "cpi", gdp: "gdp_pc", population: "population", age: "median_age", life: "life_expectancy", fert: "fertility" };
+  const TREND_OF = { democracy: "democracy", corruption: "cpi", gdp: "gdp_pc", population: "population", age: "median_age", life: "life_expectancy", fert: "fertility", sex: "sex_ratio" };
   MODES.forEach(m => { if (TREND_OF[m.id]) m.trend = TREND_OF[m.id]; });
   const byId = new Map(MODES.map(m => [m.id, m]));
   const grouped = new Set(GROUPS.flatMap(g => g[1]));

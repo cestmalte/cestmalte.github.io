@@ -1,6 +1,7 @@
 /* v0.15: a tidier interface with the same features. One row on top, one panel for the map's name and colours, everything rare in
    the ⋮ menu, a calmer country card. Loaded last. */
-:root { --lift: 0 1px 6px rgba(40, 30, 20, .16); --panel-h: 0px; }
+:root { --lift: 0 1px 6px rgba(40, 30, 20, .16); --panel-h: 0px;
+  --sex-1: #5e3c99; --sex-2: #b2a1d3; --sex-3: #efe3c4; --sex-4: #f0a850; --sex-5: #b35806; }   /* more women ... about equal ... more men */
 :root[data-theme="dark"] { --lift: 0 1px 8px rgba(0, 0, 0, .5); }
 
 /* ---- top row ---- */
