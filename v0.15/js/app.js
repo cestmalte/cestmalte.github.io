@@ -839,7 +839,7 @@
     PANEL.head(m, F && !m.hidden ? F.starHtml(m.id) : "");
     PANEL.key(m, m.noRows ? [] : m.legend.filter(l => m.keepEmpty || l.keep || counts.get(l.key)).map(l => ({ ...l, n: counts.get(l.key) || 0 })));
     PANEL.body.innerHTML = `${F ? F.tabsHtml(m.id) : ""}${m.header || ""}${list ? `<ul>${list}</ul>` : ""}${m.footer || ""}
-      <div class="lg-foot">${m.noRows || m.hidden || m.within ? "" : `<button type="button" class="see-list" data-list>${PANEL.ICON.list}See the list</button>`}${aboutMap(m)}${window.REGIONS?.linkHtml(m) || ""}</div>${m.hidden ? "" : PANEL.favs(m)}`;
+      <div class="lg-foot">${m.noRows || m.hidden || m.within ? "" : `<button type="button" class="see-list" data-list>${PANEL.ICON.list}See the list</button>`}${window.REGIONS?.linkHtml(m) || ""}${aboutMap(m)}</div>${m.hidden ? "" : PANEL.favs(m)}`;
     legendEl.querySelectorAll("button.expand").forEach(b => b.onclick = ev => {
       ev.stopPropagation();
       const k = b.dataset.parent;

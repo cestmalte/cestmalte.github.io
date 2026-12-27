@@ -58,7 +58,6 @@ body.map-moving .topbar :is(.logo, .mode-btn, input[type="search"], .btn.more-bt
 .lg-foot .see-list, .lg-foot .reg-link, .lg-foot summary { display: flex; align-items: center; gap: 6px; margin: 0; padding: 0; font: 400 13px var(--sans); color: var(--muted); cursor: pointer; list-style: none; }
 .lg-foot summary::-webkit-details-marker { display: none; }
 .lg-foot .see-list:hover, .lg-foot .reg-link:hover, .lg-foot summary:hover { color: var(--ink); text-decoration: none; }
-.lg-foot .reg-link { font-size: 12px; opacity: .8; }
 .lg-foot details.note.src { margin: 0; } .lg-foot details[open] { flex-basis: 100%; order: 2; } .lg-foot details[open] summary { color: var(--ink); } .lg-foot details p { margin: 8px 0 0; }
 .lg-favs, .lg-grip, .lg-key { display: none; }
 @media (min-width: 761px) {
@@ -134,7 +133,8 @@ button.gl:hover { background: none; } button.gl:hover .gl-v { text-decoration: u
   .legend .see-list, .legend.open .see-list, .legend .reg-link, .legend.open .reg-link { display: flex; margin: 0; }
   .legend .jr-list, .legend .jr-note, .legend .jr-story, body.hist-on .legend .hp { display: block !important; }
   .legend .note { display: block; } .legend li { padding: 7px 6px; font-size: 15px; } .legend .fam-tabs { margin: 8px 0 4px; } .legend .fam-tabs button, .legend .fam-tabs button.on { padding: 8px 0 7px; font-size: 15px; }
-  .lg-foot .see-list, .lg-foot summary { padding: 6px 0; font-size: 14px; } .lg-foot .reg-link { padding: 6px 0; font-size: 13px; }
+  .lg-foot { gap: 0 12px; } .lg-foot > * > svg, .lg-foot summary svg { margin-right: -1px; }
+  .lg-foot .see-list, .lg-foot .reg-link, .lg-foot details.note.src summary, .legend.open .lg-foot .reg-link { padding: 6px 0; font-size: 14px; }
   .lg-favs { display: block; margin: 14px 0 6px; } .lg-favs h3 { margin: 0 0 9px; font: 600 13px var(--sans); color: var(--muted); } .lg-favs > div { display: flex; flex-wrap: wrap; gap: 7px; } .lg-favs .fy-chip { background: var(--paper); } .lg-favs .fy-edit { padding: 0 10px; }
   /* the month sits next to the name */
   #month-wrap { position: relative; } #month-wrap select { appearance: none; -webkit-appearance: none; width: auto; height: 32px; padding: 0 26px 0 12px; border: 0; border-radius: 999px; background: var(--paper); color: var(--ink); font: 500 16px var(--sans); font-size: 16px; }
