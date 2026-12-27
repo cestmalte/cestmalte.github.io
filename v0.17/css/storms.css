@@ -2,7 +2,7 @@
 :root { --storm-land: #16263b; --storm-sea: #06101f; --storm-line: #86a5cc; }
 #map[data-mode="storms"], :root[data-theme="dark"] #map[data-mode="storms"] { background: radial-gradient(120% 95% at 50% 45%, #0c2038, var(--storm-sea) 74%); }
 #world[data-mode="storms"] .sphere { fill: transparent !important; stroke: none; }
-#map.globe #world[data-mode="storms"] .sphere { fill: #0a1c33 !important; stroke: #2b4a72; stroke-width: 1px; }
+#map.globe #world[data-mode="storms"] .sphere { fill: #0a1c33 !important; stroke: none; }
 #world[data-mode="storms"] :is(.graticule, .rapa-nui) { display: none; }
 #world[data-mode="storms"] .country { fill: var(--storm-land) !important; stroke: var(--storm-line); stroke-opacity: .28; stroke-width: .6px; }
 #world[data-mode="storms"] .country.hover:not(.hover-line) { fill: #20354f !important; }
