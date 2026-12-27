@@ -3,11 +3,11 @@
 set -uo pipefail
 APP=$1; OUT=$2; ID=eu.cestmalte.travelatlas.test; mkdir -p "$OUT"; FAILED=0
 
-# try <device> <name> <script>: a fresh start, runs the script in the map, takes a picture
+# try <device> <name> <script> [-landscape]: a fresh start, runs the script in the map, takes a picture
 try() {
   local log="$OUT/$2.txt"
   xcrun simctl terminate "$1" $ID 2>/dev/null
-  xcrun simctl launch --console-pty "$1" $ID -js "$3" > "$log" 2>&1 &
+  xcrun simctl launch --console-pty "$1" $ID -js "$3" ${4:-} > "$log" 2>&1 &
   local pid=$!
   for _ in $(seq 90); do grep -q "^RESULT" "$log" && break; sleep 1; done
   sleep 3
@@ -15,6 +15,11 @@ try() {
   kill $pid 2>/dev/null; wait $pid 2>/dev/null
   echo "== $2: $(grep '^RESULT' "$log" || echo 'NO RESULT')"
   # the picture also goes into the log, small, so it can be looked at without downloading anything
+  # App Store pictures go in at full size
+  if [[ $2 == store-* ]]; then
+    sips -s format jpeg -s formatOptions 88 "$OUT/$2.png" --out "$OUT/$2.jpg" >/dev/null 2>&1
+    base64 -i "$OUT/$2.jpg" | fold -w 50000 | sed "s/^/STORE $2 /"; echo; return
+  fi
   sips -Z 1000 -s format jpeg -s formatOptions 60 "$OUT/$2.png" --out "$OUT/$2.small.jpg" >/dev/null 2>&1
   echo "PICTURE $2 $(base64 -i "$OUT/$2.small.jpg")"; rm -f "$OUT/$2.small.jpg"
 }
@@ -26,7 +31,7 @@ start() {
   xcrun simctl boot "$udid"; xcrun simctl bootstatus "$udid" -b >/dev/null
   xcrun simctl status_bar "$udid" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
   xcrun simctl install "$udid" "$APP"
-  xcrun simctl privacy "$udid" grant location $ID
+  [ "$2" = check ] && xcrun simctl privacy "$udid" grant location $ID
   xcrun simctl location "$udid" set 50.11,8.68
   echo "$udid" > "$OUT/udid"
 }
@@ -35,7 +40,7 @@ ME='localStorage.setItem("worldmap.profile.v1", JSON.stringify({passports:["DEU"
 WAIT='await new Promise(r => setTimeout(r, 1500));'
 
 PHONE=$(xcrun simctl list devices available | sed -n "s/^ *\(iPhone [0-9]* Pro Max\) (.*/\1/p" | sort -V | tail -1)
-start "$PHONE" phone; P=$(cat "$OUT/udid")
+start "$PHONE" check; P=$(cat "$OUT/udid")
 try "$P" phone-first-start 'return "ready " + Object.keys(COUNTRIES).length'
 expect phone-first-start "ready 19"
 try "$P" phone-bridge "$ME"'
@@ -65,12 +70,24 @@ try "$P" phone-share 'EXPLORE.share({ title: "Travel Atlas", url: location.href 
 try "$P" phone-dark 'THEME.set("dark"); location.hash = "mode=budget"; '"$WAIT"' return document.documentElement.dataset.theme'
 expect phone-dark dark
 try "$P" phone-history 'THEME.set("auto"); location.hash = "mode=history"; await new Promise(r => setTimeout(r, 5000)); return APP.state.mode.id'
+try "$P" phone-landscape 'location.hash = "mode=visa&c=JPN"; await new Promise(r => setTimeout(r, 3000)); return innerWidth + "x" + innerHeight' -landscape
+try "$P" phone-landscape-map 'APP.select(null); location.hash = "mode=budget"; await new Promise(r => setTimeout(r, 3000)); return "ok"' -landscape
 xcrun simctl shutdown "$P"
 
-start "iPad Pro 13-inch (M5)" tablet; T=$(cat "$OUT/udid")
-try "$T" tablet-start "$ME"' location.hash = "mode=visa"; '"$WAIT"' return "ok"'
-try "$T" tablet-country 'window.atlasApp.open("c=ITA"); '"$WAIT"' return APP.state.selected'
-expect tablet-country ITA
+# App Store pictures: a phone in the size Apple asks for (6.3") and the 13" iPad
+SLOW='await new Promise(r => setTimeout(r, 2500));'
+store() {
+  try "$1" "$2-0" "$ME"' location.reload(); return "ok"'
+  try "$1" "store-$2-1-visa" 'location.hash = "mode=visa"; '"$SLOW"' return "ok"'
+  try "$1" "store-$2-2-country" 'location.hash = "mode=visa&c=JPN"; '"$SLOW"' return APP.state.selected'
+  try "$1" "store-$2-3-budget" 'APP.select(null); location.hash = "mode=budget"; '"$SLOW"' return "ok"'
+  try "$1" "store-$2-4-season" 'location.hash = "mode=season"; '"$SLOW"' return APP.state.mode.id'
+  try "$1" "store-$2-5-history" 'location.hash = "mode=history"; '"$SLOW$SLOW"' return APP.state.mode.id'
+  try "$1" "store-$2-6-visited" 'location.hash = "mode=visited"; '"$SLOW"' return APP.state.mode.id'
+}
+start "iPhone 18 Pro" phone; S=$(cat "$OUT/udid"); store "$S" phone; xcrun simctl shutdown "$S"
+start "iPad Pro 13-inch (M5)" tablet; T=$(cat "$OUT/udid"); store "$T" tablet
+try "$T" tablet-maps 'document.querySelector(".mode-btn").click(); '"$WAIT"' return "ok"'
 xcrun simctl shutdown "$T"
 rm -f "$OUT/udid"
 exit $FAILED

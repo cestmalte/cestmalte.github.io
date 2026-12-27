@@ -1,11 +1,16 @@
 #if DEBUG
 import WebKit
 
-/// Only in test builds: `-js "<script>"` runs a script once the map is ready and prints what it returns.
+/// Only in test builds: `-js "<script>"` runs a script once the map is ready and prints what it returns, `-landscape` turns the screen.
 /// The GitHub workflow uses it to check the app and to take the pictures.
 enum DebugLaunch {
     static func run(in web: WKWebView) {
         let args = ProcessInfo.processInfo.arguments
+        if args.contains("-landscape") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                web.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight))
+            }
+        }
         guard let i = args.firstIndex(of: "-js"), args.count > i + 1 else { return }
         attempt(args[i + 1], web, 60)
     }

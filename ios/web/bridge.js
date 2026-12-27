@@ -50,7 +50,10 @@
   // ---- the status bar follows the map's light or dark mode ----
   const theme = () => { const t = document.documentElement?.dataset.theme; if (t) send({ do: "theme", dark: t === "dark" }); };
   new MutationObserver(theme).observe(document, { subtree: true, attributes: true, attributeFilter: ["data-theme"] });
-  document.addEventListener("DOMContentLoaded", theme);
+  document.addEventListener("DOMContentLoaded", () => {
+    theme();
+    document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "ios-app.css" }));
+  });
 
   // ---- opened from iPhone search, the widget or a long press on the icon ----
   const TOOLS = { surprise: () => EXPLORE.surprise(), travels: () => X2.visited(), compare: () => COMPARE.open(), quiz: () => QUIZ.open() };

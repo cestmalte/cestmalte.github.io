@@ -13,5 +13,6 @@ fi
 mkdir -p "$OUT/web"
 rsync -a --delete --exclude scripts --exclude data/input --exclude sw.js --exclude og.png --exclude .DS_Store "$SITE/$VERSION/" "$OUT/web/"
 echo "$VERSION" > "$OUT/web/version.txt"
+cp "$SRCROOT/web/ios-app.css" "$OUT/web/"
 cp "$SRCROOT/web/bridge.js" "$OUT/bridge.js"
 echo "Packed $VERSION"
