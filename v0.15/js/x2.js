@@ -357,8 +357,12 @@ window.X2 = (() => {
     const z = zonesOf(c);
     if (!z) return rows;
     const ref = (window.TZ_REFS || [[1, "Germany"]])[0];
-    const list = z.map(([j, jl, , share]) => `<li>${TZ.utc(j)}${jl !== j ? ` <span class="small">(${window.TZ_SUMMER ? "Nov–Mar" : "Apr–Oct"}: ${TZ.utc(jl)})</span>` : ""} · ${TZ.diff(j, ref[0], ref[1])}${share >= 0.01 ? ` <span class="small">${Math.round(share * 100)}% of the land</span>` : ""}</li>`).join("");
-    return rows.map(r => (r && r[0] === "Time zone" ? ["Time zones", `${new Set(z.map(r => r[0])).size} zones · ${esc(MODES.find(x => x.id === "timezone").rangeText?.(c) || "")}<br><span class="small">Capital ${TZ.utc(c.utc_jan)}</span><ul class="areas">${list}</ul>`] : r));
+    // v0.15.5: one line per zone, details below it. The home country is named once, in the summary above the list.
+    const list = z.map(([j, jl, , share]) => {
+      const more = [share >= 0.01 ? `${Math.round(share * 100)}% of the land` : "", jl !== j ? `${window.TZ_SUMMER ? "Nov–Mar" : "Apr–Oct"}:\u00a0${TZ.utc(jl)}` : ""].filter(Boolean).join(" · ");
+      return `<li>${TZ.utc(j)} · ${TZ.diff(j, ref[0], "").replace(/( of| as)? $/, "")}${more ? `<span class="small">${more}</span>` : ""}</li>`;
+    }).join("");
+    return rows.map(r => (r && r[0] === "Time zone" ? ["Time zones", `${new Set(z.map(r => r[0])).size} zones · ${esc(MODES.find(x => x.id === "timezone").rangeText?.(c) || "").replace(" · ", "<br>")}<br><span class="small">Capital ${TZ.utc(c.utc_jan)}</span><ul class="zones">${list}</ul>`] : r));
   });
 
   // ---- travel advice by nationality ------------------------------------------------------

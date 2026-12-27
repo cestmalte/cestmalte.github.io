@@ -777,7 +777,7 @@
   const expanded = new Set();  // legend rows opened into sub-rows (religion branches)
   function paint() {
     svg.attr("data-mode", state.mode.id);   // v0.10: lets CSS hide borders on the start maps
-    g.attr("data-mode", state.mode.id);     // v0.15.4: also on the world itself: its copies left and right only see styles that start here
+    g.attr("data-mode", state.mode.id);     // v0.15.6: also on the world itself: its copies left and right only see styles that start here
     // v0.11.1: the Visited map always shows borders again (Malte undid the v0.10.1 "no borders until you mark a country")
     extraLayers.forEach(l => l.draw(path, false));
     countryPaths.filter(d => d.properties.id).style("fill", d => colorFor(d.properties.id))

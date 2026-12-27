@@ -1,4 +1,4 @@
-/* v0.15.4: the Night map (World map → Night): the Earth after dark, lit only by its cities.
+/* v0.15.6: the Night map (World map → Night): the Earth after dark, lit only by its cities.
    Three layers: the map's own shapes in midnight blue (css/v15.css), so coasts and borders stay sharp and tappable; above them
    this canvas with the lights of NASA's satellite picture, their glow, moonlight on the mountains and, on the globe, the air
    around the Earth; and the names of the big cities (js/names.js).
