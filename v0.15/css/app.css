@@ -50,7 +50,7 @@ input[type="search"] { width: 220px; }
 .country { stroke: var(--paper); stroke-width: .5px; vector-effect: non-scaling-stroke; }
 .country.clickable { cursor: pointer; }
 .country.inactive { fill: var(--land-empty); }
-.country.hover, .dot.hover { stroke: var(--ink); stroke-width: 1.5px; }
+.country.hover-line, .dot.hover { stroke: var(--ink); stroke-width: 1.5px; }
 .country.selected, .dot.selected { stroke: var(--ink); stroke-width: 2px; }
 .country.dimmed { opacity: .25; }
 .dot { stroke: var(--paper); stroke-width: 1px; vector-effect: non-scaling-stroke; cursor: pointer; }
