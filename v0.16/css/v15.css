@@ -189,3 +189,14 @@ button.gl:hover { background: none; } button.gl:hover .gl-v { text-decoration: u
 .night-key { padding-top: 12px; }
 .night-key i { display: block; height: 10px; border-radius: 5px; background: linear-gradient(90deg, #101c33, #7a3d18 28%, #e08a3c 55%, #ffd28a 80%, #fff6e6); }
 .night-key p { display: flex; justify-content: space-between; margin: 4px 0 8px; font-size: 12px; color: var(--muted); }
+
+/* ---- v0.16: a double tap no longer enlarges the whole page (js/touch.js) ----
+   Browsers on the iPhone (Safari, Chrome) enlarge the page when a button or text is tapped twice. "manipulation" switches only that off:
+   scrolling and pinching stay, and the map has its own double tap (js/app.js). It counts for everything inside the page. */
+html { touch-action: manipulation; }
+/* while the page is enlarged, the map and the panels let the browser have the fingers, so a pinch anywhere makes it normal again */
+html.page-zoomed :is(#map, .ts-shape, .lg-head, .lg-key, .pc) { touch-action: manipulation; }
+/* the iPhone also enlarges the page when a field with letters under 16px is opened, and leaves it like that */
+@media (hover: none) and (pointer: coarse) {
+  body :is(input:not([type="range"], [type="checkbox"], [type="radio"]), select, textarea) { font-size: 16px !important; }
+}
