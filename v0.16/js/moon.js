@@ -1,7 +1,7 @@
 /* v0.16 easter egg: the Moon. Tap the moon on the Night map and you fly up to it: turn it, zoom in, and find the six places where
    people landed. A page of your passport gets a stamp: no visa required.
    The Moon is drawn by the graphics chip (as in js/night.js): NASA's colour picture, with shadows worked out from the heights.
-   When you arrive it has today's phase, then the sun moves on until all six places are lit.
+   On the way up it has today's phase, then the sun moves on until all six places are lit.
    Data: data/moon.webp, moon-height.webp (scripts/build_moon.py), fetched on the first visit.
    Coordinates: NASA NSSDC / LROC (Wagner et al. 2017). Dates are those in the USA, hours outside from the NSSDC mission table. */
 window.MOON = (() => {
@@ -14,8 +14,8 @@ window.MOON = (() => {
     { n: 16, at: [15.5011, -8.9734], side: "r", when: "20 April 1972", where: "Descartes Highlands", who: "John Young and Charles Duke", out: "20 hours", text: "Charles Duke left a photo of his family lying on the ground." },
     { n: 17, at: [30.7723, 20.1911], side: "r", when: "11 December 1972", where: "Taurus-Littrow valley", who: "Eugene Cernan and Harrison Schmitt", out: "22 hours", text: "The last visit so far. Schmitt, a geologist, found orange soil: tiny beads of volcanic glass." },
   ];
-  const START = { lon: 0, lat: 4, zoom: 1 }, SUN = [-28, 14];   // the view on arrival; where the sun ends up (all six places lit, with shadows)
-  const ZOOM = [1, 5], calm = matchMedia("(prefers-reduced-motion: reduce)").matches, phone = matchMedia("(max-width: 760px)");
+  const START = { lon: 0, lat: 4, zoom: 1 }, SUN = [-28, 14];   // the view on arrival; where the sun ends up, seen from the middle of the picture (it follows you, so the far side is lit too)
+  const ZOOM = [1, 5], calm = matchMedia("(prefers-reduced-motion: reduce)").matches, phone = matchMedia("(max-width: 760px) and (min-height: 501px)");
 
   const VERT = `#version 300 es
   in vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }`;
@@ -157,7 +157,7 @@ window.MOON = (() => {
       const w = Math.round(W * dpr), h = Math.round(H * dpr);
       if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
       const e = d3.easeCubicInOut(flight), R0 = 10.8, R = R0 * Math.pow(spot.R * view.zoom / R0, e), x = from[0] + (spot.x - from[0]) * e, y = from[1] + (spot.y - from[1]) * e;
-      const s = d3.easeCubicInOut(sun), sl = (real + wrap(SUN[0] - real) * s) * RAD, sb = SUN[1] * s * RAD;
+      const s = d3.easeCubicInOut(sun), sl = (real + wrap(SUN[0] + view.lon - real) * s) * RAD, sb = SUN[1] * s * RAD;
       gl.viewport(0, 0, w, h);
       gl.uniform2f(U.size, w, h); gl.uniform2f(U.mid, x * dpr, y * dpr); gl.uniform2f(U.turn, view.lon * RAD, view.lat * RAD);
       gl.uniform1f(U.R, R * dpr); gl.uniform1f(U.dpr, dpr); gl.uniform1f(U.sky, Math.min(1, flight / .35));

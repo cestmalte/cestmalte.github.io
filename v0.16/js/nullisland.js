@@ -14,7 +14,7 @@ window.NULLISLAND = (() => {
 
   let g = null;
   // not on maps that use every tap themselves (old borders, the quiz)
-  const shown = () => !!g && APP.k >= FROM && !window.MAP_CLICK && !APP.state.mode.click && !!APP.project(AT);
+  const shown = () => !!g && APP.k >= FROM && !window.MAP_CLICK && APP.state.mode.id !== "history" && !!APP.project(AT);
   const size = () => Math.min(1, APP.k / 14);   // grows while you come closer
   function frame() {
     if (!g) return;

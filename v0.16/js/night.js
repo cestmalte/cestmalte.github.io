@@ -4,7 +4,8 @@
    around the Earth; and the names of the big cities (js/names.js).
    The graphics chip works out for every pixel which place it shows, so the lights follow every drag, zoom and turn exactly.
    v0.16: where the sun and the moon stand straight above the Earth right now, and which half has daylight (worked out below).
-   Data: data/night.webp, night-s.webp (scripts/build_night.py), relief.webp (the history map's). */
+   A slider shows the lights of any year from 2012 to 2023; the years fade into one another.
+   Data: data/night/<year>.webp, <year>-s.webp (scripts/build_night.py), relief.webp (the history map's). */
 window.NIGHT = (() => {
   // ---- sun and moon ------------------------------------------------------------------------------------------------
   // The short formulas of the Astronomical Almanac (sun) and Meeus, "Astronomical Algorithms", ch. 47, main terms (moon).
@@ -48,16 +49,16 @@ window.NIGHT = (() => {
     get header() { return `<div class="night-key"><i></i><p><span>Dark</span><span>Bright city</span></p></div><ul class="night-sky">${on ? skyHtml() : ""}</ul>`; },
     classify: c => (c ? "l" : null),
     value: c => c.subregion || c.region || null,
-    note: "Where people live, seen from space after dark. Not every light is a city: oil and gas fields burn off gas, and at sea you see fishing fleets with their bright lamps (as they were in 2012; the lights on land are from 2016). Zoom in for city names, tap a country for its card. The sun and the moon stand over the places where they are right overhead at this moment. The lighter half of the map has daylight now; its city lights are shown all the same.",
+    note: "Where people live, seen from space after dark. Not every light is a city: oil and gas fields burn off gas, and at sea you see fishing fleets with their bright lamps. Move the year at the edge of the map to see how the lights changed: India and China light up, while Syria, Venezuela and the east of Ukraine go dark. Two things to know: the satellite hardly sees blue light, so a town that changes to white LED lamps can look dimmer than it is, and the boats at sea are always those of 2012. Zoom in for city names, tap a country for its card. The sun and the moon stand over the places where they are right overhead at this moment. The lighter half of the map has daylight now; its city lights are shown all the same.",
   });
 
   const VERT = `#version 300 es
   in vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }`;
   const FRAG = `#version 300 es
   precision highp float;
-  uniform sampler2D lights, relief;
+  uniform sampler2D lights, next, relief;   // the lights of the year shown and of the year it is changing to
   uniform vec2 size, shift;      // canvas in pixels; middle of the projection in pixels
-  uniform float scale, x0, worldW, dpr, lit;   // pixels per projection unit; left edge and width of the world in pixels
+  uniform float scale, x0, worldW, dpr, lit, fade, full;   // pixels per projection unit; left edge and width of the world in pixels; how far the change to the next year is; width of the sharpest picture
   uniform int kind;              // 0 Equal Earth, 1 Mercator, 2 globe
   uniform vec3 sun;              // direction of the sun, seen from the middle of the Earth
   uniform vec2 turn;             // globe: longitude and latitude in the middle
@@ -72,6 +73,11 @@ window.NIGHT = (() => {
     vec2 g0 = w0 + w1, g1 = w2 + w3, h0 = (i - .5 + w1 / g0) / s, h1 = (i + 1.5 + w3 / g1) / s;
     return g0.y * (g0.x * textureLod(t, h0, lod).r + g1.x * textureLod(t, vec2(h1.x, h0.y), lod).r)
          + g1.y * (g0.x * textureLod(t, vec2(h0.x, h1.y), lod).r + g1.x * textureLod(t, h1, lod).r);
+  }
+  // brightness at this place, of the close surroundings and of the wide ones; px = pixels per radian
+  vec3 glow(sampler2D t, vec2 uv, float px) {
+    float per = float(textureSize(t, 0).x) / (2. * PI * px);   // points of the picture per pixel
+    return vec3(cubic(t, uv, max(0., log2(per))), cubic(t, uv, max(0., log2(per * 5. * dpr))), cubic(t, uv, max(0., log2(per * 22. * dpr))));
   }
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float noise(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3. - 2. * f);
@@ -115,8 +121,7 @@ window.NIGHT = (() => {
     }
     vec2 uv = vec2(lon / (2. * PI) + .5, .5 - lat / PI);
     float across = kind == 1 ? scale / cos(lat) : scale;                          // pixels per radian here
-    float per = float(textureSize(lights, 0).x) / (2. * PI * across);             // points of the picture per pixel
-    float lod = max(0., log2(per));
+    float lod = max(0., log2(full / (2. * PI * across)));                         // how far we are zoomed out
 
     // moonlight: slopes facing north-west a little lighter, the others darker
     float rl = max(0., log2(float(textureSize(relief, 0).x) / (2. * PI * across)));
@@ -124,8 +129,9 @@ window.NIGHT = (() => {
     vec4 col = vec4(vec3(.42, .58, .95) * up * .62, up * .62 + down * .85) * face;
 
     // the lights themselves, a close glow and a wide one (their size stays the same on the screen)
-    float v = cubic(lights, uv, lod);
-    float near = cubic(lights, uv, max(0., log2(per * 5. * dpr))), wide = cubic(lights, uv, max(0., log2(per * 22. * dpr)));
+    vec3 g = fade < 1. ? glow(lights, uv, across) : vec3(0.);
+    if (fade > 0.) g = mix(g, glow(next, uv, across), fade);
+    float v = g.x, near = g.y, wide = g.z;
     // from far away many small lights share one pixel with the dark around them: brighten them, or the world looks unlit
     float far = 1. + .95 * lod; v = 1. - exp(-v * far * 1.25); near *= .6 + .75 * far; wide *= .6 + .85 * far;
     float on = clamp(lit * 2.2 - noise(uv * vec2(90., 45.)) * 1.2, 0., 1.) * face;   // cities switch on one after the other
@@ -155,7 +161,74 @@ window.NIGHT = (() => {
 
   const picture = u => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; });
   // the pictures are fetched the first time the map is opened
-  const load = () => (pics ||= Promise.all([picture(`data/${APP.phone ? "night-s" : "night"}.webp`), picture("data/relief.webp")]).catch(e => { pics = null; throw e; }));
+  const load = () => (pics ||= Promise.all([lightsOf(year, !APP.phone), picture("data/relief.webp")]).catch(e => { pics = null; throw e; }));
+
+  // ---- the years ---------------------------------------------------------------------------------------------------
+  // Two pictures are on the graphics chip: the one shown and the one it changes to. While the years run the small pictures do;
+  // on computers the sharp one follows when you stop.
+  const FIRST = 2012, LAST = 2023, files = new Map();
+  let year = LAST, shown = "", slot = 0, tex = [], fade = 0, fading = null, busy = false, rest = 0, playing = 0, bar = null;
+  function lightsOf(y, sharp) {
+    const f = `data/night/${y}${sharp ? "" : "-s"}.webp`;
+    if (!files.has(f)) files.set(f, picture(f).then(im => { im.key = `${y}${sharp ? "" : "-s"}`; return im; }).catch(e => { files.delete(f); throw e; }));
+    return files.get(f);
+  }
+  function upload(unit, t, im) {
+    const max = gl.getParameter(gl.MAX_TEXTURE_SIZE); let src = im;
+    if (im.width > max) { src = document.createElement("canvas"); src.width = max; src.height = max / 2; src.getContext("2d").drawImage(im, 0, 0, max, max / 2); }
+    gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, src);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  }
+  // change to the year asked for; if it moves on during the change, the newest wish follows right after
+  function turnTo(sharp) {
+    if (busy || !gl || !on) return;
+    const y = year, had = shown === `${y}` || shown === `${y}-s`;
+    if (shown === `${y}` || (had && !sharp)) { settle(); return; }
+    busy = true;
+    lightsOf(y, sharp).then(im => {
+      if (!gl || !on) { busy = false; return; }
+      if (y !== year) { busy = false; turnTo(false); return; }
+      upload(1 - slot, tex[1 - slot], im);
+      const ms = calm || away ? 0 : had ? 250 : playing ? 600 : 320;
+      const done = () => { slot = 1 - slot; fade = 0; shown = im.key; busy = false; frame(); y === year ? settle() : turnTo(false); };
+      fading?.stop(); fading = null;
+      if (!ms) { done(); return; }
+      fading = d3.timer(el => { fade = Math.min(1, el / ms); if (fade < 1) { frame(); return; } fading.stop(); fading = null; done(); });
+    }).catch(() => { busy = false; if (on && !had) { stop(); window.V10?.toast("The lights of that year could not be loaded. Check your connection."); } });
+  }
+  function settle() { clearTimeout(rest); if (!APP.phone && !playing) rest = setTimeout(() => turnTo(true), 300); }
+  function setYear(y) { year = y; clearTimeout(rest); sync(); turnTo(false); }
+
+  const icon = d => `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="${d}"/></svg>`;
+  const PLAY = icon("M8 5.5v13l10.5-6.5z"), PAUSE = icon("M7 5.5h3.5v13H7zM13.5 5.5H17v13h-3.5z");
+  const all = () => { for (let y = FIRST; y <= LAST; y++) lightsOf(y, false).catch(() => {}); };   // so the next steps come at once
+  function button() { const b = bar?.querySelector(".yb-play"); if (b) { b.innerHTML = playing ? PAUSE : PLAY; b.setAttribute("aria-label", playing ? "Pause" : "Play through the years"); } }
+  function stop() { if (!playing) return; clearInterval(playing); playing = 0; button(); settle(); }
+  function play() {
+    if (playing) { stop(); return; }
+    all();
+    const step = () => {
+      if (busy) return;   // the last year is still loading or fading
+      if (year >= LAST) { stop(); return; }
+      setYear(year + 1);
+    };
+    playing = setInterval(step, 850); button();
+    if (year >= LAST) setYear(FIRST); else step();
+  }
+  function sync() { if (!bar) return; bar.querySelector("input").value = year; bar.querySelector(".yb-year").textContent = year; }
+  function yearBar() {
+    if (bar) return bar;
+    bar = document.createElement("div"); bar.className = "year-bar year-slider night-years";
+    bar.innerHTML = `<button type="button" class="yb-play" title="Play through the years" aria-label="Play through the years">${PLAY}</button>
+      <div class="yb-mid"><output class="yb-year"></output><input type="range" min="${FIRST}" max="${LAST}" step="1" aria-label="Year of the city lights"><div class="yb-ends"><span>${FIRST}</span><span>${LAST}</span></div></div>`;
+    document.querySelector(".map-wrap").appendChild(bar);
+    bar.querySelector("input").addEventListener("input", ev => { stop(); all(); setYear(+ev.target.value); });
+    bar.querySelector(".yb-play").onclick = play;
+    return bar;
+  }
 
   function setup([lights, relief]) {
     gl = cv.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false });
@@ -167,22 +240,15 @@ window.NIGHT = (() => {
     gl.useProgram(pr);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    U = Object.fromEntries(["lights", "relief", "size", "shift", "scale", "x0", "worldW", "dpr", "lit", "kind", "turn", "sun"].map(n => [n, gl.getUniformLocation(pr, n)]));
+    U = Object.fromEntries(["lights", "next", "fade", "full", "relief", "size", "shift", "scale", "x0", "worldW", "dpr", "lit", "kind", "turn", "sun"].map(n => [n, gl.getUniformLocation(pr, n)]));
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    [lights, relief].forEach((im, i) => {
-      const max = gl.getParameter(gl.MAX_TEXTURE_SIZE); let src = im;
-      if (im.width > max) { src = document.createElement("canvas"); src.width = max; src.height = max / 2; src.getContext("2d").drawImage(im, 0, 0, max, max / 2); }
-      gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, src);
-      gl.generateMipmap(gl.TEXTURE_2D);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    });
-    gl.uniform1i(U.lights, 0); gl.uniform1i(U.relief, 1);
+    tex = [gl.createTexture(), gl.createTexture()]; slot = 0; fade = 0; shown = lights.key; busy = false;
+    upload(0, tex[0], lights); upload(2, gl.createTexture(), relief);
+    gl.uniform1i(U.relief, 2); gl.uniform1f(U.full, APP.phone ? 4096 : 8192);
     return true;
   }
   // phones may take the graphics memory away while the app is in the background
-  cv.addEventListener("webglcontextlost", ev => { ev.preventDefault(); gl = null; });
+  cv.addEventListener("webglcontextlost", ev => { ev.preventDefault(); gl = null; fading?.stop(); fading = null; busy = false; });
   cv.addEventListener("webglcontextrestored", () => { if (on) start(); });
 
   // one picture for the current position; called on every step of a drag, zoom or turn
@@ -201,7 +267,8 @@ window.NIGHT = (() => {
     gl.uniform1f(U.scale, pr.scale() * k);
     gl.uniform1f(U.x0, globe ? 0 : pr([-180, 0])[0] * k + v.x * dpr);
     gl.uniform1f(U.worldW, Math.max(1, v.worldW * k));
-    gl.uniform1f(U.dpr, dpr); gl.uniform1f(U.lit, lit);
+    gl.uniform1f(U.dpr, dpr); gl.uniform1f(U.lit, lit); gl.uniform1f(U.fade, fade);
+    gl.uniform1i(U.lights, slot); gl.uniform1i(U.next, 1 - slot);
     gl.uniform1i(U.kind, globe ? 2 : APP.projectionKind === "mercator" ? 1 : 0);
     const r = globe ? pr.rotate() : [0, 0];
     gl.uniform2f(U.turn, -r[0] * Math.PI / 180, -r[1] * Math.PI / 180);
@@ -238,7 +305,7 @@ window.NIGHT = (() => {
     timer = d3.timer(el => { lit = Math.min(1, el / 1300); frame(); if (lit >= 1) { timer.stop(); timer = null; } });
   }
   function start() {
-    load().then(p => { if (!on || gl) { frame(); return; } if (setup(p)) light(); })
+    load().then(p => { if (!on || gl) { frame(); return; } if (setup(p)) { light(); turnTo(!APP.phone); } })
       .catch(() => { if (on) window.V10?.toast("The city lights could not be loaded. Check your connection."); });
   }
   function show(v) {
@@ -247,8 +314,10 @@ window.NIGHT = (() => {
     clearInterval(minute);
     if (v) { tick(); minute = setInterval(tick, 60000); }
     window.THEME?.night(v);   // buttons and boxes go dark with the map; your own setting stays as it is
-    if (!v) { timer?.stop(); timer = null; return; }
-    if (gl) light(); else start();
+    yearBar().hidden = !v;
+    if (!v) { timer?.stop(); timer = null; stop(); clearTimeout(rest); year = LAST; sync(); return; }   // next time it starts with the newest year again
+    document.body.classList.add("has-year-bar"); sync();
+    if (gl) { light(); turnTo(!APP.phone); } else start();
   }
 
   (function ready() {
@@ -264,6 +333,6 @@ window.NIGHT = (() => {
     frame, sky,
     // while the globe unrolls into the flat map the lights are out; they come on again when it is flat
     hide() { if (on) { away = true; cv.classList.add("away"); signBox.classList.add("away"); } },
-    get on() { return on; },
+    get on() { return on; }, get year() { return year; },
   };
 })();

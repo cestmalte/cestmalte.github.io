@@ -51,14 +51,14 @@ body.moon-wait .night-moon svg { animation: mn-wait .7s ease-in-out infinite alt
 .moon-trip.there .mn-stamp { opacity: .88; animation: mn-thump .32s cubic-bezier(.5, 0, .9, .5) .9s backwards; }
 @keyframes mn-thump { from { opacity: 0; transform: scale(2.4) rotate(9deg); } 85% { opacity: 1; transform: scale(.95); } to { opacity: .88; transform: none; } }
 
-@media (max-width: 760px) {
+@media (max-width: 760px) and (min-height: 501px) {   /* also in js/moon.js */
   .mn-home { left: 14px; top: calc(14px + env(safe-area-inset-top)); flex-direction: column; align-items: flex-start; gap: 6px; font-size: 14px; }
   .mn-page { left: auto; right: 16px; bottom: auto; top: calc(18px + env(safe-area-inset-top)); width: min(160px, 41vw); }
   .mn-panel { left: 0; right: 0; top: auto; bottom: 0; width: auto; transform: none; padding: 14px 18px calc(12px + env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0; background: rgba(9, 12, 22, .82); }
   .mn-panel h2 { font-size: 24px; } .mn-panel p { margin-top: 6px; } .mn-text { min-height: 152px; } .mn-chips { margin-top: 10px; } .mn-panel .mn-credit { margin-top: 8px; }
 }
 /* a phone on its side */
-@media (min-width: 761px) and (max-height: 500px) {
+@media (max-height: 500px) {
   .mn-panel { width: 300px; padding: 14px; } .mn-panel h2 { font-size: 22px; } .mn-panel p { margin-top: 6px; font-size: 14px; line-height: 1.4; } .mn-text { min-height: 150px; } .mn-chips { gap: 6px; margin-top: 8px; }
   .mn-page { width: 130px; left: 14px; bottom: 14px; } .mn-home { left: 14px; top: 10px; }
 }

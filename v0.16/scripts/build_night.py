@@ -1,29 +1,47 @@
-"""Night map: turns NASA's "Earth at Night" pictures into the lights alone (black = dark, white = brightest city).
+"""Night map: the city lights of every year from 2012 to 2023 (black = dark, white = brightest city).
 
-  python3 -I build_night.py LAND_PICTURE SEA_PICTURE DATA_DIR
-      -> DATA_DIR/night.webp (8192 px wide), night-s.webp (4096, phones)
+  ffmpeg -i nightlights_flat_series_stills_8k_only_lights_4320p3_h265.mp4 -pix_fmt rgb24 FRAMES/%02d.png
+  python3 -I build_night.py FRAMES SEA_PICTURE DATA_DIR
+      -> DATA_DIR/night/2012.webp ... 2023.webp (7680 px wide) and 2012-s.webp ... (3840, phones and while the years play)
 
-Both are plain longitude/latitude world pictures, 13500 x 6750, from NASA Earth Observatory:
-  land  Black Marble 2016, colour, 3 km: imagerecords/144000/144898/BlackMarble_2016_3km.jpg
-  sea   Earth at Night 2012, original processing: imagerecords/79000/79765/dnb_land_ocean_ice.2012.13500x6750.jpg
-(linked from https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps). The 2016 picture is sharper but has almost no
-fishing boats and oil platforms; the 2012 one still shows them. The coast comes from DATA_DIR/world.topo.json.
-The moonlit ground is bluish and dim, the lights are bright and yellow to white, so red minus some blue leaves only the lights.
+  land  NASA's Scientific Visualization Studio, "Change in Night Lights between 2012 and 2023", https://svs.gsfc.nasa.gov/5276/
+        One picture per year from the Black Marble yearly averages, all made the same way, so the years can be compared.
+        (NASA serves the 12 pictures as the 12 frames of this film.)
+  sea   Earth at Night 2012, original processing, 13500 x 6750: imagerecords/79000/79765/dnb_land_ocean_ice.2012.13500x6750.jpg
+        (linked from https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps). The yearly pictures are black at sea; this
+        one still shows fishing boats and oil platforms. It is the same in every year. The coast comes from DATA_DIR/world.topo.json.
 Land, sea and relief are drawn by the map itself (js/night.js), so they stay sharp at every zoom.
 """
 import json
+import os
 import sys
+from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 Image.MAX_IMAGE_PIXELS = None
+SIZE = (7680, 3840)
+ZOOM = 1.00075   # NASA's pictures are enlarged by this much around their middle (measured on 15 cities, up to 9 km at the edges)
+# brightness in NASA's picture -> brightness in ours: a little more contrast, the same curve for all years
+CURVE = [0, 4, 18, 48, 88, 154, 180, 215, 255], [0, 0, 9, 36, 97, 198, 236, 250, 255]
 
 
-def lights(src):
+def year_lights(src):
+    im = Image.open(src).convert("L")
+    (w, h), (W, H) = im.size, SIZE
+    fx, fy = w / W * ZOOM, h / H * ZOOM
+    im = im.transform(SIZE, Image.AFFINE, (fx, 0, w / 2 - W / 2 * fx, 0, fy, h / 2 - H / 2 * fy), Image.BICUBIC)
+    a = np.asarray(im.point([round(float(np.interp(i, *CURVE))) for i in range(256)])).copy()
+    a[int(H * (90 + 60) / 180):] = 0          # Antarctica
+    a[int(H * (90 + 17) / 180):int(H * (90 + 31) / 180), int(W * (180 - 30) / 360):int(W * (180 - 2) / 360)] = 0   # the year NASA wrote into the empty South Atlantic
+    return a
+
+
+def sea_lights(src):
+    """the moonlit ground is bluish and dim, the lights are yellow to white: red minus some blue leaves only the lights"""
     a = np.asarray(Image.open(src).convert("RGB")).astype("float32")
-    v = a[..., 0] - .62 * np.minimum(a[..., 2], 85) - 5   # 85: brighter blue only occurs in white city centres
-    v = np.clip(v / 195, 0, 1)
-    v[int(len(v) * (90 + 60) / 180):] = 0          # Antarctica: only ice and aurora
+    v = np.clip((a[..., 0] - .62 * np.minimum(a[..., 2], 85) - 5) / 195, 0, 1)
+    v[int(len(v) * (90 + 60) / 180):] = 0          # only ice and aurora
     v[:int(len(v) * (90 - 80) / 180)] = 0
     return v
 
@@ -48,11 +66,18 @@ def sea(topo, size):
 
 
 if __name__ == "__main__":
-    land_src, sea_src, data = sys.argv[1:4]
-    v = lights(land_src)
-    v = np.maximum(v, lights(sea_src) * sea(f"{data}/world.topo.json", v.shape[::-1]) * .8)   # boats a little weaker than cities
-    im = Image.fromarray((v * 255 + .5).astype("uint8"))
-    for name, w in (("night", 8192), ("night-s", 4096)):
-        out = im.resize((w, w // 2), Image.LANCZOS)
-        out.convert("RGB").save(f"{data}/{name}.webp", quality=84, method=6)
-        print(name, out.size)
+    frames, sea_src, data = sys.argv[1:4]
+    os.makedirs(f"{data}/night", exist_ok=True)
+    boats = sea_lights(sea_src)
+    boats *= sea(f"{data}/world.topo.json", boats.shape[::-1]) * .8   # a little weaker than cities
+    boats = np.asarray(Image.fromarray((boats * 255 + .5).astype("uint8")).resize(SIZE, Image.LANCZOS))
+
+    def build(i):
+        year = 2011 + i
+        im = Image.fromarray(np.maximum(year_lights(f"{frames}/{i:02d}.png"), boats))
+        for name, out in ((year, im), (f"{year}-s", im.resize((SIZE[0] // 2, SIZE[1] // 2), Image.LANCZOS))):
+            out.convert("RGB").save(f"{data}/night/{name}.webp", quality=80, method=4)
+        print(year, *(os.path.getsize(f"{data}/night/{year}{s}.webp") // 1000 for s in ("", "-s")), "kB", flush=True)
+
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(build, range(1, 13)))
