@@ -97,7 +97,7 @@
 
   // ---- New map names (Malte's go, 2026-12-20; the groups are in families.js since v0.14) -----------------------------------------------
   // Names are fixed here: later code that sets a label (profile, GDP switch) can't change them back.
-  const NAMES = { visited: "Your map", plain: "Plain", physical: "Landscape", unions: "Visa zones", weather: "Temperature & rain", fx: "Exchange rate",
+  const NAMES = { visited: "Your map", plain: "Plain", physical: "Landscape", night: "Night", unions: "Visa zones", weather: "Temperature & rain", fx: "Exchange rate",
     usdeur: "Dollars & euros", english: "English", friendly: "Friendliness", politics: "Left or right", gini: "Inequality",
     gdp: "Wealth (GDP)", growth: "Growth", hdi: "Quality of life", currency: "Currencies" };
   for (const [id, name] of Object.entries(NAMES)) {
