@@ -8,8 +8,8 @@
 /* the list of animals */
 .mig-key { padding-top: 4px; }
 .mig-key h3 { margin: 10px 0 3px; font: 600 12px/1.3 var(--sans); color: var(--muted); }
-.mig-key > div { display: grid; margin: 0 -6px; }
-.mig-key button { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 1px 6px; border: 0; border-radius: 8px; background: none; color: inherit; font: 400 13.5px/1.25 var(--sans); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.mig-key > div { display: grid; grid-template-columns: 1fr 1fr; margin: 0 -8px; }
+.mig-key button { display: flex; align-items: center; gap: 5px; min-height: 29px; padding: 1px 4px; border: 0; border-radius: 8px; background: none; color: inherit; font: 400 13.5px/1.25 var(--sans); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .mig-key button:hover { background: rgba(255, 255, 255, .07); } .mig-key button[aria-pressed="true"] { background: rgba(255, 255, 255, .13); font-weight: 600; }
 .mig-key img { flex: none; }
 @media (max-width: 760px) { .mig-key button { min-height: 44px; font-size: 15px; } }
@@ -22,3 +22,6 @@
 #mig-note .card-close { position: absolute; right: 8px; top: 8px; }
 @media (max-width: 760px) { #mig-note { left: 12px; right: 12px; width: auto; top: calc(var(--bar-h, 58px) + 8px); padding: 12px 14px 11px; font-size: 13.5px; } }
 body:has(#card:not([hidden])) #mig-note { display: none; }
+/* the date is longer than a year: the same width all year round, so the slider stands still */
+.mig-bar .yb-year { min-width: 6.1em; font-size: 20px; } .mig-bar { max-width: 400px; }
+@media (max-width: 760px) { .mig-bar { width: min(290px, calc(100% - 76px)); } .mig-bar .yb-year { min-width: 5.7em; font-size: 17px; } }
