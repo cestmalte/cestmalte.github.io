@@ -56,13 +56,27 @@
   // in full detail (about 275 kB of SVG per frame). Each shape now also gets two lighter copies with fewer
   // points (shape.lite[0] ~6% of the points, shape.lite[1] ~25%); the globe uses them while it moves
   // and swaps back to full detail as soon as it stops (see redraw()).
+  // v0.16: islands and lakes that shrink to a point or a line when simplified are left out (a country made only of such
+  // islands keeps its full shape). There were hundreds of them, invisible, and iPhones drew them wrongly: for a moment
+  // the whole screen filled with one country's colour while the map moved.
+  function hasArea(r) {
+    let a = 0;
+    for (let i = 1; i < r.length; i++) a += (r[i - 1][0] - r[0][0]) * (r[i][1] - r[0][1]) - (r[i][0] - r[0][0]) * (r[i - 1][1] - r[0][1]);
+    return Math.abs(a) > 1e-6;
+  }
+  function solid(f) {
+    const g = f.geometry, many = g?.type === "MultiPolygon";
+    if (!many && g?.type !== "Polygon") return f;
+    const polys = (many ? g.coordinates : [g.coordinates]).filter(p => hasArea(p[0])).map(p => p.filter(hasArea));
+    return polys.length ? { ...f, geometry: { type: "MultiPolygon", coordinates: polys } } : null;
+  }
   function attachLite(t, features) {
     if (!topojson.presimplify) return;   // simplify library missing: always full detail
     const key = Object.keys(t.objects)[0];
     const pre = topojson.presimplify(t);
     for (const q of [0.06, 0.25]) {
       const lite = topojson.feature(topojson.simplify(pre, topojson.quantile(pre, q)), pre.objects[key]).features;
-      features.forEach((f, i) => { (f.lite ||= []).push(lite[i]); });
+      features.forEach((f, i) => { (f.lite ||= []).push(solid(lite[i]) || f); });
     }
     // v0.14.1: Antarctica always keeps its full shape. Simplified it loses its edge along the South Pole, and Mercator then
     // draws it as everything except Antarctica: the whole world disappeared under it while the map moved.
@@ -615,7 +629,25 @@
   const fullD = d => d._full ?? path(d);
   function cacheFlatPaths() {
     if (GLOBE) { shapes.forEach(d => { d._full = d._lite = undefined; }); return; }
-    shapes.forEach(d => { d._full = path(d); d._lite = d.lite?.[1] ? path(d.lite[1]) : d._full; });
+    shapes.forEach(d => { d._full = path(d); d._lite = d.lite?.[1] ? path(d.lite[1]) : d._full; d._box = LITE ? path.bounds(d) : null; });
+  }
+  // v0.16: while a phone's map moves, only what is on the screen is drawn: countries outside it are switched off, and so are
+  // the copies of the world left and right. It is less work, and it was countries outside the screen that iPhones suddenly
+  // spread over the whole map (see solid()). A null position switches everything on again.
+  function onlyOnScreen(t) {
+    const { width: W, height: H } = t ? svg.node().getBoundingClientRect() : { width: 0, height: 0 }, M = 16;   // room for borders and the glow
+    const inside = (x0, x1) => x1 * t.k + t.x > -M && x0 * t.k + t.x < W + M;
+    const shown = [-1, 0, 1].filter(i => !t || inside(worldX0 + i * worldW, worldX0 + (i + 1) * worldW));
+    copies.each(function (i) {   // without its link a copy costs nothing when a country changes
+      const href = shown.includes(i) ? "#world" : null;
+      if (this.getAttribute("href") !== href) d3.select(this).attr("href", href);
+    });
+    const off = d => !!t && !!d._box && !(d._box[1][1] * t.k + t.y > -M && d._box[0][1] * t.k + t.y < H + M
+      && shown.some(i => inside(d._box[0][0] + i * worldW, d._box[1][0] + i * worldW)));
+    for (const paths of [countryPaths, hatchPaths]) paths.each(function (d) {
+      const v = off(d) ? "none" : "";
+      if (this.style.display !== v) this.style.display = v;
+    });
   }
   function flatMoving() {
     if (!LITE) return;   // v0.10.1: only phones swap in lighter shapes while the flat map moves
@@ -624,9 +656,11 @@
       document.body.classList.add("map-moving");
       if (state.k < 2.5) { drawCountries(d => d._lite ?? path(d)); if (hatchOn()) hatchPaths.attr("d", d => d._lite ?? path(d)); }
     }
+    onlyOnScreen(d3.zoomTransform(svg.node()));
     clearTimeout(flatTimer);
     flatTimer = setTimeout(() => {
       flatLite = false;
+      onlyOnScreen(null);
       document.body.classList.remove("map-moving");
       if (GLOBE) return;
       drawCountries(fullD); if (hatchOn()) hatchPaths.attr("d", fullD);
