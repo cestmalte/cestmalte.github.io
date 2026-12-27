@@ -243,13 +243,32 @@ window.STORMS = (() => {
     o = vec4(col, max(a, max(col.r, max(col.g, col.b)))) * clear;
   }`;
 
+  // around the globe: a thin shell of air and faint stars, as on the other moving maps
+  const AIR_V = `#version 300 es
+  void main() { gl_Position = vec4(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1., 0., 1.); }`;
+  const AIR_F = `#version 300 es
+  precision highp float;
+  uniform vec2 uSize, uMid; uniform float uScale, uDpr; out vec4 o;
+  float hash(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
+  void main() {
+    vec2 px = vec2(gl_FragCoord.x, uSize.y - gl_FragCoord.y); float h = (length(px - uMid) - uScale) / uDpr;
+    if (h < 0.) {   // the edge of the ball shines a little, its middle catches some light
+      float q = 1. + h * uDpr / uScale, z = sqrt(max(0., 1. - q * q)), a = .42 * pow(1. - z, 3.) + .07 * z;
+      o = vec4(vec3(.30, .54, 1.) * a, a); return;
+    }
+    float a = .62 * exp(-h / 5.) + .26 * exp(-h / 30.);
+    vec2 c = floor(px / (3. * uDpr)), m = (fract(px / (3. * uDpr)) - .5) * 3.; float n = hash(c);
+    float star = step(.9955, n) * smoothstep(1.1, .2, length(m)) * (.25 + .6 * hash(c + 7.)) * smoothstep(6., 40., h);
+    o = vec4(vec3(.40, .66, 1.) * a + vec3(.85, .9, 1.) * star, max(a, star));
+  }`;
+
   let gl = null, P = null, L = null, spins = null, coast = null, meshes = [], old = null, fade = 1, turned = 1, flow = 0, spin = 0;
   function setup() {
     gl = L.cv.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false });
     if (!gl) return false;
-    const line = LIVING.program(gl, LINE_V, LINE_F), storm = LIVING.program(gl, SPIN_V, SPIN_F);
-    if (!line || !storm) { gl = null; return false; }
-    P = { line, storm }; meshes = []; old = coast = null;
+    const line = LIVING.program(gl, LINE_V, LINE_F), storm = LIVING.program(gl, SPIN_V, SPIN_F), air = LIVING.program(gl, AIR_V, AIR_F);
+    if (!line || !storm || !air) { gl = null; return false; }
+    P = { line, storm, air }; meshes = []; old = coast = null;
     spins = { vao: gl.createVertexArray(), buf: gl.createBuffer(), data: new Float32Array(7 * 220) };
     gl.bindVertexArray(spins.vao); gl.bindBuffer(gl.ARRAY_BUFFER, spins.buf); gl.bufferData(gl.ARRAY_BUFFER, spins.data.byteLength, gl.DYNAMIC_DRAW);
     [[0, 4, 0], [1, 3, 16]].forEach(([i, n, o]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 28, o); gl.vertexAttribDivisor(i, 1); });
@@ -330,6 +349,7 @@ window.STORMS = (() => {
     const cur = current(), now = clock ?? 1e9, shown = clouds();
     gl.viewport(0, 0, v.w, v.h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     const use = p => { gl.useProgram(p.p); const U = p.U; LIVING.place(gl, U, v); gl.uniform1f(U.uPick, pick); return U; };
+    if (v.globe) { use(P.air); gl.bindVertexArray(null); gl.disable(gl.BLEND); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.BLEND); }
     // light adds up, but never beyond white
     gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_COLOR, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const U = use(P.line), big = Math.min(1.9, Math.pow(v.zoom, .35));
@@ -447,7 +467,7 @@ window.STORMS = (() => {
     }
     date();
   }
-  let pace = 6;
+  let pace = 6, turnedTo = false;
   function play() {
     if (playing) { playing = false; L.o.bar.playing(false); clearInterval(months); return; }
     playing = true; L.o.bar.playing(true);
@@ -498,7 +518,9 @@ window.STORMS = (() => {
         if (!L.on) return;
         year = Math.max(D.from, Math.min(D.last, year)); limits(); sync();
         if (!gl && !setup()) window.V10?.toast("This browser can't draw the storms.");
-        if (!APP.globe && APP.phone && !APP.state.selected && !document.body.classList.contains("map-moved")) APP.flyTo(by === "year" || (month > 4 && month < 11) ? [126, 18] : [70, -14], 1.8, { jump: calm });   // a phone opens on Europe, where no storm goes
+        // the first time, the map turns to where the storms are: phones open on Europe and the globe on Africa, where hardly one goes
+        if ((APP.globe || APP.phone) && !turnedTo && !APP.state.selected && !APP.state.part && !document.body.classList.contains("map-moved")) APP.flyTo(by === "year" || (month > 4 && month < 11) ? (APP.globe ? [138, 20] : [126, 18]) : APP.globe ? [92, -14] : [70, -14], APP.globe ? 1 : 1.8, { jump: calm });
+        turnedTo = true;
         if (by === "year" && !calm) { intro = true; clock = hoursOf(year); rest = 0; }
         APP.paint(); L.frame();
       }).catch(e => { console.warn("storms:", e); if (L.on) V10.toast("The storms could not be loaded. Check your connection."); });
