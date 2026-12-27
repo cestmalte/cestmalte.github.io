@@ -77,7 +77,7 @@ tri.forEach((v, i) => out.writeUInt16LE(v, 8 + N * 10 + i * 2)); writeFileSync(h
 console.log("moai:", N, "points,", tri.length / 3, "triangles,", out.length, "bytes");
 
 // ---- land dots ----
-const d3 = require("../../v0.16/vendor/d3.min.js"), topojson = require("../../v0.16/vendor/topojson-client.min.js"), topo = JSON.parse(readFileSync(here("../../v0.16/data/world.topo.json")));
+const d3 = require("../../explore/vendor/d3.min.js"), topojson = require("../../explore/vendor/topojson-client.min.js"), topo = JSON.parse(readFileSync(here("../../explore/data/world.topo.json")));
 const land = topojson.feature(topo, Object.values(topo.objects)[0]).features.map(f => ({ f, b: d3.geoBounds(f) })), dots = [], M = 52000;
 for (let i = 0; i < M; i++) {
   const lat = Math.asin(1 - 2 * (i + .5) / M) * 180 / PI, lon = ((i * PI * (3 - sqrt(5)) * 180 / PI) % 360 + 540) % 360 - 180;

@@ -59,11 +59,17 @@ body.map-moving .topbar :is(.logo, .mode-btn, input[type="search"], .btn.more-bt
 .lg-foot summary::-webkit-details-marker { display: none; }
 .lg-foot .see-list:hover, .lg-foot .reg-link:hover, .lg-foot summary:hover { color: var(--ink); text-decoration: none; }
 .lg-foot details.note.src { margin: 0; } .lg-foot details[open] { flex-basis: 100%; order: 2; } .lg-foot details[open] summary { color: var(--ink); } .lg-foot details p { margin: 8px 0 0; }
-.lg-all, .lg-grip, .lg-key { display: none; }
+.lg-all, .lg-grip, .lg-key, .lg-show { display: none; }
+/* the box can go away (js/panel.js): a small button with the map's name stays in its corner */
+.lg-hide { display: grid; place-items: center; width: 28px; height: 28px; margin: -3px -8px 0 0; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--muted); cursor: pointer; } .lg-hide:hover { background: var(--paper); color: var(--ink); }
+.legend.away > :not(.lg-show) { display: none !important; }
+.legend.away .lg-show { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 16px 0 13px; border: 0; border-radius: inherit; background: none; color: var(--ink); font: 500 14px var(--sans); white-space: nowrap; cursor: pointer; } .legend.away .lg-show svg { color: var(--muted); }
+.legend.away .lg-show:hover { background: var(--paper); }
 @media (min-width: 761px) {
   .legend { left: 20px; bottom: 20px; width: 286px; max-width: none; padding: 15px 18px; border-radius: 16px; box-shadow: 0 2px 14px rgba(40, 30, 20, .16); }
   body.hist-on .legend { width: 286px; }
-  .legend h2 { padding-right: 34px; }
+  .legend h2 { padding-right: 62px; } .legend .fav-star { margin-right: -4px; }
+  body .legend.legend.away { width: auto; padding: 0; border-radius: 999px; overflow: hidden; }
   .list-panel, .hcard, .hstory { top: calc(var(--bar-h, 58px) + 12px); }
   .hcard, .hstory { max-height: calc(100% - var(--bar-h, 58px) - 38px); }
   .card { top: calc(var(--bar-h, 58px) + 12px); margin-top: 0; height: auto; right: 20px; bottom: 20px; border: 0; border-radius: 16px; box-shadow: 0 6px 28px rgba(40, 30, 20, .2); }
@@ -131,6 +137,9 @@ button.gl:hover { background: none; } button.gl:hover .gl-v { text-decoration: u
   /* pushed down: only the line with the name */
   .legend.mini:not(.open) { padding-bottom: calc(6px + env(safe-area-inset-bottom)); } .legend.mini:not(.open) .lg-key { height: 0; } .legend.mini:not(.open) .lg-head { height: 32px; }
   .legend:is(.dragging, .mini:not(.open)) .lg-head { overflow: hidden; }
+  .lg-hide { display: none; }
+  body .legend.legend.away { left: 12px; right: auto; bottom: calc(12px + env(safe-area-inset-bottom)); padding: 0; border-radius: 999px; box-shadow: var(--lift); }
+  body:is(.has-year-bar, .hist-on):has(#legend.away) { --panel-h: calc(54px + env(safe-area-inset-bottom)); }   /* the year bar stays above the button */
   .lk-bar { display: flex; gap: 3px; height: 9px; margin: 11px 0 6px; } .lk-bar i { flex: 1; border-radius: 3px; }
   .lk-names { display: flex; gap: 3px; } .lk-names span { flex: 1 1 0; min-width: 0; padding-right: 3px; font-size: 12px; line-height: 1.25; color: var(--muted); }
   .lk-dots { display: flex; gap: 14px; font-size: 12px; line-height: 1.25; color: var(--muted); white-space: nowrap; overflow: hidden; } .lk-dots i { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; } .lk-dots em { font-style: normal; }
@@ -209,6 +218,17 @@ html.page-zoomed :is(#map, .ts-shape, .lg-head, .lg-key, .pc) { touch-action: ma
 .s-disc { fill: #ffe9b0; } .s-ray { fill: #ffb63d; fill-opacity: .28; }
 #night-signs .night-sun svg { filter: drop-shadow(0 0 7px #ffb63d); } #night-signs .night-moon svg { filter: drop-shadow(0 0 6px rgba(190, 210, 255, .55)); }
 .m-dark { fill: #26344f; stroke: #a9bbdf; stroke-opacity: .6; stroke-width: .8; } .m-lit { fill: #eef2fb; }
-.legend .night-sky { list-style: none; margin: 10px 0 8px; padding: 0; display: grid; gap: 6px; }
-.legend .night-sky li { display: flex; align-items: center; gap: 8px; padding: 0; font-size: 13px; line-height: 1.3; }
+.night-sky { margin: 8px 0; }
+.night-sky button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 32px; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: 600 13px/1.3 var(--sans); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.night-sky button::after { content: ""; flex: none; width: 32px; height: 18px; border-radius: 9px; background: radial-gradient(circle at 9px 9px, #fff 6.5px, transparent 7px) var(--muted); }
+.night-sky button[aria-checked="true"]::after { background: radial-gradient(circle at 23px 9px, #fff 6.5px, transparent 7px) var(--best); }
+.legend .night-sky ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; }
+.legend .night-sky li { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; font-size: 13px; line-height: 1.3; }
+@media (max-width: 760px) { .night-sky button { min-height: 44px; font-size: 14px; } }
 .night-sky svg { flex: none; width: 28px; height: 28px; } .night-sky small { display: block; color: var(--muted); font-size: 12px; }
+/* v0.16.6: the Night map's year slider is a little smaller than the other year bars; its play button keeps a larger area for the finger */
+.night-years { max-width: 380px; padding: 5px 12px 5px 7px; gap: 8px; border-radius: 14px; }
+.night-years .yb-mid { column-gap: 10px; } .night-years .yb-year { font-size: 24px; }
+.night-years input { height: 22px; } .night-years .yb-ends { font-size: 10.5px; line-height: 13px; }
+.night-years button { position: relative; width: 32px; height: 32px; flex-basis: 32px; } .night-years button::after { content: ""; position: absolute; inset: -6px; }
+@media (max-width: 760px) { .night-years { right: auto; width: min(260px, calc(100% - 80px)); margin: 0; padding: 4px 10px 4px 6px; } .night-years .yb-year { font-size: 21px; } .night-years .yb-mid { column-gap: 8px; } }

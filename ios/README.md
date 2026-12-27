@@ -1,7 +1,7 @@
 # Travel Atlas iPhone and iPad app
 
-The whole map is packed into the app and works without internet. The build step `copy-web.sh` copies the website version that
-`explore/index.html` points to, so the app always gets the same version as cestmalte.eu/explore. `web/bridge.js` connects the web code to
+The whole map is packed into the app and works without internet. The build step `copy-web.sh` copies the folder `explore/`, so the app
+always gets the same version as cestmalte.eu/explore. `web/bridge.js` connects the web code to
 the iPhone: share sheet, location, copying, vibration, saving files, status bar. The app adds a "Country of the day" widget, countries in
 the iPhone search and a menu on a long press of the icon.
 

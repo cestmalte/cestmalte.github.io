@@ -51,15 +51,13 @@ enum FreshData {
     }
 
     static func refresh() {
-        guard let version = try? String(contentsOf: BundledSite.root.appendingPathComponent("version.txt"), encoding: .utf8)
-            .trimmingCharacters(in: .whitespacesAndNewlines) else { return }
         let last = UserDefaults.standard.double(forKey: checked)
         guard Date().timeIntervalSince1970 - last > 86_400 else { return }
         let session = URLSession(configuration: .ephemeral)
         Task {
             var all = true
             for file in files {
-                guard let url = URL(string: "https://cestmalte.eu/\(version)/\(file)"),
+                guard let url = URL(string: "https://cestmalte.eu/explore/\(file)"),
                       let (data, answer) = try? await session.data(from: url), (answer as? HTTPURLResponse)?.statusCode == 200,
                       (try? JSONSerialization.jsonObject(with: data)) != nil else { all = false; continue }
                 let target = folder.appendingPathComponent(file)

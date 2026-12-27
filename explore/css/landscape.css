@@ -37,6 +37,9 @@ body.terrain-on #map[data-mode="physical"] { background: none; }
 #land-card .card-close { position: absolute; z-index: 2; top: 13px; right: 13px; }
 #land-card header { grid-column: 1 / -1; display: flex; align-items: center; gap: 13px; padding-right: 40px; }
 #land-card h2 { margin: 0; font: 400 24px/1.15 var(--serif); } #land-card header p { margin: 2px 0 0; font-size: 13.5px; color: var(--muted); } #land-card header p:empty { display: none; }
+.lc-seen { flex: none; align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; height: 34px; margin-left: auto; padding: 0 12px 0 9px; border: 0; border-radius: 999px; background: var(--paper); color: var(--ink); font: 500 13px var(--sans); cursor: pointer; }
+.lc-seen:hover { background: color-mix(in srgb, var(--paper) 88%, var(--ink)); } .lc-seen.on { color: var(--red); }
+.land-routes span svg { margin-left: 5px; color: var(--red); vertical-align: -2px; }
 .lc-pic { flex: none; width: 46px; height: 46px; } .lc-pic svg { width: 100%; height: 100%; filter: drop-shadow(0 1px 1px rgba(30, 20, 12, .35)); }
 .lc-thread { flex: none; width: 38px; border-top: 4px dashed var(--red); }
 #land-card figure { grid-column: 1 / -1; position: relative; height: 148px; margin: 0 0 20px; }
