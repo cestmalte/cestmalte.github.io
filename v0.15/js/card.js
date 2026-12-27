@@ -156,7 +156,7 @@ window.Card = (() => {
   }
 
   // Explore 2: the map that is showing right now, on top of the card. v0.15: only when none of the tiles below says it already
-  const QUIET = new Set(["plain", "physical", "visited", "history"]);   // maps without a value of their own
+  const QUIET = new Set(["plain", "physical", "night", "visited", "history"]);   // maps without a value of their own
   function modeBox(c) {
     const m = window.ACTIVE_MODE;
     if (!m || QUIET.has(m.id) || window.GLANCE?.has(m.id, c)) return "";

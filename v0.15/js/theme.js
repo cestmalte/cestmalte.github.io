@@ -12,11 +12,11 @@
   const media = matchMedia("(prefers-color-scheme: dark)");
   const btn = document.getElementById("theme");
   const meta = document.querySelector('meta[name="theme-color"]');
-  let pref = "auto";
+  let pref = "auto", nightMap = false;
   try { pref = localStorage.getItem(KEY) || "auto"; } catch (e) {}
 
   function apply() {
-    const dark = pref === "dark" || (pref === "auto" && media.matches);
+    const dark = nightMap || pref === "dark" || (pref === "auto" && media.matches);
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue("--panel").trim() || (dark ? "#211e1b" : "#f7f4ed");
     if (btn) {
@@ -42,7 +42,9 @@
     typed = (typed + k).slice(-5);
     if (!word && (k === "d" || k === "l")) set(k === "d" ? "dark" : "light");
   });
-  window.THEME = { set, get: () => pref };   // v0.14: also in Settings
+  window.THEME = { set, get: () => pref, night(v) { nightMap = v; apply(); } };   // night: the Night map is dark for everyone (js/night.js)
+  if (window.NIGHT?.on) window.THEME.night(true);
+  // v0.14: also in Settings
   media.addEventListener("change", () => { if (pref === "auto") apply(); });
   apply();
 })();
