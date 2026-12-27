@@ -146,6 +146,7 @@
   let introPending = GLOBE && VIEW_PREF !== "globe";
   let projection = GLOBE ? globeProj : flatProj;
   const path = d3.geoPath(projection).digits(GLOBE ? 1 : 3);
+  let globeMid = null;   // v0.16: where the middle of the globe sits while a country card covers part of the map (null = middle of the map)
   let globeBase = 1;   // orthographic scale that fits the screen
   const sphere = g.append("path").datum({ type: "Sphere" }).attr("class", "sphere");
   const graticule = g.append("path").datum(d3.geoGraticule10()).attr("class", "graticule");
@@ -227,7 +228,7 @@
     if (GLOBE) {
       globeBase = Math.min(width, height) / 2 - 18;
       // v0.9.2: also cut shapes at the screen edge, so a zoomed-in globe doesn't draw the hidden rest
-      globeProj.scale(globeBase * state.gk).translate([width / 2, height / 2]).clipExtent([[-2, -2], [width + 2, height + 2]]);
+      globeProj.scale(globeBase * state.gk).translate(globeMid || [width / 2, height / 2]).clipExtent([[-2, -2], [width + 2, height + 2]]);
     } else fitFlat();
     sphere.attr("d", path);
     if (!GLOBE) {
@@ -400,7 +401,7 @@
     const t = ev.transform, kChanged = t.k !== state.k;
     state.k = t.k;
     zg.attr("transform", t);
-    window.NAMES?.frame(); window.HISTDRAW?.frame(false, 0, true); window.NIGHT?.frame();
+    window.NAMES?.frame(); window.HISTDRAW?.frame(false, 0, true); window.NIGHT?.frame(); window.LANDSCAPE?.frame();
     track(ev);
     flatMoving();
     if (kChanged) {   // v0.10: only on zoom, not on every pan frame (these restyle or repaint the whole map)
@@ -691,7 +692,7 @@
     stopSpin();
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) { setGlobe(false, { remember: false }); done?.(); return; }
     morphing = true;
-    window.NAMES?.clear(); window.NIGHT?.hide();
+    window.NAMES?.clear(); window.NIGHT?.hide(); window.LANDSCAPE?.pause();
     fitFlat();
     const r0 = globeProj.rotate(), s0 = globeProj.scale(), t0 = globeProj.translate();
     const s1 = flatProj.scale(), t1 = flatProj.translate();
@@ -753,45 +754,74 @@
 
   const mobileQuery = window.matchMedia("(max-width: 760px)");
   function isMobile() { return mobileQuery.matches; }
+  // v0.16: the part of the map you can see: below the top bar, left of the card (computers) or above it (phones)
+  function openArea() {
+    const m = svg.node().getBoundingClientRect(), card = !cardEl.hidden;
+    const top = Math.max(0, document.querySelector(".topbar").getBoundingClientRect().bottom - m.top);
+    if (!isMobile()) return { top, bottom: m.height, width: card ? Math.max(200, cardEl.getBoundingClientRect().left - m.left) : m.width };
+    const panel = parseFloat(document.documentElement.style.getPropertyValue("--panel-h")) || 0;
+    const bottom = !card ? m.height - panel : window.SHEET ? SHEET.top() - m.top : m.height * 0.42;
+    return { top, bottom: Math.max(top + 120, bottom), width: m.width };
+  }
+  // v0.16: the pieces of a country that count for its middle: the biggest one, plus every piece that is large for the room it
+  // adds. Sicily and Hokkaido stay in; Svalbard, the Azores or Alaska no longer pull the middle away from the mainland.
+  const heartOf = new Map(), plainPath = d3.geoPath(d3.geoEquirectangular());
+  function heart(fs, key) {
+    if (heartOf.has(key)) return heartOf.get(key);
+    const list = fs.flatMap(f => (f.geometry.type === "MultiPolygon" ? f.geometry.coordinates : [f.geometry.coordinates]))
+      .map(c => ({ type: "Polygon", coordinates: c })).map(p => ({ p, a: d3.geoArea(p), b: plainPath.bounds(p) })).sort((x, y) => y.a - x.a);
+    const size = ([[x0, y0], [x1, y1]]) => (x1 - x0) * (y1 - y0);
+    let box = list[0].b, area = list[0].a;
+    const keep = [list[0].p];
+    for (const { p, a, b } of list.slice(1)) {
+      const both = [[Math.min(box[0][0], b[0][0]), Math.min(box[0][1], b[0][1])], [Math.max(box[1][0], b[1][0]), Math.max(box[1][1], b[1][1])]];
+      if (size(both) / size(box) > 1 + 5 * a / area) continue;
+      keep.push(p); box = both; area += a;
+    }
+    const out = { type: "GeometryCollection", geometries: keep };
+    heartOf.set(key, out);
+    return out;
+  }
+  // moves the globe itself, so that its middle is the middle of the visible part of the map
+  function turnGlobe(rot, k1, mid) {
+    const iR = d3.interpolate(globeProj.rotate(), rot), iM = d3.interpolate(globeProj.translate(), mid || [svg.node().clientWidth / 2, svg.node().clientHeight / 2]), k0 = state.gk;
+    d3.transition().duration(REDUCED ? 0 : mid ? 900 : 400).tween("turn", () => tt => {
+      if (!GLOBE) return;
+      globeMid = tt < 1 ? iM(tt).slice() : mid;
+      globeProj.rotate(iR(tt)).translate(iM(tt).slice());
+      state.gk = k0 + (k1 - k0) * tt; globeProj.scale(globeBase * state.gk);
+      redraw();
+    }).on("end", () => { if (!GLOBE) return; lastT = d3.zoomIdentity.scale(state.gk); svg.property("__zoom", lastT); });
+  }
   function zoomTo(id, part = null) {
     const fs = shapes.filter(d => (part ? d.properties.part === part : d.properties.id === id && d.properties.part === id));
-    if (!fs.length) { const p = part && window.TERR?.points().find(x => x.part === part); if (p) APP.flyTo(p.c, 8); return; }
+    // places without a shape of their own are a point
+    const point = fs.length ? null : part && window.TERR?.points().find(x => x.part === part);
+    if (!fs.length && !point) return;
+    const shape = point ? { type: "Point", coordinates: point.c } : heart(fs, part || id);
+    const { top, bottom, width: vw } = openArea(), height = bottom - top;
     if (GLOBE) {   // turn the globe until the country faces us, then enlarge a little
       stopSpin();
-      const [lon, lat] = d3.geoCentroid({ type: "FeatureCollection", features: fs });
-      const r0 = globeProj.rotate(), r1 = [-lon, -lat * 0.8];
-      const area = d3.geoArea({ type: "FeatureCollection", features: fs });
-      const k1 = Math.max(1, Math.min(4, 0.35 / Math.sqrt(area / (4 * Math.PI)) / 3.5));
-      const iR = d3.interpolate(r0, r1), k0 = state.gk;
-      d3.transition().duration(900).tween("turn", () => tt => {
-        globeProj.rotate(iR(tt));
-        state.gk = k0 + (k1 - k0) * tt; globeProj.scale(globeBase * state.gk);
-        redraw();
-      }).on("end", () => { lastT = d3.zoomIdentity.scale(state.gk); svg.property("__zoom", lastT); });
+      const area = d3.geoArea(shape), k1 = point ? 3 : Math.max(1, Math.min(4, 0.35 / Math.sqrt(area / (4 * Math.PI)) / 3.5));
+      // the middle of its outline, as it looks from there
+      const probe = d3.geoOrthographic().scale(1000).translate([0, 0]).clipAngle(90), look = d3.geoPath(probe);
+      let c = d3.geoCentroid(shape);
+      if (!point) for (let i = 0; i < 3; i++) {
+        probe.rotate([-c[0], -c[1]]);
+        const [[x0, y0], [x1, y1]] = look.bounds(shape), m = probe.invert([(x0 + x1) / 2, (y0 + y1) / 2]);
+        if (m && m.every(Number.isFinite)) c = m;
+      }
+      turnGlobe([-c[0], -c[1]], k1, [vw / 2, top + height / 2]);
       return;
     }
-    const { width, height: fullH } = svg.node().getBoundingClientRect();
-    // on phones the card covers the lower part of the map: centre in the visible top part
-    // v0.9: the see-through top bar floats over the map, so centre between its bottom edge and the card / screen bottom
-    const top = Math.max(0, document.querySelector(".topbar").getBoundingClientRect().bottom - svg.node().getBoundingClientRect().top);
-    // v0.10: phones centre above the pull-up card sheet (js/sheet.js), wherever it rests
-    const svgTop = svg.node().getBoundingClientRect().top;
-    const bottom = isMobile() && !cardEl.hidden ? (window.SHEET ? Math.max(top + 120, SHEET.top() - svgTop) : fullH * 0.42) : fullH;
-    const height = bottom - top;
     if (isMobile()) measureCard();
-    // v0.11: on wide screens the card floats over the right of the map: centre in the part left of it
-    const vw = !isMobile() && !cardEl.hidden ? Math.max(200, cardEl.getBoundingClientRect().left - svg.node().getBoundingClientRect().left) : width;
-    let [[x0, y0], [x1, y1]] = path.bounds({ type: "FeatureCollection", features: fs });
-    let k = Math.min(8, 0.5 / Math.max((x1 - x0) / vw, (y1 - y0) / height));
-    // v0.12: countries with far-away parts (France and French Guiana, the USA and the Aleutians across the date line):
-    // go to the biggest piece. Before, the map jumped back to the whole world.
-    if (k <= 1.05) {
-      const polys = fs.flatMap(f => (f.geometry.type === "MultiPolygon" ? f.geometry.coordinates : [f.geometry.coordinates]).map(c => ({ type: "Polygon", coordinates: c })));
-      [[x0, y0], [x1, y1]] = path.bounds(d3.greatest(polys, p => path.area(p)));
-      k = Math.min(8, 0.5 / Math.max((x1 - x0) / vw, (y1 - y0) / height));
-    }
+    const [[x0, y0], [x1, y1]] = path.bounds(shape), fit = Math.max((x1 - x0) / vw, (y1 - y0) / height);
+    let k = point ? 8 : Math.max(1, Math.min(8, 0.5 / fit));
+    // the map stops at the poles, which held northern countries (Iceland, Finland) above the middle: go a little closer if that helps
+    const need = (top + height / 2) / ((y0 + y1) / 2 - worldY0);
+    if (need > k && need <= Math.min(12, 0.8 / fit)) k = need;
     svg.transition().duration(600).call(zoom.transform,
-      wrapT(d3.zoomIdentity.translate(vw / 2, top + height / 2).scale(Math.max(1, k)).translate(-(x0 + x1) / 2, -(y0 + y1) / 2)));
+      wrapT(d3.zoomIdentity.translate(vw / 2, top + height / 2).scale(k).translate(-(x0 + x1) / 2, -(y0 + y1) / 2)));
   }
 
   // ---- colouring --------------------------------------------------------
@@ -881,7 +911,7 @@
     const F = window.FAMILIES, list = `${items}
       ${nodata ? `<li><span class="sw" style="background:${m.noDataFill || (m.greyNoData ? "var(--nodata-grey)" : null) || "repeating-linear-gradient(45deg,var(--hatch) 0 1.1px,var(--panel) 1.1px 4px)"}"></span>${Card.esc(m.noDataLabel || "No data")}<span class="count">${m.within ? "" : nodata}</span></li>` : ""}`.trim();
     PANEL.head(m, F && !m.hidden ? F.starHtml(m.id) : "");
-    PANEL.key(m, m.noRows ? [] : m.legend.filter(l => m.keepEmpty || l.keep || counts.get(l.key)).map(l => ({ ...l, n: counts.get(l.key) || 0 })));
+    PANEL.key(m, m.noRows ? m.keyRows || [] : m.legend.filter(l => m.keepEmpty || l.keep || counts.get(l.key)).map(l => ({ ...l, n: counts.get(l.key) || 0 })));
     PANEL.body.innerHTML = `${F ? F.tabsHtml(m.id) : ""}${m.header || ""}${list ? `<ul>${list}</ul>` : ""}${m.footer || ""}
       <div class="lg-foot">${m.noRows || m.hidden || m.within ? "" : `<button type="button" class="see-list" data-list>${PANEL.ICON.list}See the list</button>`}${window.REGIONS?.linkHtml(m) || ""}${aboutMap(m)}</div>`;
     legendEl.querySelectorAll("button.expand").forEach(b => b.onclick = ev => {
@@ -931,7 +961,7 @@
   function clickOn(d, ev) {
     const id = idOf(d), part = partOf(d);
     if (window.MAP_CLICK) { if (id) MAP_CLICK(id); return; }
-    if (ev && state.mode.click) { state.mode.click(evLonLat(ev), ev); return; }   // v0.14.5: maps with a card of their own (old borders)
+    if (ev && state.mode.click && state.mode.click(evLonLat(ev), ev) !== false) return;   // v0.14.5: maps with a card of their own (old borders)
     if (ev && touched() && state.mode.tapInfo && pinInfo(ev, d)) return;
     if (id || part) select(id || null, { part, zoomIn: GLOBE || (isMobile() && state.k < 2) });
   }
@@ -1034,8 +1064,12 @@
     if (cardEl.hidden !== !open) keepView(() => { cardEl.hidden = !open; layout(); });
     if (open) { renderCard(); cardEl.scrollTop = 0; }
     paint();
-    if (zoomIn && open) zoomTo(id, part);
-    if (!open) settle();
+    if (zoomIn && open) {
+      // v0.16: phones: the card gets its final height just after this, so measure it then
+      if (isMobile()) queueMicrotask(() => { if (state.selected === id && state.part === part) zoomTo(id, part); });
+      else zoomTo(id, part);
+    }
+    if (!open) { if (GLOBE && globeMid) turnGlobe(globeProj.rotate(), state.gk, null); else globeMid = null; settle(); }
     writeHash();
   }
   cardEl.addEventListener("click", ev => { if (ev.target.closest(".card-close")) select(null); });
@@ -1267,7 +1301,7 @@
   };
 
   window.addEventListener("hashchange", readHash);
-  window.addEventListener("resize", () => { layout(); if (!cardEl.hidden) measureCard(); settle(0); });
+  window.addEventListener("resize", () => { if (globeMid) { const a = openArea(); globeMid = cardEl.hidden ? null : [a.width / 2, (a.top + a.bottom) / 2]; } layout(); if (!cardEl.hidden) measureCard(); settle(0); });
   svg.classed("globe", GLOBE);
   viewBtn.textContent = GLOBE ? "Flat" : "Globe";
   layout();
