@@ -39,7 +39,7 @@ window.LIVING = (() => {
     const cv = document.createElement("canvas"), map = document.getElementById("map");
     cv.id = o.id + "-view"; cv.className = "living-view" + (o.under ? " under" : ""); cv.hidden = true; cv.setAttribute("aria-hidden", "true");
     o.under ? map.before(cv) : map.after(cv);
-    let raf = 0, last = 0, running = false;
+    let raf = 0, last = 0, running = false, moved = 0, owed = 0;
     const L = {
       cv, on: false, away: false, o,
       frame(dt = 0) {
@@ -54,8 +54,12 @@ window.LIVING = (() => {
     function go() {
       cancelAnimationFrame(raf); raf = 0;
       if (!running || !L.on || L.away || document.hidden) return;
-      raf = requestAnimationFrame(t => { const dt = last ? Math.min(60, t - last) : 16; last = t; L.frame(dt); go(); });
+      raf = requestAnimationFrame(t => { const dt = last ? Math.min(60, t - last) : 16; last = t;
+        if (performance.now() - moved < 40) owed = Math.min(60, owed + dt); else { L.frame(dt + owed); owed = 0; }   // while the map moves, moved() draws
+        go(); });
     }
+    // the map moved: draw right away, so the picture never lags behind the borders; the time that passed comes along
+    L.moved = () => { moved = performance.now(); L.frame(owed); owed = 0; };
     L.go = go;
     L.show = v => {
       if (v === L.on) return;
@@ -67,7 +71,7 @@ window.LIVING = (() => {
     };
     // while the globe unrolls into the flat map the picture is out; it comes back when the map is flat
     L.pause = () => { if (L.on) { L.away = true; cv.classList.add("away"); o.away?.(); } };
-    L.redrawn = () => { if (L.away) { L.away = false; cv.classList.remove("away"); o.back?.(); go(); } if (!running) L.frame(); };
+    L.redrawn = () => { if (L.away) { L.away = false; cv.classList.remove("away"); o.back?.(); go(); } L.moved(); };
     layers.set(o.id, L);
     return L;
   }
@@ -145,7 +149,7 @@ window.LIVING = (() => {
 
   return {
     layer, slider, view, GLSL, program, place, calm,
-    frame() { const l = current(); if (l?.on && !l.running) l.frame(); },
+    frame() { const l = current(); if (l?.on) l.moved(); },
     pause() { current()?.pause(); },
     tap(ev) { const l = current(); if (!l?.on || !l.o.tap) return false; const b = document.getElementById("map").getBoundingClientRect(); return !!l.o.tap([ev.clientX - b.left, ev.clientY - b.top], ev); },
     hasBar: id => !!layers.get(id)?.o.bar, get layers() { return layers; },

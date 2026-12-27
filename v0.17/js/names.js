@@ -102,7 +102,8 @@ window.NAMES = (() => {
   // one picture for the current position; cheap enough for every frame of a drag or zoom
   const FONT = (px, w) => `${w} ${px}px system-ui, -apple-system, "Segoe UI", sans-serif`;
   function frame() {
-    if (!active() || !tiers.size) return;
+    if (!active()) { if (APP.state.mode.noNames) clear(); return; }
+    if (!tiers.size) return;
     const box = cv.parentNode, dpr = Math.min(3, devicePixelRatio || 1), v = APP.view;
     if (W !== box.clientWidth || H !== box.clientHeight || cv.width !== Math.round(box.clientWidth * dpr)) {
       W = box.clientWidth; H = box.clientHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
