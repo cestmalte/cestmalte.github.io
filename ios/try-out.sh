@@ -7,12 +7,11 @@ APP=$1; OUT=$2; ID=eu.cestmalte.travelatlas.test; mkdir -p "$OUT"; FAILED=0
 try() {
   local log="$OUT/$2.txt"
   xcrun simctl terminate "$1" $ID 2>/dev/null
-  xcrun simctl launch --console-pty "$1" $ID -js "$3" ${4:-} > "$log" 2>&1 &
-  local pid=$!
+  : > "$log"
+  xcrun simctl launch --stdout="$log" --stderr="$log.err" "$1" $ID -js "$3" ${4:-} >/dev/null
   for _ in $(seq 90); do grep -q "^RESULT" "$log" && break; sleep 1; done
   sleep 3
   xcrun simctl io "$1" screenshot "$OUT/$2.png" >/dev/null 2>&1
-  kill $pid 2>/dev/null; wait $pid 2>/dev/null
   echo "== $2: $(grep '^RESULT' "$log" || echo 'NO RESULT')"
   # the picture also goes into the log, small, so it can be looked at without downloading anything
   # App Store pictures go in at full size
