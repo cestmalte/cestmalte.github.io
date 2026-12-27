@@ -752,7 +752,7 @@ window.X2 = (() => {
         <p><button type="button" class="btn" data-wipe>Delete everything stored on this device</button> <span class="small" data-wiped></span></p>
       </section>
       <section data-pane="sources" ${tab === "sources" ? "" : "hidden"}>
-        <h2>Sources</h2><p class="small">Map shapes, place names and physical features: Natural Earth (public domain)<br>City lights: NASA Earth Observatory<br>${src.join("<br>")}</p>
+        <h2>Sources</h2><p class="small">Map shapes, place names and physical features: Natural Earth (public domain)<br>City lights: NASA's Scientific Visualization Studio and NASA Earth Observatory<br>${src.join("<br>")}</p>
         <p class="small">Licences: visa rules, English speakers and LGBTQ+ laws come from Wikipedia, and democracy scores from V-Dem, both under CC BY-SA 4.0. The data files built from them (in <code>data/</code>) are shared under the same licence, with credit to those sources. World Bank data is CC BY 4.0. Population since 1950 and its forecast to 2100: United Nations, World Population Prospects 2024 (CC BY 3.0 IGO). National sports: Wikipedia (CC BY-SA 4.0). Historical borders come from <a href="https://github.com/Seshat-Global-History-Databank/cliopatria" target="_blank" rel="noopener">Cliopatria</a> by the Seshat Global History Databank (<a href="https://doi.org/10.1038/s41597-025-04516-9" target="_blank" rel="noopener">Bennett et al. 2025</a>, CC BY 4.0; simplified, with small corrections by us), and climate zones from the Köppen-Geiger map by Beck et al. 2018 (CC BY 4.0). Values marked “Estimate” are our own.</p>
       </section></div>`;
     dlg.querySelector("[data-close]").onclick = () => dlg.close();
