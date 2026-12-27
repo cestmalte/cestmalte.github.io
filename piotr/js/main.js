@@ -167,5 +167,5 @@ async function begin() {
   requestAnimationFrame(t => { last = t; frame(t); });
 }
 begin().catch(err => {
-  console.error(err); $("#start").hidden = true; document.body.insertAdjacentHTML("beforeend", `<p class="plain">Ta strona nie działa na tym urządzeniu, przepraszam. <a href="/v0.16/">Otwórz mapę</a></p>`);
+  console.error(err); $("#start").hidden = true; document.body.insertAdjacentHTML("beforeend", `<p class="plain">Ta strona nie działa na tym urządzeniu, przepraszam. <a href="/explore/">Otwórz mapę</a></p>`);
 });
