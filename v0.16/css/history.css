@@ -2,13 +2,12 @@
 :root { --hist-land: #ece5d6; --hist-sea: #b3cad4; }
 :root[data-theme="dark"] { --hist-land: #3a362f; --hist-sea: #14222e; }
 /* the map underneath only shows where the drawing hasn't arrived yet, in the same colours */
-body.hist-on:not(.hist-today) #map .country { fill: var(--hist-land) !important; stroke: none; }
-body.hist-on:not(.hist-today) #map .country.hover { stroke: none; }
-body.hist-on:not(.hist-today) #map:not(.globe) { background: var(--hist-sea); }
-body.hist-on:not(.hist-today) #map .sphere { fill: var(--hist-sea); stroke: none; }
-body.hist-on:not(.hist-today) #map .graticule { display: none; }
+body.hist-on #map .country { fill: var(--hist-land) !important; stroke: none; }
+body.hist-on #map .country.hover { stroke: none; }
+body.hist-on #map:not(.globe) { background: var(--hist-sea); }
+body.hist-on #map .sphere { fill: var(--hist-sea); stroke: none; }
+body.hist-on #map .graticule { display: none; }
 body.hist-on #map .dot, body.hist-on #map .rapa-nui { display: none !important; }
-body.hist-today #map .country { stroke: color-mix(in srgb, var(--paper) 40%, var(--ink)); stroke-opacity: .35; }
 #map[data-mode="history"] ~ #names { display: none; }
 #hist-view { position: absolute; z-index: 0; isolation: isolate; inset: 0; overflow: hidden; pointer-events: none; }
 #hist-view[hidden] { display: none; }
