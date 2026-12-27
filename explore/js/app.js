@@ -1295,6 +1295,16 @@
       const to = wrapT(d3.zoomIdentity.translate(width / 2, height / 2).scale(k).translate(-p[0], -p[1]));
       if (jump) svg.call(zoom.transform, to); else svg.transition().duration(900).call(zoom.transform, to);
     },
+    // v0.16.13: like flyTo, but the place lands on the point [x, y] of the map and "wide" degrees fit into "size" pixels there.
+    // Without a place the globe goes back to the middle of the map.
+    flyInto(ll, wide, mid, size) {
+      if (!ll) { if (GLOBE && globeMid && cardEl.hidden) turnGlobe(globeProj.rotate(), state.gk, null); return; }
+      stopSpin(); stopFling();
+      const perRad = size / (wide * Math.PI / 180), fit = k => Math.max(1, Math.min(16, k));
+      if (GLOBE) { turnGlobe([-ll[0], -ll[1]], fit(perRad / globeBase), mid); return; }
+      const p = projection(ll), k = fit(perRad / projection.scale() * (window.APP.projectionKind === "mercator" ? Math.cos(ll[1] * Math.PI / 180) : 1));
+      svg.transition().duration(REDUCED ? 0 : 900).call(zoom.transform, wrapT(d3.zoomIdentity.translate(...mid).scale(k).translate(-p[0], -p[1])));
+    },
     get k() { return GLOBE ? state.gk : state.k; },
     // screen point (inside the map svg) -> [lon, lat]
     invert(x, y) {

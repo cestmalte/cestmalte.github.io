@@ -1277,15 +1277,16 @@
       return { id, zoned: !!z, jan: z ? z.properties.jan : COUNTRIES[id]?.utc_jan };
     },
     // glide to a place (Google Maps style: out, across, in)
-    flyTo(ll, k = 4, { jump = false } = {}) {   // v0.12: jump = be there at once (used when the site opens)
+    flyTo(ll, k = 4, { jump = false, max = 3 } = {}) {   // max: how close the globe may come
+        // v0.12: jump = be there at once (used when the site opens)
       stopSpin(); stopFling();
       if (jump && GLOBE) {
-        globeProj.rotate([-ll[0], -ll[1] * 0.8]); state.gk = Math.min(k, 3); globeProj.scale(globeBase * state.gk);
+        globeProj.rotate([-ll[0], -ll[1] * 0.8]); state.gk = Math.min(k, max); globeProj.scale(globeBase * state.gk);
         lastT = d3.zoomIdentity.scale(state.gk); svg.property("__zoom", lastT); svg.classed("z2", state.gk >= 2);
         redraw(false); return;
       }
       if (GLOBE) {
-        const r0 = globeProj.rotate(), r1 = [-ll[0], -ll[1] * 0.8], iR = d3.interpolate(r0, r1), k0 = state.gk, k1 = Math.min(k, 3);
+        const r0 = globeProj.rotate(), r1 = [-ll[0], -ll[1] * 0.8], iR = d3.interpolate(r0, r1), k0 = state.gk, k1 = Math.min(k, max);
         d3.transition().duration(900).tween("turn", () => tt => { globeProj.rotate(iR(tt)); state.gk = k0 + (k1 - k0) * tt; globeProj.scale(globeBase * state.gk); redraw(); })
           .on("end", () => { lastT = d3.zoomIdentity.scale(state.gk); svg.property("__zoom", lastT); redraw(false); });
         return;
@@ -1294,6 +1295,16 @@
       if (!p) return;
       const to = wrapT(d3.zoomIdentity.translate(width / 2, height / 2).scale(k).translate(-p[0], -p[1]));
       if (jump) svg.call(zoom.transform, to); else svg.transition().duration(900).call(zoom.transform, to);
+    },
+    // v0.16.13: like flyTo, but the place lands on the point [x, y] of the map and "wide" degrees fit into "size" pixels there.
+    // Without a place the globe goes back to the middle of the map.
+    flyInto(ll, wide, mid, size) {
+      if (!ll) { if (GLOBE && globeMid && cardEl.hidden) turnGlobe(globeProj.rotate(), state.gk, null); return; }
+      stopSpin(); stopFling();
+      const perRad = size / (wide * Math.PI / 180), fit = k => Math.max(1, Math.min(16, k));
+      if (GLOBE) { turnGlobe([-ll[0], -ll[1]], fit(perRad / globeBase), mid); return; }
+      const p = projection(ll), k = fit(perRad / projection.scale() * (window.APP.projectionKind === "mercator" ? Math.cos(ll[1] * Math.PI / 180) : 1));
+      svg.transition().duration(REDUCED ? 0 : 900).call(zoom.transform, wrapT(d3.zoomIdentity.translate(...mid).scale(k).translate(-p[0], -p[1])));
     },
     get k() { return GLOBE ? state.gk : state.k; },
     // screen point (inside the map svg) -> [lon, lat]
