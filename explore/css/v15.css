@@ -232,3 +232,13 @@ html.page-zoomed :is(#map, .ts-shape, .lg-head, .lg-key, .pc) { touch-action: ma
 .night-years input { height: 22px; } .night-years .yb-ends { font-size: 10.5px; line-height: 13px; }
 .night-years button { position: relative; width: 32px; height: 32px; flex-basis: 32px; } .night-years button::after { content: ""; position: absolute; inset: -6px; }
 @media (max-width: 760px) { .night-years { right: auto; width: min(260px, calc(100% - 80px)); margin: 0; padding: 4px 10px 4px 6px; } .night-years .yb-year { font-size: 21px; } .night-years .yb-mid { column-gap: 8px; } }
+/* v0.16.13: "Things to see" on the Night map (js/nightsights.js), in the box of the history map's stories */
+.night-see { margin: 2px 0 10px; } .night-sight { --c: #e9a04c; } .night-sight .hs-dots .on::before { background: #fff6e6; }
+.hs-nav .ns-again { display: grid; place-items: center; flex: none; width: 40px; padding: 0; }
+@media (min-width: 761px) { body.hstory-open .night-years { right: calc(392px + 72px); } }
+@media (min-width: 761px) and (max-width: 1100px) { body.hstory-open .night-years { right: 414px; } }
+@media (max-width: 760px) {
+  body.hstory-open .night-years { bottom: calc(10px + env(safe-area-inset-bottom)); }
+  .hstory.night-sight { bottom: calc(72px + env(safe-area-inset-bottom)); max-height: 54dvh; } .hstory.night-sight.list { max-height: 62dvh; }
+  .night-sight:not(.list) { padding-bottom: 0; } .night-sight .hs-nav { position: sticky; bottom: 0; margin-top: 4px; padding: 10px 0 14px; background: var(--panel); }   /* Next is always in reach */
+}
