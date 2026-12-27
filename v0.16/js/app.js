@@ -403,7 +403,7 @@
     const t = ev.transform, kChanged = t.k !== state.k;
     state.k = t.k;
     zg.attr("transform", t);
-    window.NAMES?.frame(); window.HISTDRAW?.frame(false, 0, true); window.NIGHT?.frame(); window.LANDSCAPE?.frame(); window.LIVING?.frame();
+    window.NAMES?.frame(); window.HISTDRAW?.frame(false, 0, true); window.NIGHT?.frame(); window.LANDSCAPE?.frame();
     track(ev);
     flatMoving();
     if (kChanged) {   // v0.10: only on zoom, not on every pan frame (these restyle or repaint the whole map)
@@ -506,7 +506,7 @@
       return;
     }
     // v0.16: the moon on the Night map (js/moon.js) and Null Island (js/nullisland.js) lie above whatever is below them
-    if (window.LIVING?.tap(ev) || window.MOON?.tap(ev) || window.NULLISLAND?.tap(ev)) ev.stopPropagation();
+    if (window.MOON?.tap(ev) || window.NULLISLAND?.tap(ev)) ev.stopPropagation();
   }, true);
 
   // ---- v0.12: finger gestures, like the Google Maps app ---------------------------
@@ -697,7 +697,7 @@
     stopSpin();
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) { setGlobe(false, { remember: false }); done?.(); return; }
     morphing = true;
-    window.NAMES?.clear(); window.NIGHT?.hide(); window.LANDSCAPE?.pause(); window.LIVING?.pause();
+    window.NAMES?.clear(); window.NIGHT?.hide(); window.LANDSCAPE?.pause();
     fitFlat();
     const r0 = globeProj.rotate(), s0 = globeProj.scale(), t0 = globeProj.translate();
     const s1 = flatProj.scale(), t1 = flatProj.translate();
@@ -1277,16 +1277,15 @@
       return { id, zoned: !!z, jan: z ? z.properties.jan : COUNTRIES[id]?.utc_jan };
     },
     // glide to a place (Google Maps style: out, across, in)
-    flyTo(ll, k = 4, { jump = false, max = 3 } = {}) {   // max: how close the globe may come; v0.12: jump = be there at once (used when the site opens)
-      const up = ll[1] * (Math.min(k, max) > 3 ? 1 : 0.8);   // far away the globe shows a place a little above the middle; close up it would be off the screen
+    flyTo(ll, k = 4, { jump = false } = {}) {   // v0.12: jump = be there at once (used when the site opens)
       stopSpin(); stopFling();
       if (jump && GLOBE) {
-        globeProj.rotate([-ll[0], -up]); state.gk = Math.min(k, max); globeProj.scale(globeBase * state.gk);
+        globeProj.rotate([-ll[0], -ll[1] * 0.8]); state.gk = Math.min(k, 3); globeProj.scale(globeBase * state.gk);
         lastT = d3.zoomIdentity.scale(state.gk); svg.property("__zoom", lastT); svg.classed("z2", state.gk >= 2);
         redraw(false); return;
       }
       if (GLOBE) {
-        const r0 = globeProj.rotate(), r1 = [-ll[0], -up], iR = d3.interpolate(r0, r1), k0 = state.gk, k1 = Math.min(k, max);
+        const r0 = globeProj.rotate(), r1 = [-ll[0], -ll[1] * 0.8], iR = d3.interpolate(r0, r1), k0 = state.gk, k1 = Math.min(k, 3);
         d3.transition().duration(900).tween("turn", () => tt => { globeProj.rotate(iR(tt)); state.gk = k0 + (k1 - k0) * tt; globeProj.scale(globeBase * state.gk); redraw(); })
           .on("end", () => { lastT = d3.zoomIdentity.scale(state.gk); svg.property("__zoom", lastT); redraw(false); });
         return;

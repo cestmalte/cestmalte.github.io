@@ -317,7 +317,7 @@ window.HIST = (() => {
     // the globe turns to the old world, where most of the oldest states are, and holds still
     if (on && APP.globe) setTimeout(() => { if (active() && APP.globe && !story) { APP.stopSpin(); APP.flyTo([48, 32], Math.max(1, APP.k)); } }, 60);
     if (on) { document.body.classList.add("has-year-bar"); start(); if (ready) DR.show(true); bar.sync(); setTimeout(arrive, 80); }
-    else { stop(); endStory(); close(); DR.show(false); if (!["explorers", "night", "population", "age", "life", "fert", "sex"].includes(window.ACTIVE_MODE?.id)) document.body.classList.remove("has-year-bar"); }
+    else { stop(); endStory(); close(); DR.show(false); if (!["explorers", "night", "population", "age", "life", "fert", "sex"].includes(window.ACTIVE_MODE?.id) && !window.LIVING?.hasBar(window.ACTIVE_MODE?.id)) document.body.classList.remove("has-year-bar"); }
   }
   // a link opened while the atlas is already open. Listens before app.js does, which rewrites the address
   addEventListener("hashchange", () => { const y = fromHash(); wanted = linkedState(); if (y != null && y !== year) set(y); setTimeout(arrive, 80); });
