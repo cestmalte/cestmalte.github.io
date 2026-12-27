@@ -1,1 +1,24 @@
 /* v0.17: Great migrations (js/migrations.js) */
+#world[data-mode="migrations"] .country { stroke: #bfe3ee; stroke-opacity: .17; stroke-width: .5px; }
+#world[data-mode="migrations"] .country:is(.hover-line, .selected) { stroke: #fff; stroke-opacity: .75; stroke-width: 1.2px; }
+#world[data-mode="migrations"] .dot { stroke-opacity: .2; }
+#mig-names { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } #mig-names[hidden] { display: none; }
+#mig-names b { position: absolute; left: 0; top: 0; font: 600 11.5px/15px var(--sans); white-space: nowrap; letter-spacing: .01em; text-shadow: 0 0 3px #04101a, 0 0 7px #04101a, 0 1px 2px #04101a; transition: opacity .35s; }
+@media (max-width: 760px) { #mig-names b { font-size: 11px; } }
+/* the list of animals */
+.mig-key { padding-top: 4px; }
+.mig-key h3 { margin: 10px 0 3px; font: 600 12px/1.3 var(--sans); color: var(--muted); }
+.mig-key > div { display: grid; margin: 0 -6px; }
+.mig-key button { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 1px 6px; border: 0; border-radius: 8px; background: none; color: inherit; font: 400 13.5px/1.25 var(--sans); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.mig-key button:hover { background: rgba(255, 255, 255, .07); } .mig-key button[aria-pressed="true"] { background: rgba(255, 255, 255, .13); font-weight: 600; }
+.mig-key img { flex: none; }
+@media (max-width: 760px) { .mig-key button { min-height: 44px; font-size: 15px; } }
+/* the story of one animal */
+#mig-note { position: absolute; z-index: 7; right: 20px; top: calc(var(--bar-h, 58px) + 14px); width: 292px; padding: 15px 17px 13px; border-radius: 16px; background: var(--panel); color: var(--ink); box-shadow: 0 4px 20px rgba(0, 0, 0, .5); font: 400 14px/1.45 var(--sans); }
+#mig-note[hidden] { display: none; }
+#mig-note header { display: flex; align-items: center; gap: 10px; padding-right: 26px; } #mig-note header img { width: 34px; height: 34px; }
+#mig-note h2 { margin: 0; font: 400 19px/1.2 var(--serif); } #mig-note p { margin: 8px 0 0; } #mig-note header p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+#mig-note .mig-count { font-size: 12px; color: var(--muted); }
+#mig-note .card-close { position: absolute; right: 8px; top: 8px; }
+@media (max-width: 760px) { #mig-note { left: 12px; right: 12px; width: auto; top: calc(var(--bar-h, 58px) + 8px); padding: 12px 14px 11px; font-size: 13.5px; } }
+body:has(#card:not([hidden])) #mig-note { display: none; }
