@@ -9,7 +9,7 @@ window.LANDSCAPE = (() => {
   const LIFE = [["Rainforest", "#1f6b52"], ["Savanna", "#a9a23c"], ["Hot desert", "#eda75c"], ["Cold desert", "#dcb98a"], ["Steppe", "#cfb35f"], ["Mediterranean", "#9c9a48"], ["Mild and green", "#6fa055"], ["Cold winters, warm summers", "#4f8a5f"], ["Northern forest", "#2f6b68"], ["Tundra and high mountains", "#a3ab97"], ["Ice", "#e3eff2"]];
   const SHORT = ["Rainforest", "Savanna", "Hot desert", "Cold desert", "Steppe", "Mediterranean", "Temperate", "Continental", "Taiga", "Tundra", "Ice"];
   const SEAS = ["#8bc1b9", "#5fadb0", "#3c8e9c", "#2a748a", "#1e5e79", "#164c69", "#103b58", "#0b2a44", "#0b2a44"];
-  const opt = Object.assign({ marks: true, routes: true, borders: true }, (() => { try { return JSON.parse(localStorage.getItem("atlas.land")); } catch { return null; } })());
+  const opt = Object.assign({ marks: true, routes: true, borders: true, seen: true }, (() => { try { return JSON.parse(localStorage.getItem("atlas.land")); } catch { return null; } })());
   let D = null, rivers = null, borders = null, loading = null, pick = null, prog = 1, cursor = null, on = false, paused = false, W = 0, H = 0, want = 0, hits = [], line = [];
 
   // ---- colours of the sheets (the same sums as in js/terrain.js) ------------------------------------------------------------------
@@ -203,10 +203,11 @@ window.LANDSCAPE = (() => {
   }
 
   // ---- been there: landmarks and routes ticked by the visitor. They live in the profile (field "seen"), so Malte's and Bianka's maps keep their own
-  const seen = id => !!window.PROFILE?.data.seen?.includes(id);
+  // Switched off in Settings, the button and the ticks are gone, but what was ticked is kept.
+  const seen = id => opt.seen && !!window.PROFILE?.data.seen?.includes(id);
   function toggleSeen(id) { const d = PROFILE.data, l = d.seen || []; d.seen = l.includes(id) ? l.filter(x => x !== id) : [...l, id]; PROFILE.save(); }
   const TICK = "M5 12.5l4.5 4.5L19 7.5", icon = (d, n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-  const seenButton = id => { const y = seen(id); return `<button type="button" class="lc-seen${y ? " on" : ""}" data-lc="seen" aria-pressed="${y}" title="${y ? "Been there. Tap to undo" : "Mark as visited"}">${icon(y ? TICK : "M12 5.5v13M5.5 12h13", 17)}Visited</button>`; };
+  const seenButton = id => { if (!opt.seen) return ""; const y = seen(id); return `<button type="button" class="lc-seen${y ? " on" : ""}" data-lc="seen" aria-pressed="${y}" title="${y ? "Been there. Tap to undo" : "Mark as visited"}">${icon(y ? TICK : "M12 5.5v13M5.5 12h13", 17)}Visited</button>`; };
   function tickMark(x, y) {   // the small tick on the picture of a visited landmark
     g.fillStyle = "#a22720"; g.strokeStyle = "#fffdf6"; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 6.5, 0, 7); g.fill(); g.stroke();
     g.lineWidth = 1.7; g.lineCap = g.lineJoin = "round"; g.beginPath(); g.moveTo(x - 2.8, y + .2); g.lineTo(x - .8, y + 2.2); g.lineTo(x + 2.9, y - 2); g.stroke();
@@ -372,6 +373,7 @@ window.LANDSCAPE = (() => {
       ${listOpen && D ? `<ul class="land-routes">${D.routes.map(r => `<li><button type="button" data-land="r:${r.id}"${r === pick ? ' class="on"' : ""}><span>${esc(r.n)}${seen(r.id) ? icon(TICK, 14) : ""}</span><small>${esc(r.len.replace(/ to .* km/, " km").replace("about ", ""))}</small></button></li>`).join("")}</ul>` : ""}
       <div class="land-opts">${[["marks", "Landmarks"], ["routes", "Routes"], ["borders", "Borders"]].map(([k, t]) => `<label><input type="checkbox" data-land-opt="${k}"${opt[k] ? " checked" : ""}>${t}</label>`).join("")}</div>`;
   }
+  function setOpt(k, v) { opt[k] = v; try { localStorage.setItem("atlas.land", JSON.stringify(opt)); } catch { /* private mode */ } frame(); }
   let been = [];
   document.addEventListener("click", e => {
     const b = e.target.closest?.("[data-land]"); if (!b) return; const v = b.dataset.land;
@@ -379,7 +381,7 @@ window.LANDSCAPE = (() => {
     else if (v === "any") load().then(() => { let l = D.marks.filter(m => !been.includes(m.id) && m.id !== "pole"); if (!l.length) { been = []; l = D.marks; } const m = l[Math.floor(Math.random() * l.length)]; been.push(m.id); open(m); });
     else open(D.routes.find(r => r.id === v.slice(2)));
   });
-  document.addEventListener("change", e => { const k = e.target.dataset?.landOpt; if (!k) return; opt[k] = e.target.checked; try { localStorage.setItem("atlas.land", JSON.stringify(opt)); } catch { /* private mode */ } frame(); });
+  document.addEventListener("change", e => { const k = e.target.dataset?.landOpt; if (!k) return; setOpt(k, e.target.checked); });
   function fromHash() { const id = new URLSearchParams(location.hash.slice(1)).get("at") || start; start = null; if (!id || !D || pick?.id === id) return; const o = [...D.routes, ...D.marks].find(q => q.id === id); if (o) open(o, { write: false }); }
   let start = new URLSearchParams(location.hash.slice(1)).get("at");   // app.js rewrites the address before the data is here
 
@@ -395,5 +397,6 @@ window.LANDSCAPE = (() => {
   const ready = () => { if (!window.APP) return setTimeout(ready, 60); APP.addLayer(redrawn); show(APP.state.mode.id === "physical"); };
   ready();
   document.addEventListener("atlas:mode", e => show(e.detail === "physical"));
-  return { frame, pause, open: id => load().then(() => { const o = [...D.routes, ...D.marks].find(o => o.id === id); if (o) open(o); }), close, get open_() { return pick; }, get on() { return on; }, get data() { return D; }, load };
+  return { frame, pause, open: id => load().then(() => { const o = [...D.routes, ...D.marks].find(o => o.id === id); if (o) open(o); }), close, get open_() { return pick; }, get on() { return on; }, get data() { return D; }, load,
+    get ticks() { return opt.seen; }, set ticks(v) { setOpt("seen", v); if (pick) { card.querySelector(".lc-seen")?.remove(); card.querySelector("header").insertAdjacentHTML("beforeend", seenButton(pick.id)); } if (on && listOpen) APP.legend(); } };
 })();
