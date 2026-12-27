@@ -123,7 +123,7 @@ window.REGIONS = (() => {
   // extra legend rows, without a count because the counts are countries. Religion and language ask for them in js/v11.js
   const rows = m => (shapes && activeOn(m) ? (ROWS[m.id] || []).map(r => ({ ...r, keep: true })) : []);
 
-  const linkHtml = m => ((has(m) && !within(m) && !window.YEARS?.active(m)) || m.id === "visited" ? `<button type="button" class="reg-link" data-regview aria-pressed="${on}">${on ? "Hide regions" : "Show regions"}</button>` : "");
+  const linkHtml = m => ((has(m) && !within(m) && !window.YEARS?.active(m)) || m.id === "visited" ? `<button type="button" class="reg-link" data-regview aria-pressed="${on}">${PANEL.ICON.regions}${on ? "Hide regions" : "Show regions"}</button>` : "");
   document.addEventListener("click", ev => {
     if (!ev.target.closest?.("[data-regview]")) return;
     on = !on; store("atlas.regview", on ? "on" : "off");

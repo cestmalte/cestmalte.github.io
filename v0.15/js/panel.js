@@ -9,6 +9,7 @@ window.PANEL = (() => {
   const ICON = {
     list: ico('<path d="M8.5 6.5h11M8.5 12h11M8.5 17.5h11M4.5 6.5v.1M4.5 12v.1M4.5 17.5v.1"/>'),
     info: ico('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.7v.1"/>'),
+    regions: ico('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 13l6-2 4 2.5 6-3M10 11l1.5-7M14 13.5L13 20"/>'),
     pen: ico('<path d="M5 19l1-4L16 5l3 3L9 18z"/>'),
   };
   el.innerHTML = `<button type="button" class="lg-grip" aria-expanded="false" aria-label="Show the whole legend"></button>
