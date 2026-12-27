@@ -85,7 +85,7 @@ window.YEARS = (() => {
       if (on && year != null) { const [a, b] = span(m), y = Math.max(a, Math.min(b, year)); if (y !== year) { year = y; APP.paint(); } }   // not every map has 1950 or 2100
       if (!on && year != null) { stop(); year = null; APP.paint(); }
       bar.hidden = !on;
-      if (on) { document.body.classList.add("has-year-bar"); sync(); } else if (!["history", "explorers", "night"].includes(m.id)) document.body.classList.remove("has-year-bar");
+      if (on) { document.body.classList.add("has-year-bar"); sync(); } else if (!["history", "explorers", "night"].includes(m.id) && !window.LIVING?.hasBar(m.id)) document.body.classList.remove("has-year-bar");
     };
     document.addEventListener("atlas:mode", show); document.addEventListener("atlas:people", show);
     document.addEventListener("click", ev => { if (ev.target.closest?.("[data-gdp]")) setTimeout(show); });
