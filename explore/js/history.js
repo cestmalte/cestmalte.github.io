@@ -1,6 +1,6 @@
 /* v0.14.5: "Borders in history", rebuilt. Every change of the world's borders from 3400 BC on, on a continuous timeline.
    This file: timeline, panel, state card, "who ruled here", events and stories. js/history-draw.js draws the map,
-   js/history-content.js holds the texts, js/history-empires.js the descriptions of important empires. Data: Cliopatria (CC BY 4.0), loaded when you open the map (1.3 MB zipped).
+   js/history-content.js holds the texts, data/history-states.json the descriptions of single states (loaded with the borders). Data: Cliopatria (CC BY 4.0), loaded when you open the map (1.3 MB zipped).
    Loaded after history-draw.js, before app.js. */
 window.HIST = (() => {
   const { ERAS, EVENTS, NOTES, STORIES } = HIST_CONTENT, DR = HISTDRAW;
@@ -30,7 +30,7 @@ window.HIST = (() => {
   };
   const names = [];
   const full = s => DR.D.states[s][0], short = s => (names[s] ||= SHORT[full(s)] || cut(full(s))), colour = s => DR.D.states[s][2];
-  const empire = s => HIST_EMPIRES.of(full(s));   // { capital, text } for the important ones, otherwise null
+  const about = new Map(), empire = s => about.get(full(s));   // name -> { capital, text }, from data/history-states.json
   const noteOf = s => NOTES.find(([re]) => re.test(full(s)))?.[1] || empire(s)?.text.split(/(?<=[.?!]) /)[0] || "";   // one line, for the tooltip
   const LAND = 134.9e3;   // land without Antarctica, in 1000 km²
   const area = km => (km >= 1000 ? `${(km / 1000).toFixed(km >= 9950 ? 0 : 1)} million km²` : km >= 1 ? `${d3.format(",")(km * 1000)} km²` : "under 1,000 km²");
@@ -185,7 +185,7 @@ window.HIST = (() => {
   function stateHtml(s) {
     const L = lifeOf(s), r = now(s), em = empire(s), note = em?.text || noteOf(s), bl = r && DR.D.blocks[r.bl], h = r ? heirs(r) : [];
     return `<header><i style="background:${colour(s)}"></i><div><h2>${esc(short(s))}</h2><p>${full(s) !== short(s) ? esc(full(s)) + " · " : ""}${span(L.a, L.b)}</p></div><button type="button" class="c-ico hc-share" data-h="share" title="Share this state" aria-label="Share ${esc(short(s))}">${ICON.share}</button></header>
-      ${bl ? `<p class="hc-part">Part of: <b>${esc(bl)}</b></p>` : ""}${note ? `<p class="hc-note">${esc(note)}</p>` : ""}${em ? `<p class="hc-cap"><span>Capital</span>${esc(em.capital)}</p>` : ""}
+      ${bl ? `<p class="hc-part">Part of: <b>${esc(bl)}</b></p>` : ""}${note ? `<p class="hc-note">${esc(note)}</p>` : ""}${em?.capital ? `<p class="hc-cap"><span>Capital</span>${esc(em.capital)}</p>` : ""}
       ${r ? `<dl><div><dt>In ${ylab(year)}</dt><dd>${area(r.km)}</dd></div><div><dt>At its largest</dt><dd>${area(L.max.km)} <button type="button" class="link" data-h="go" data-y="${L.max.a}">${ylab(L.max.a)} ›</button></dd></div></dl>` : `<p class="hc-gone">Not on the map in ${ylab(year)}. <button type="button" class="link" data-h="go" data-y="${L.max.a}">Go to ${ylab(L.max.a)}, when it was largest ›</button></p>`}
       ${chart(s)}
       <div class="hc-btns"><button type="button" data-h="life">${ICON.play}Watch it rise and fall</button>${DR.D.states[s][1] ? `<a href="https://en.wikipedia.org/wiki/${encodeURIComponent(DR.D.states[s][1].replace(/ /g, "_"))}" target="_blank" rel="noopener">Wikipedia ↗</a>` : ""}</div>
@@ -301,8 +301,13 @@ window.HIST = (() => {
   });
   if (window.MAP_INFO) MAP_INFO.history = { what: "States and their borders from 3400 BC to 2012.", src: "Cliopatria, Seshat Global History Databank (CC BY 4.0), corrected, simplified and drawn by us", url: "https://github.com/Seshat-Global-History-Databank/cliopatria", ed: "Bennett et al. 2025", taken: "2026-12-25" };
 
+  let asked = false;
   function start() {
     if (ready) return;
+    if (!asked) {   // the map works without the descriptions, so it doesn't wait for them
+      asked = true;
+      fetch("data/history-states.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => { for (const [names, capital, text] of d.states) for (const n of names.split("|")) about.set(n, { capital, text }); if (sel != null) card(); }).catch(e => { asked = false; console.warn("descriptions", e); });
+    }
     DR.load().then(() => { ready = true; bar.draw(); DR.setYear(year); if (active()) { DR.show(true); APP.refresh(); } bar.sync(); arrive(); }).catch(e => { console.warn("old borders", e); failed = true; panelKey = ""; panel(); });
   }
   function mode() {
