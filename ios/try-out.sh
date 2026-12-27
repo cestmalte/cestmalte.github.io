@@ -61,7 +61,7 @@ try "$P" phone-country 'APP.setMode?.("visa"); location.hash = "mode=visa"; '"$W
 expect phone-country JPN
 try "$P" phone-travels 'window.atlasApp.open("do=travels"); '"$WAIT"' return !!document.querySelector("dialog[open]")'
 expect phone-travels 1
-try "$P" phone-share 'document.getElementById("share").click(); '"$WAIT"' return "asked"'
+try "$P" phone-share 'EXPLORE.share({ title: "Travel Atlas", url: location.href }); '"$WAIT"' return "asked"'
 try "$P" phone-dark 'THEME.set("dark"); location.hash = "mode=budget"; '"$WAIT"' return document.documentElement.dataset.theme'
 expect phone-dark dark
 try "$P" phone-history 'THEME.set("auto"); location.hash = "mode=history"; await new Promise(r => setTimeout(r, 5000)); return APP.state.mode.id'
