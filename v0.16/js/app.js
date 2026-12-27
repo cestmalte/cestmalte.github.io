@@ -400,7 +400,7 @@
     const t = ev.transform, kChanged = t.k !== state.k;
     state.k = t.k;
     zg.attr("transform", t);
-    window.NAMES?.frame(); window.HISTDRAW?.frame(false, 0, true); window.NIGHT?.frame();
+    window.NAMES?.frame(); window.HISTDRAW?.frame(false, 0, true); window.NIGHT?.frame(); window.LANDSCAPE?.frame();
     track(ev);
     flatMoving();
     if (kChanged) {   // v0.10: only on zoom, not on every pan frame (these restyle or repaint the whole map)
@@ -691,7 +691,7 @@
     stopSpin();
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) { setGlobe(false, { remember: false }); done?.(); return; }
     morphing = true;
-    window.NAMES?.clear(); window.NIGHT?.hide();
+    window.NAMES?.clear(); window.NIGHT?.hide(); window.LANDSCAPE?.pause();
     fitFlat();
     const r0 = globeProj.rotate(), s0 = globeProj.scale(), t0 = globeProj.translate();
     const s1 = flatProj.scale(), t1 = flatProj.translate();
@@ -881,7 +881,7 @@
     const F = window.FAMILIES, list = `${items}
       ${nodata ? `<li><span class="sw" style="background:${m.noDataFill || (m.greyNoData ? "var(--nodata-grey)" : null) || "repeating-linear-gradient(45deg,var(--hatch) 0 1.1px,var(--panel) 1.1px 4px)"}"></span>${Card.esc(m.noDataLabel || "No data")}<span class="count">${m.within ? "" : nodata}</span></li>` : ""}`.trim();
     PANEL.head(m, F && !m.hidden ? F.starHtml(m.id) : "");
-    PANEL.key(m, m.noRows ? [] : m.legend.filter(l => m.keepEmpty || l.keep || counts.get(l.key)).map(l => ({ ...l, n: counts.get(l.key) || 0 })));
+    PANEL.key(m, m.noRows ? m.keyRows || [] : m.legend.filter(l => m.keepEmpty || l.keep || counts.get(l.key)).map(l => ({ ...l, n: counts.get(l.key) || 0 })));
     PANEL.body.innerHTML = `${F ? F.tabsHtml(m.id) : ""}${m.header || ""}${list ? `<ul>${list}</ul>` : ""}${m.footer || ""}
       <div class="lg-foot">${m.noRows || m.hidden || m.within ? "" : `<button type="button" class="see-list" data-list>${PANEL.ICON.list}See the list</button>`}${window.REGIONS?.linkHtml(m) || ""}${aboutMap(m)}</div>`;
     legendEl.querySelectorAll("button.expand").forEach(b => b.onclick = ev => {
@@ -931,7 +931,7 @@
   function clickOn(d, ev) {
     const id = idOf(d), part = partOf(d);
     if (window.MAP_CLICK) { if (id) MAP_CLICK(id); return; }
-    if (ev && state.mode.click) { state.mode.click(evLonLat(ev), ev); return; }   // v0.14.5: maps with a card of their own (old borders)
+    if (ev && state.mode.click && state.mode.click(evLonLat(ev), ev) !== false) return;   // v0.14.5: maps with a card of their own (old borders)
     if (ev && touched() && state.mode.tapInfo && pinInfo(ev, d)) return;
     if (id || part) select(id || null, { part, zoomIn: GLOBE || (isMobile() && state.k < 2) });
   }
