@@ -3,15 +3,52 @@
    this canvas with the lights of NASA's satellite picture, their glow, moonlight on the mountains and, on the globe, the air
    around the Earth; and the names of the big cities (js/names.js).
    The graphics chip works out for every pixel which place it shows, so the lights follow every drag, zoom and turn exactly.
+   v0.16: where the sun and the moon stand straight above the Earth right now, and which half has daylight (worked out below).
    Data: data/night.webp, night-s.webp (scripts/build_night.py), relief.webp (the history map's). */
 window.NIGHT = (() => {
+  // ---- sun and moon ------------------------------------------------------------------------------------------------
+  // The short formulas of the Astronomical Almanac (sun) and Meeus, "Astronomical Algorithms", ch. 47, main terms (moon).
+  // Good to well under half a degree, which is less than the size of the signs on the map.
+  const RAD = Math.PI / 180, norm = x => ((x % 360) + 540) % 360 - 180;
+  function sky(ms = Date.now()) {
+    const d = ms / 864e5 - 10957.5 + 70 / 86400, T = d / 36525, sin = x => Math.sin(x * RAD), cos = x => Math.cos(x * RAD);   // days since 2000, 12:00
+    const g = 357.529 + .98560028 * d, sunL = 280.459 + .98564736 * d + 1.915 * sin(g) + .02 * sin(2 * g), eps = 23.439 - 3.6e-7 * d;
+    const L = 218.3164 + 481267.8812 * T, D = 297.8502 + 445267.1114 * T, M = 134.9634 + 477198.8675 * T, F = 93.2721 + 483202.0175 * T;
+    const moonL = L + 6.289 * sin(M) + 1.274 * sin(2 * D - M) + .658 * sin(2 * D) + .214 * sin(2 * M) - .185 * sin(g) - .114 * sin(2 * F)
+      + .059 * sin(2 * D - 2 * M) + .057 * sin(2 * D - g - M) + .053 * sin(2 * D + M) + .046 * sin(2 * D - g) - .041 * sin(g - M) - .035 * sin(D) - .03 * sin(g + M);
+    const moonB = 5.128 * sin(F) + .281 * sin(M + F) + .278 * sin(M - F) + .173 * sin(2 * D - F) + .055 * sin(2 * D - M + F) + .046 * sin(2 * D - M - F) + .033 * sin(2 * D + F);
+    const turned = 280.46062 + 360.98564737 * (ms / 864e5 - 10957.5);   // how far the Earth has turned
+    const above = (l, b) => {   // place on the sky -> the place on Earth it stands straight above
+      const x = cos(b) * cos(l), y = cos(b) * sin(l) * cos(eps) - sin(b) * sin(eps), z = cos(b) * sin(l) * sin(eps) + sin(b) * cos(eps);
+      return [norm(Math.atan2(y, x) / RAD - turned), Math.asin(z) / RAD];
+    };
+    const age = ((moonL - sunL) % 360 + 360) % 360;   // 0 new moon, 90 first quarter, 180 full moon
+    return { sun: above(sunL, 0), moon: above(moonL, moonB), age, lit: (1 - cos(moonB) * cos(age)) / 2 };
+  }
+  const phase = a => ["New moon", "Waxing crescent", "First quarter", "Waxing gibbous", "Full moon", "Waning gibbous", "Last quarter", "Waning crescent"][Math.round(a / 45) % 8];
+  // the lit part as seen with north up: growing on the right, shrinking on the left
+  function moonShape(a, r) {
+    const k = Math.cos(a * RAD), right = a < 180, w = Math.abs(k) * r;
+    return `M0 ${-r}A${r} ${r} 0 0 ${right ? 1 : 0} 0 ${r}A${w.toFixed(2)} ${r} 0 0 ${(k > 0) === right ? 0 : 1} 0 ${-r}Z`;
+  }
+  const SUN = '<svg viewBox="-20 -20 40 40" aria-hidden="true"><circle class="s-ray" r="15"/><circle class="s-disc" r="8"/></svg>';
+  const moonSvg = a => `<svg viewBox="-20 -20 40 40" aria-hidden="true"><circle class="m-dark" r="9"/><path class="m-lit" d="${moonShape(a, 9)}"/></svg>`;
+  // the sun stays between the tropics and the moon within 29 degrees, so three oceans are enough
+  const ocean = ([x, y]) => (x > 20 && x < (y < -8 ? 130 : 100) ? "the Indian Ocean" : x > (y < 8 ? -77 : y < 18 ? -86 : -100) && x <= 20 ? "the Atlantic" : "the Pacific");
+  const over = ll => { const p = window.APP?.placeAt(ll); return p ? COUNTRIES[p.id]?.name || ocean(ll) : ocean(ll); };
+  const skyHtml = () => {
+    const s = now || sky();
+    return `<li>${SUN}<span><b>Sun</b> straight above ${Card.esc(over(s.sun))}</span></li><li>${moonSvg(s.age)}<span><b>Moon</b> straight above ${Card.esc(over(s.moon))}<small>${phase(s.age)}, ${Math.round(s.lit * 100)}% lit</small></span></li>`;
+  };
+  let now = null;
+
   MODES.push({
     id: "night", noRows: true, label: "Night", title: "The Earth at night", start: true,
     legend: [{ key: "l", label: "Land", color: "var(--night-land)" }],
-    header: `<div class="night-key"><i></i><p><span>Dark</span><span>Bright city</span></p></div>`,
+    get header() { return `<div class="night-key"><i></i><p><span>Dark</span><span>Bright city</span></p></div><ul class="night-sky">${on ? skyHtml() : ""}</ul>`; },
     classify: c => (c ? "l" : null),
     value: c => c.subregion || c.region || null,
-    note: "Where people live, seen from space after dark. Not every light is a city: oil and gas fields burn off gas, and fishing fleets light up the sea. Zoom in for city names, tap a country for its card.",
+    note: "Where people live, seen from space after dark. Not every light is a city: oil and gas fields burn off gas, and at sea you see fishing fleets with their bright lamps (as they were in 2012; the lights on land are from 2016). Zoom in for city names, tap a country for its card. The sun and the moon stand over the places where they are right overhead at this moment. The lighter half of the map has daylight now; its city lights are shown all the same.",
   });
 
   const VERT = `#version 300 es
@@ -22,6 +59,7 @@ window.NIGHT = (() => {
   uniform vec2 size, shift;      // canvas in pixels; middle of the projection in pixels
   uniform float scale, x0, worldW, dpr, lit;   // pixels per projection unit; left edge and width of the world in pixels
   uniform int kind;              // 0 Equal Earth, 1 Mercator, 2 globe
+  uniform vec3 sun;              // direction of the sun, seen from the middle of the Earth
   uniform vec2 turn;             // globe: longitude and latitude in the middle
   out vec4 o;
   const float PI = 3.14159265359;
@@ -95,6 +133,15 @@ window.NIGHT = (() => {
     float core = pow(v, 1.15);
     vec3 L = vec3(1., .47, .16) * wide * .55 + vec3(1., .62, .25) * near * .65 + vec3(1., .80, .47) * core * 1.15 + vec3(.75, .85, 1.) * pow(v, 4.) * .55;
     L = 1. - exp(-L * 1.55);
+    // daylight: the half that faces the sun is a little lighter, with a soft line where day meets night and a glow below the sun
+    float s = dot(vec3(cos(lat) * cos(lon), cos(lat) * sin(lon), sin(lat)), sun);   // sine of the sun's height
+    float day = smoothstep(-.10, .30, s), dusk = exp(-s * s * 900.);
+    vec4 light = vec4(vec3(.36, .56, .92) * .17 * day + vec3(1., .60, .30) * .15 * dusk, .17 * day + .15 * dusk) + vec4(1., .78, .42, 1.) * .22 * pow(max(s, 0.), 60.);
+    light *= lit * face;
+    // Equal Earth leaves empty corners near the poles: the daylight fades out before it gets there
+    if (kind == 0) light *= smoothstep(1.52, 1.25, abs(lat)) * mix(1., smoothstep(PI, PI - .5, abs(lon)), smoothstep(.35, .9, abs(lat)));
+    col = vec4(col.rgb + light.rgb * (1. - col.a), col.a + light.a * (1. - col.a));
+    L *= 1. - .25 * day;
     float a = max(L.r, max(L.g, L.b));
     col = vec4(L + col.rgb * (1. - a), a + col.a * (1. - a));
     o = vec4(air.rgb + col.rgb * (1. - air.a), air.a + col.a * (1. - air.a));
@@ -104,7 +151,7 @@ window.NIGHT = (() => {
   cv.id = "night-view"; cv.hidden = true; cv.setAttribute("aria-hidden", "true");
   document.getElementById("map").after(cv);
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let on = false, gl = null, U = null, pics = null, lit = 0, timer = null, away = false;
+  let on = false, minute = 0, gl = null, U = null, pics = null, lit = 0, timer = null, away = false;
 
   const picture = u => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; });
   // the pictures are fetched the first time the map is opened
@@ -120,7 +167,7 @@ window.NIGHT = (() => {
     gl.useProgram(pr);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    U = Object.fromEntries(["lights", "relief", "size", "shift", "scale", "x0", "worldW", "dpr", "lit", "kind", "turn"].map(n => [n, gl.getUniformLocation(pr, n)]));
+    U = Object.fromEntries(["lights", "relief", "size", "shift", "scale", "x0", "worldW", "dpr", "lit", "kind", "turn", "sun"].map(n => [n, gl.getUniformLocation(pr, n)]));
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     [lights, relief].forEach((im, i) => {
       const max = gl.getParameter(gl.MAX_TEXTURE_SIZE); let src = im;
@@ -140,7 +187,9 @@ window.NIGHT = (() => {
 
   // one picture for the current position; called on every step of a drag, zoom or turn
   function frame() {
-    if (!on || !gl || away) return;
+    if (!on || away) return;
+    signs();
+    if (!gl) return;
     const box = cv.parentNode, W = box.clientWidth, H = box.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
     if (!W || !H) return;
     const w = Math.round(W * dpr), h = Math.round(H * dpr);
@@ -156,8 +205,31 @@ window.NIGHT = (() => {
     gl.uniform1i(U.kind, globe ? 2 : APP.projectionKind === "mercator" ? 1 : 0);
     const r = globe ? pr.rotate() : [0, 0];
     gl.uniform2f(U.turn, -r[0] * Math.PI / 180, -r[1] * Math.PI / 180);
+    const [sx, sy] = now.sun.map(x => x * RAD);
+    gl.uniform3f(U.sun, Math.cos(sy) * Math.cos(sx), Math.cos(sy) * Math.sin(sx), Math.sin(sy));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
+  // the signs for sun and moon lie above the lights and keep their size; on the flat map also on the copies left and right
+  const signBox = document.createElement("div"); signBox.id = "night-signs"; signBox.hidden = true; signBox.setAttribute("aria-hidden", "true");
+  cv.after(signBox);
+  function signs() {
+    const pr = APP.projection, v = APP.view, W = cv.parentNode.clientWidth, r = APP.globe && pr.rotate();
+    ["sun", "moon"].forEach((what, w) => [-1, 0, 1].forEach(i => {
+      const el = signBox.children[w * 3 + i + 1];
+      if (i && !v.worldW) { el.hidden = true; return; }
+      const p = r && d3.geoDistance(now[what], [-r[0], -r[1]]) > 1.5 ? null : pr(now[what]), x = p && (p[0] + i * v.worldW) * v.k + v.x;
+      el.hidden = !p || x < -60 || x > W + 60;
+      if (!el.hidden) el.style.transform = `translate(${x.toFixed(1)}px, ${(p[1] * v.k + v.y).toFixed(1)}px)`;
+    }));
+  }
+  function tick() {
+    now = sky();
+    signBox.innerHTML = ["sun", "moon"].flatMap(w => [0, 1, 2].map(() => `<div class="night-${w}" hidden>${w === "sun" ? SUN : moonSvg(now.age)}<b>${w === "sun" ? "Sun" : "Moon"}</b></div>`)).join("");
+    const l = document.querySelector(".night-sky"); if (l) l.innerHTML = skyHtml();
+    frame();
+  }
+  document.addEventListener("visibilitychange", () => { if (on && !document.hidden) tick(); });   // back after a while: they have moved on
+
   // the cities switch on over a good second
   function light() {
     timer?.stop();
@@ -171,7 +243,9 @@ window.NIGHT = (() => {
   }
   function show(v) {
     if (v === on) return;
-    on = v; cv.hidden = !v; away = false;
+    on = v; cv.hidden = signBox.hidden = !v; away = false; cv.classList.remove("away"); signBox.classList.remove("away");
+    clearInterval(minute);
+    if (v) { tick(); minute = setInterval(tick, 60000); }
     window.THEME?.night(v);   // buttons and boxes go dark with the map; your own setting stays as it is
     if (!v) { timer?.stop(); timer = null; return; }
     if (gl) light(); else start();
@@ -181,15 +255,15 @@ window.NIGHT = (() => {
     if (!window.APP) { setTimeout(ready, 40); return; }
     APP.addLayer(() => {
       const night = APP.state.mode.id === "night";
-      if (night !== on) show(night); else { if (away) { away = false; cv.classList.remove("away"); light(); } frame(); }
+      if (night !== on) show(night); else { if (away) { away = false; cv.classList.remove("away"); signBox.classList.remove("away"); light(); } frame(); }
     });
   })();
   addEventListener("resize", () => frame());
 
   return {
-    frame,
+    frame, sky,
     // while the globe unrolls into the flat map the lights are out; they come on again when it is flat
-    hide() { if (on) { away = true; cv.classList.add("away"); } },
+    hide() { if (on) { away = true; cv.classList.add("away"); signBox.classList.add("away"); } },
     get on() { return on; },
   };
 })();

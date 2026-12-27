@@ -127,12 +127,15 @@
     }
     let REG = null, loading = false;
     const saveMarks = () => store(RKEY, JSON.stringify([...marked]));
-    const regionsOf = cid => (REG ? REG.filter(f => f.properties.cid === cid) : []);
+    // v0.16: when territories are ticked on their own, Réunion, Hong Kong ... are territories and no longer regions as well
+    const asTerritory = rid => !!window.TERR?.separate && TERR.isRegion(rid);
+    const regionsOf = cid => (REG ? REG.filter(f => f.properties.cid === cid && !asTerritory(f.properties.rid)) : []);
+    const markedIn = cid => [...marked].filter(r => r.startsWith(cid + "-") && !asTerritory(r));
     // v0.11.3: regions can be switched off on the legend, and Settings picks which countries show them
     let regOn = store("atlas.regview") !== "off";
     let regCountries = (() => { try { const v = JSON.parse(store("atlas.regcountries") || "null"); return Array.isArray(v) ? new Set(v) : new Set(Object.keys(REG_OF)); } catch { return new Set(Object.keys(REG_OF)); } })();
     const allowed = cid => regOn && regCountries.has(cid) && !!REG_OF[cid];
-    const anyMarked = cid => allowed(cid) && [...marked].some(r => r.startsWith(cid + "-"));
+    const anyMarked = cid => allowed(cid) && markedIn(cid).length > 0;
     const shown = () => window.APP?.state.mode.id === "visited";
     const LIGHT = "color-mix(in srgb, var(--red) 30%, var(--land-empty))";
     Object.defineProperty(vis, "title", { configurable: true, get: () => "Your map · where you've been", set: () => {} });
@@ -147,7 +150,7 @@
     vis.value = c => {
       if (!c.visited) return "Still to explore";
       if (!REG_OF[c.id] || !anyMarked(c.id)) return "Visited";
-      const n = [...marked].filter(r => r.startsWith(c.id + "-")).length, all = regionsOf(c.id).length;
+      const n = markedIn(c.id).length, all = regionsOf(c.id).length;
       return `Visited · ${n}${all ? " of " + all : ""} ${REG_OF[c.id]}`;
     };
     function load() {
@@ -163,7 +166,7 @@
       if (!shown()) return;
       if (!REG) { load(); return; }
       // only countries with at least one marked region show their inner borders, and marked regions in full red
-      const fs = REG.filter(f => anyMarked(f.properties.cid));
+      const fs = REG.filter(f => anyMarked(f.properties.cid) && !asTerritory(f.properties.rid));
       lg.selectAll("path.vreg").data(fs, d => d.properties.rid).join("path").attr("class", "vreg")
         .classed("on", d => marked.has(d.properties.rid)).attr("d", path);
     }
@@ -183,9 +186,8 @@
       return `<div class="vreg-card"><h3>Your ${REG_OF[c.id]} <span class="count">${n} of ${rs.length}</span></h3><div class="vreg-chips">` +
         rs.map(f => `<button type="button" class="vreg-chip${marked.has(f.properties.rid) ? " on" : ""}" data-rid="${f.properties.rid}" aria-pressed="${marked.has(f.properties.rid)}">${esc(f.properties.rn)}</button>`).join("") + `</div></div>`;
     }
-    if (window.X2) { const a = X2.actions; X2.actions = c => regionBlock(c) + (a ? a(c) : ""); }
     document.addEventListener("click", ev => {
-      const b = ev.target.closest?.(".vreg-chip");
+      const b = ev.target.closest?.(".vreg-chip[data-rid]");
       if (!b) return;
       const rid = b.dataset.rid, cid = rid.split("-")[0];
       marked.has(rid) ? marked.delete(rid) : marked.add(rid);
@@ -199,6 +201,8 @@
     // v0.14.8: the switch is the small link at the bottom of the legend, shared with the maps in js/regions.js
     document.addEventListener("atlas:regview", () => { regOn = store("atlas.regview") !== "off"; });
     window.REGION_SETTINGS = {
+      marked: rid => marked.has(rid),
+      card: regionBlock,   // v0.16: below the tiles of the card (js/card.js); in the card's head it stood above the name
       html: () => `<fieldset class="settings-regions"><legend>States and regions</legend>` +
         `<p class="small">Countries that show their states, provinces or regions: on Your map, and on the maps for weather, population, wealth, homicide, life expectancy, language, religion and LGBTQ+ laws, where there are figures. “Hide regions” under a map’s legend switches all of them off.</p><div class="sr-list">` +
         Object.keys(REG_OF).map(id => `<label><input type="checkbox" name="reg-${id}" ${regCountries.has(id) ? "checked" : ""}> ${esc(NAME_OF[id])} <span class="small">(${REG_OF[id]})</span></label>`).join("") + `</div></fieldset>`,

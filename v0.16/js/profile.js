@@ -7,7 +7,7 @@ window.PROFILE = (() => {
   const esc = s => String(s ?? "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
   let p;
   try { p = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { p = {}; }
-  p = { passports: [], home: null, visited: [], wonders: [], ...p };
+  p = { passports: [], home: null, visited: [], parts: [], wonders: [], ...p };   // parts = territories ticked on their own (js/territories.js)
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* private mode */ } };
 
   // Public version: only data whose licence allows public (and commercial) reuse.
@@ -238,10 +238,11 @@ window.PROFILE = (() => {
 
   // ---- visited ------------------------------------------------------------
   const TICK = d => `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-  function badge(c) {
+  function badge(c, territory) {
+    const at = territory ? "data-vpart" : "data-id";
     return c.visited
-      ? `<button type="button" class="badge visit-toggle on" data-id="${c.id}" aria-pressed="true" title="Been there. Tap to undo">${TICK("M5 12.5l4.5 4.5L19 7.5")}Visited</button>`
-      : `<button type="button" class="badge visit-toggle" data-id="${c.id}" aria-pressed="false" title="Mark as visited">${TICK("M12 5.500v13M5.500 12h13")}Visited</button>`;
+      ? `<button type="button" class="badge visit-toggle on" ${at}="${c.id}" aria-pressed="true" title="Been there. Tap to undo">${TICK("M5 12.5l4.5 4.5L19 7.5")}Visited</button>`
+      : `<button type="button" class="badge visit-toggle" ${at}="${c.id}" aria-pressed="false" title="Mark as visited">${TICK("M12 5.500v13M5.500 12h13")}Visited</button>`;
   }
   function setVisited(ids) {
     p.visited = [...new Set(ids)].filter(id => C[id]);
@@ -250,7 +251,20 @@ window.PROFILE = (() => {
     window.APP?.refresh();
     updateYou();
   }
+  // v0.16: territories ticked on their own, when that is switched on in Settings
+  function setParts(parts) {
+    p.parts = [...new Set(parts)];
+    save();
+    window.APP?.refresh();
+  }
   document.addEventListener("click", ev => {
+    const t = ev.target.closest("[data-vpart]");
+    if (t) {
+      const part = t.dataset.vpart, card = document.getElementById("card"), top = card.scrollTop;
+      setParts(p.parts.includes(part) ? p.parts.filter(x => x !== part) : [...p.parts, part]);
+      card.scrollTop = top;
+      return;
+    }
     const b = ev.target.closest(".visit-toggle");
     if (!b) return;
     const id = b.dataset.id;
@@ -340,24 +354,27 @@ window.PROFILE = (() => {
   }
 
   // a shared visited list arrives as #visited=AAA.BBB
-  function checkImport() {
-    const m = location.hash.match(/visited=([A-Z.]+)/);
+  // (app.js replaces the hash while it starts, so the link the page was opened with is kept here)
+  const arrived = location.hash;
+  function checkImport(hash = location.hash) {
+    const m = hash.match(/[#&]visited=([A-Z.]*)/);
     if (!m) return;
     const ids = m[1].split(".").filter(id => C[id]);
-    history.replaceState(null, "", location.pathname);
-    if (!ids.length) return;
+    const parts = (hash.match(/&territories=([A-Z.]+)/)?.[1] || "").split(".").filter(x => x && window.TERR?.has(x));
+    if (hash === location.hash) history.replaceState(null, "", location.pathname);
+    if (!ids.length && !parts.length) return;
     const bar = document.createElement("div");
     bar.className = "import-bar";
     const names = ids.map(id => C[id].name).sort();
-    bar.innerHTML = `<span>Someone shared their travels: <strong>${ids.length} of ${Object.keys(C).length}</strong> countries.
+    bar.innerHTML = `<span>Someone shared their travels: <strong>${ids.length} of ${Object.keys(C).length}</strong> countries${parts.length ? ` and ${parts.length} ${parts.length === 1 ? "territory" : "territories"}` : ""}.
       <span class="small">${esc(names.slice(0, 12).join(", "))}${names.length > 12 ? ` and ${names.length - 12} more` : ""}.</span></span>
       <button class="btn primary" data-a="add">Add to mine</button><button class="btn" data-a="replace">Replace mine</button><button class="btn" data-a="no">Ignore</button>`;
     document.body.appendChild(bar);
     bar.onclick = ev => {
       const a = ev.target.dataset.a;
       if (!a) return;
-      if (a === "add") setVisited([...p.visited, ...ids]);
-      if (a === "replace") setVisited(ids);
+      if (a === "add") { p.parts = [...new Set([...p.parts, ...parts])]; setVisited([...p.visited, ...ids]); }
+      if (a === "replace") { p.parts = parts; setVisited(ids); }
       bar.remove();
     };
   }
@@ -400,13 +417,13 @@ window.PROFILE = (() => {
     });
     updateYou();
     document.getElementById("you")?.addEventListener("click", () => (p.passports?.length && window.X2?.visited ? X2.visited() : openSettings()));
-    checkImport();
+    checkImport(arrived);
     if (!p.passports.length && !p.skipped) openSettings(true);
   }
 
   return {
     visited: () => p.visited.slice(),
     get data() { return p; }, save, nameOf, ppName, flagOf, visaFor, plugFit, PLUG_TYPES,
-    apply, groups, badge, toggleWonder, ready, openSettings, setVisited, options, homeOptions,
+    apply, groups, badge, toggleWonder, ready, openSettings, setVisited, setParts, options, homeOptions,
   };
 })();
