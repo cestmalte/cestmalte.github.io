@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>eu.cestmalte.travelatlas</string>
+			<key>CFBundleURLSchemes</key>
+			<array><string>travelatlas</string></array>
+		</dict>
+	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+		<key>UISceneConfigurations</key>
+		<dict>
+			<key>UIWindowSceneSessionRoleApplication</key>
+			<array>
+				<dict>
+					<key>UISceneConfigurationName</key>
+					<string>Main</string>
+					<key>UISceneDelegateClassName</key>
+					<string>$(PRODUCT_MODULE_NAME).SceneDelegate</string>
+				</dict>
+			</array>
+		</dict>
+	</dict>
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemType</key><string>do=surprise</string>
+			<key>UIApplicationShortcutItemTitle</key><string>Surprise me</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key><string>dice</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key><string>do=travels</string>
+			<key>UIApplicationShortcutItemTitle</key><string>My travels</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key><string>checkmark.circle</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key><string>do=compare</string>
+			<key>UIApplicationShortcutItemTitle</key><string>Compare countries</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key><string>rectangle.split.2x1</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key><string>do=quiz</string>
+			<key>UIApplicationShortcutItemTitle</key><string>Quiz</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key><string>questionmark.circle</string>
+		</dict>
+	</array>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>Paper</string>
+	</dict>
+</dict>
+</plist>
