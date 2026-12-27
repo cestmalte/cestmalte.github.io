@@ -54,7 +54,7 @@ button.link { font: inherit; background: none; border: 0; padding: 0; color: var
 /* ---------------- Explore 2 ---------------- */
 /* selected country: warm highlight instead of black */
 .country.selected, .dot.selected { stroke: #ffb703; stroke-width: 3px; paint-order: stroke; filter: drop-shadow(0 0 3px rgba(37, 33, 31, .55)); }
-.country.hover, .dot.hover { stroke: #ffb703; stroke-width: 2px; }
+.country.hover-line, .dot.hover { stroke: #ffb703; stroke-width: 2px; }
 .country.disputed { fill: url(#hatch-nodata); cursor: help; }
 /* globe */
 #map.globe .sphere { fill: #eef2f5; stroke: var(--rule); stroke-width: 1px; }

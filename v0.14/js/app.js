@@ -169,6 +169,10 @@
     .attr("vector-effect", "non-scaling-stroke");
   // v0.10: layers added by other scripts (APP.addLayer), e.g. rivers and mountains on the Physical map
   const extraAnchor = g.append("g").attr("class", "extra-layers").style("pointer-events", "none");
+  // v0.14.14: the outline of the country under the pointer, above all countries and regions. Drawn on the country itself, the
+  // neighbours that come later covered half of the line, so it was thick on some sides and thin on others.
+  const hoverLayer = g.append("g").style("pointer-events", "none");
+  let hoverPaths = hoverLayer.selectAll("path"), hoverId = null;
   const extraLayers = [];
   const dotLayer = g.append("g");
   const wonderLayer = g.append("g").attr("class", "wonders").style("display", "none");
@@ -180,6 +184,7 @@
   const countryPaths = countryLayer.selectAll("path").data(shapes).join("path")
     .attr("class", d => "country" + (d.properties.id ? " clickable" : " inactive") + (d.properties.disputed ? " disputed" : ""))
     .attr("data-id", d => d.properties.id);
+  const drawCountries = p => { countryPaths.attr("d", p); hoverPaths.attr("d", p); };
 
   let hatchPaths;
   function drawHatch() {
@@ -222,7 +227,7 @@
     extraLayers.forEach(l => l.draw(path, false));
     graticule.attr("d", path);
     cacheFlatPaths();
-    countryPaths.attr("d", fullD);
+    drawCountries(fullD);
     hatchPaths.attr("d", fullD);
     regionPaths.attr("d", path);
     zonePaths.attr("d", path); zoneBasePaths.attr("d", path);
@@ -254,7 +259,7 @@
   function redraw(moving = true) {
     if (!LITE) moving = false;   // v0.10.1: computers draw full detail on every frame (no switch when it stops)
     const p = cullPath(litePath(moving ? (state.gk < 3 ? 1 : state.gk < 8 ? 2 : 0) : 0));
-    sphere.attr("d", path); graticule.attr("d", path); countryPaths.attr("d", p);
+    sphere.attr("d", path); graticule.attr("d", path); drawCountries(p);
     if (hatchOn()) hatchPaths.attr("d", p);
     if (state.mode.id === "risk") regionPaths.attr("d", path);
     if (state.mode.id === "timezone") { zonePaths.attr("d", p); zoneBasePaths.attr("d", p); }
@@ -609,14 +614,14 @@
     if (!flatLite) {
       flatLite = true;
       document.body.classList.add("map-moving");
-      if (state.k < 2.5) { countryPaths.attr("d", d => d._lite ?? path(d)); if (hatchOn()) hatchPaths.attr("d", d => d._lite ?? path(d)); }
+      if (state.k < 2.5) { drawCountries(d => d._lite ?? path(d)); if (hatchOn()) hatchPaths.attr("d", d => d._lite ?? path(d)); }
     }
     clearTimeout(flatTimer);
     flatTimer = setTimeout(() => {
       flatLite = false;
       document.body.classList.remove("map-moving");
       if (GLOBE) return;
-      countryPaths.attr("d", fullD); if (hatchOn()) hatchPaths.attr("d", fullD);
+      drawCountries(fullD); if (hatchOn()) hatchPaths.attr("d", fullD);
     }, 160);
   }
   document.getElementById("zoom-in").onclick = () => { stopSpin(); svg.transition().call(zoom.scaleBy, 1.6); };
@@ -662,7 +667,7 @@
       path.projection(mp);
       sphere.attr("d", k < 0.6 ? path : null).style("opacity", Math.max(0, 1 - k / 0.6)); graticule.attr("d", path);
       const mpath = litePath(LITE ? 1 : 0);
-      countryPaths.attr("d", mpath); if (hatchOn()) hatchPaths.attr("d", mpath);
+      drawCountries(mpath); if (hatchOn()) hatchPaths.attr("d", mpath);
       if (u >= 1) {
         tm.stop(); morphing = false;
         dotLayer.style("display", null); extraAnchor.style("display", null);
@@ -786,7 +791,8 @@
         .style("opacity", d => (isDimmed(COUNTRIES[d.properties.id]) ? 0.25 : null));
     }
     if (state.mode.id === "risk") regionPaths.attr("d", path);
-    countryPaths.classed("selected", d => (state.part ? d.properties.part === state.part : d.properties.id && d.properties.id === state.selected));
+    countryPaths.classed("selected", isSelected);
+    drawHover();
     if (dots) dots.classed("selected", d => (d.part ? d.part === state.part : d.id === state.selected && !state.part));
     // draw the selected country on top so its outline is not hidden by neighbours
     countryPaths.filter(".selected").raise();
@@ -840,7 +846,15 @@
 
   // ---- interaction ------------------------------------------------------
   function idOf(d) { return d.properties ? d.properties.id : d.id; }
+  function isSelected(d) { return state.part ? d.properties.part === state.part : !!d.properties.id && d.properties.id === state.selected; }
+  // same classes as the country, so every map's own border style applies; the selected country has its glow instead
+  function drawHover() {
+    hoverPaths = hoverLayer.selectAll("path").data(hoverId ? shapes.filter(d => d.properties.id === hoverId && !isSelected(d)) : []).join("path")
+      .attr("class", "country hover hover-line").attr("d", fullD);
+    hoverPaths.each(function () { this.style.setProperty("fill", "none", "important"); });
+  }
   function setHover(id) {
+    if ((id || null) !== hoverId) { hoverId = id || null; drawHover(); }
     countryPaths.classed("hover", d => id && d.properties.id === id);
     if (dots) dots.classed("hover", d => d.id === id);
   }
