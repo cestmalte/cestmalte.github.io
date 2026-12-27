@@ -14,7 +14,7 @@ window.LANDSCAPE = (() => {
 
   // ---- colours of the sheets (the same sums as in js/terrain.js) ------------------------------------------------------------------
   const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-  const css = c => { if (night()) { const l = c[0] * .3 + c[1] * .59 + c[2] * .11; c = mix([l, l, l], c, .82); c = [c[0] ** 1.55 * .6, c[1] ** 1.45 * .63, c[2] ** 1.32 * .7]; } return `rgb(${c.map(v => Math.round(Math.max(0, Math.min(1, v)) * 255)).join()})`; };
+  const css = c => { if (night()) { const l = c[0] * .3 + c[1] * .59 + c[2] * .11; c = mix([l, l, l], c, .82); c = [c[0] ** 1.55 * .74, c[1] ** 1.45 * .77, c[2] ** 1.32 * .84]; } return `rgb(${c.map(v => Math.round(Math.max(0, Math.min(1, v)) * 255)).join()})`; };
   function sheet(n, life) {   // n = step (-9 ... 8)
     if (n < 0) return css(hex(SEAS[Math.min(8, -n - 1)]));
     const l = life === 10 ? [.957, .969, .965] : hex(LIFE[life][1]);
@@ -179,7 +179,7 @@ window.LANDSCAPE = (() => {
         let s = len / 2 - w / 2; const L = [...t].map((c, j) => { const cw = m20[j] / 20 * size, p = place(P, at, s + cw / 2); s += cw + gap; return [c, p]; });
         const probe = L.filter((_, j) => j % 2 === 0 || j === n - 1); if (probe.some(([, p]) => !free(p[0], p[1], size * .5, size * .5))) continue;
         probe.forEach(([, p]) => full.push([p[0], p[1], size * .62, size * .62]));
-        g.font = `${S.f} ${size}px ${SERIF}`; g.fillStyle = S.col[nt]; g.globalAlpha = fade;
+        g.font = `${S.f} ${size}px ${SERIF}`; g.fillStyle = TERRAIN.failed && !nt && "os".includes(q.k) ? "#4d7186" : S.col[nt]; g.globalAlpha = fade;
         if (S.halo) { g.strokeStyle = S.halo[nt]; g.lineWidth = Math.max(2.4, size * .2); }
         const straight = Math.abs(L[0][1][2] - L[n - 1][1][2]) < .02 && gap < .6;
         if (straight) { const p = place(P, at, len / 2); g.save(); g.translate(p[0], p[1]); g.rotate(p[2]); if (S.halo) g.strokeText(t, 0, 0); g.fillText(t, 0, 0); g.restore(); continue; }
@@ -277,7 +277,7 @@ window.LANDSCAPE = (() => {
     card.className = route ? "route" : prof ? "mark" : "mark plain";
     card.innerHTML = `<button type="button" class="card-close" data-lc="close" aria-label="Close">×</button>
       <header>${route ? `<i class="lc-thread" aria-hidden="true"></i>` : `<i class="lc-pic">${LANDGLYPHS.svg(o.k)}</i>`}<div><h2>${esc(o.n)}</h2><p>${esc(route ? o.sub : o.h != null ? `${o.h.toLocaleString("en-US").replace("-", "−")} m ${o.h < 0 ? "below" : "above"} the sea`.replace("−", "") : "")}</p></div></header>
-      ${prof ? `<figure><canvas></canvas><div class="lc-cursor" hidden><b></b></div><figcaption></figcaption></figure>` : ""}
+      ${prof ? `<figure><img alt="" draggable="false"><div class="lc-cursor" hidden><b></b></div><figcaption></figcaption></figure>` : ""}
       <div class="lc-text"><p>${esc(o.t)}</p>${route ? `<dl><div><dt>Length</dt><dd>${esc(o.len)}</dd></div><div><dt>How</dt><dd>${esc(o.how)}</dd></div>${o.sea ? "" : `<div><dt>Highest point</dt><dd>about ${round(hi)} m</dd></div>`}<div><dt>Countries</dt><dd>${need}</dd></div></dl>` : ""}</div>
       ${o.c.length ? `<div class="lc-where">${route ? `<h3>Along the way${visaMode() ? ", with your visa colours" : ""}</h3>` : ""}${chips(o.c, route)}</div>` : ""}
       ${route ? "" : `<p class="lc-links"><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.h != null && o.h < -1000 || o.k === "deep" ? o.ll[1] + "," + o.ll[0] : o.n)}" target="_blank" rel="noopener">Open in Google Maps</a><button type="button" data-lc="next">Next landmark</button></p>`}`;
@@ -299,9 +299,10 @@ window.LANDSCAPE = (() => {
 
   let geo = null;   // how the cut is laid out: { x0, w, y(m), e, at(i) }
   function cutPicture() {
-    const c = card.querySelector("canvas"); if (!c || !pick) return;
-    const route = pick.kind === "route", e = route ? pick.e : pick.cut.e, life = route ? pick.l : pick.cut.l, w = c.parentNode.clientWidth, h = c.parentNode.clientHeight - 0, dpr = Math.min(3, devicePixelRatio || 1), n = e.length;
-    if (!w || !h) return; c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.width = w + "px"; c.style.height = h + "px";
+    // drawn off screen and shown as a picture: a canvas inside the scrolling strip can make the browser drop the ground behind it
+    const c = document.createElement("canvas"), pic = card.querySelector("figure img"); if (!pic || !pick) return;
+    const route = pick.kind === "route", e = route ? pick.e : pick.cut.e, life = route ? pick.l : pick.cut.l, w = pic.parentNode.clientWidth, h = pic.parentNode.clientHeight, dpr = Math.min(3, devicePixelRatio || 1), n = e.length;
+    if (!w || !h) return; c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); 
     const x = c.getContext("2d"); x.scale(dpr, dpr);
     const hi = d3.max(e), lo = d3.min(e), span = Math.max(route ? 1200 : 300, hi - lo), top = 30, foot = route ? 20 : 8, m0 = lo < 0 ? lo - span * .06 : Math.max(route ? 0 : lo - span * .35, 0), m1 = Math.max(hi, lo + span), Y = m => top + (m1 - m) / (m1 - m0) * (h - top - foot), X = i => i / (n - 1) * w;
     geo = { w, h, Y, X, n, e }; const ground = i => { const a = Math.floor(i), t = i - a; return e[a] + ((e[a + 1] ?? e[a]) - e[a]) * t; };
@@ -330,7 +331,8 @@ window.LANDSCAPE = (() => {
     // height marks at the edge
     const tick = d3.ticks(m0, m1, 4).filter(m => Y(m) > top + 6 && Y(m) < h - 6); x.font = `500 10px ${SANS}`; x.textAlign = "right";
     for (const m of tick) { const t = m === 0 ? "sea level" : m.toLocaleString("en-US").replace("-", "−") + " m", y = Y(m); x.lineWidth = 3; x.strokeStyle = dark ? "rgba(20,18,16,.7)" : "rgba(255,252,244,.75)"; x.strokeText(t, w - 6, y); x.fillStyle = ink1; x.fillText(t, w - 6, y); }
-    const kmW = route ? pick.km : pick.cut.s * 2, steep = (Y(0) - Y(1000)) / 1 / (w / kmW), cap = card.querySelector("figcaption"); cap.textContent = (route ? "" : `${kmW.toLocaleString("en-US")} km from ${pick.cut.ns ? "north to south" : "west to east"}. `) + (steep > 1.5 ? `Heights drawn ${Math.round(steep) > 30 ? Math.round(steep / 10) * 10 : Math.round(steep)} times too steep.` : "Heights to scale.");
+    const kmW = route ? pick.km : pick.cut.s * 2, steep = (Y(0) - Y(1000)) / (w / kmW), cap = card.querySelector("figcaption"); cap.textContent = (route ? "" : `${kmW.toLocaleString("en-US")} km from ${pick.cut.ns ? "north to south" : "west to east"}. `) + (steep > 1.5 ? `Heights drawn ${Math.round(steep) > 30 ? Math.round(steep / 10) * 10 : Math.round(steep)} times too steep.` : "Heights to scale.");
+    pic.src = c.toDataURL();
   }
   function follow(t) {   // t = 0..1 along the cut
     const m = card.querySelector(".lc-cursor"); if (!m || !geo) return; m.hidden = t == null; if (t == null) return;
@@ -383,5 +385,5 @@ window.LANDSCAPE = (() => {
   const ready = () => { if (!window.APP) return setTimeout(ready, 60); APP.addLayer(redrawn); show(APP.state.mode.id === "physical"); };
   ready();
   document.addEventListener("atlas:mode", e => show(e.detail === "physical"));
-  return { frame, pause, open: id => load().then(() => open([...D.routes, ...D.marks].find(o => o.id === id))), close, get open_() { return pick; }, get on() { return on; }, get data() { return D; }, load };
+  return { frame, pause, open: id => load().then(() => { const o = [...D.routes, ...D.marks].find(o => o.id === id); if (o) open(o); }), close, get open_() { return pick; }, get on() { return on; }, get data() { return D; }, load };
 })();

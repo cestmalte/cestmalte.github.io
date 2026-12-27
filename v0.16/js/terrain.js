@@ -109,12 +109,12 @@ window.TERRAIN = (() => {
   }`;
 
   // The picture of heights knows 14 grades per sheet. On flat ground the edge of a sheet would follow the stairs between two grades, so
-  // the picture is smoothed once after loading: wide where neighbours are nearly the same, not at all on steep ground.
+  // the picture is smoothed after loading: wide where neighbours are nearly the same, not at all on steep ground. Across, then down.
   const SMOOTH = `#version 300 es
-  precision highp float; uniform sampler2D uS; uniform float uStep; out vec4 o;
+  precision highp float; uniform sampler2D uS; uniform vec2 uStep; out vec4 o;
   void main() {
-    vec2 n = vec2(textureSize(uS, 0)), uv = gl_FragCoord.xy / n; float m = textureLod(uS, uv, 0.).r, s = 0., w = 0.;
-    for (int y = -3; y <= 3; y++) for (int x = -3; x <= 3; x++) { vec2 d = vec2(x, y); float v = textureLod(uS, uv + d * uStep / n, 0.).r, k = exp(-dot(d, d) * .16) * (1. - smoothstep(1.2, 2.6, abs(v - m) * 255.)); s += v * k; w += k; }
+    vec2 n = vec2(textureSize(uS, 0)), uv = gl_FragCoord.xy / n; float m = textureLod(uS, uv, 0.).r, s = m, w = 1.;
+    for (int i = -3; i <= 3; i++) if (i != 0) { float v = textureLod(uS, uv + float(i) * uStep / n, 0.).r, k = exp(-float(i * i) * .16) * (1. - smoothstep(1.2, 2.6, abs(v - m) * 255.)); s += v * k; w += k; }
     o = vec4(s / w, 0., 0., 1.);
   }`;
 
@@ -142,32 +142,47 @@ window.TERRAIN = (() => {
     return true;
   }
   const picture = url => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = url; });
-  function upload(i, im, grey) {
-    if (tex[i]) gl.deleteTexture(tex[i]); const t = tex[i] = gl.createTexture(); t.w = im.width; t.h = im.height;
-    gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t);
+  function upload(im, grey) {
+    const t = gl.createTexture(); t.w = im.width; t.h = im.height; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t);
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     gl.texImage2D(gl.TEXTURE_2D, 0, grey ? gl.R8 : gl.RGB8, grey ? gl.RED : gl.RGB, gl.UNSIGNED_BYTE, im);
     gl.generateMipmap(gl.TEXTURE_2D);
-    wrap(true);
+    wrap(true); return t;
   }
   function wrap(mips) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mips ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   }
-  function smooth(i) {
-    if (!half || !gl.getProgramParameter(prog2, gl.LINK_STATUS)) return;
-    gl.activeTexture(gl.TEXTURE0 + i); gl.useProgram(prog2); gl.uniform1i(gl.getUniformLocation(prog2, "uS"), i);
-    const w = tex[i].w, h = tex[i].h, fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, w, h);
-    let ok = true;
-    for (const step of w > 5000 ? [1.5, 4, 9] : [1, 2.5, 5]) {
-      const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, step > 4.5 ? Math.floor(Math.log2(w)) + 1 : 1, gl.R16F, w, h); wrap(false);
-      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
-      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { ok = false; gl.deleteTexture(t); gl.bindTexture(gl.TEXTURE_2D, tex[i]); break; }
-      gl.bindTexture(gl.TEXTURE_2D, tex[i]); gl.uniform1f(gl.getUniformLocation(prog2, "uStep"), step); gl.drawArrays(gl.TRIANGLES, 0, 3);
-      gl.deleteTexture(tex[i]); t.w = w; t.h = h; tex[i] = t; gl.bindTexture(gl.TEXTURE_2D, t);
+  const later = () => new Promise(ok => setTimeout(ok, 12));
+  // Works in strips with pauses in between, so the map stays quick meanwhile. Gives back the smooth picture, or null where the graphics card can't.
+  async function smooth(src) {
+    if (!half || !gl.getProgramParameter(prog2, gl.LINK_STATUS)) return null;
+    const w = src.w, h = src.h, rows = w > 5000 ? 512 : 1024, fb = gl.createFramebuffer(), S = gl.getUniformLocation(prog2, "uS"), P = gl.getUniformLocation(prog2, "uStep");
+    const pass = w > 5000 ? [1.5, 4, 9] : [1, 2.5, 5], make = levels => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, levels, gl.R16F, w, h); wrap(false); t.w = w; t.h = h; return t; };
+    gl.activeTexture(gl.TEXTURE3); const pair = [make(1), make(Math.floor(Math.log2(w)) + 1)]; let from = src;
+    for (const step of pass) for (const down of [0, 1]) {
+      const to = pair[down];   // across into the first, down into the second
+      for (let y = 0; y < h; y += rows) {
+        if (!prog2 || gl.isContextLost()) return null;
+        gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, from); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, to, 0);
+        const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+        if (ok) { gl.useProgram(prog2); gl.uniform1i(S, 3); gl.uniform2f(P, down ? 0 : step, down ? step : 0); gl.viewport(0, 0, w, h); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, y, w, rows); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.SCISSOR_TEST); }
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(prog); gl.viewport(0, 0, cv.width, cv.height);
+        if (!ok) { pair.forEach(t => gl.deleteTexture(t)); gl.deleteFramebuffer(fb); return null; }
+        await later();
+      }
+      from = to;
     }
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb); gl.useProgram(prog); gl.viewport(0, 0, cv.width, cv.height);
-    if (ok) { gl.generateMipmap(gl.TEXTURE_2D); wrap(true); }
+    if (!prog2 || gl.isContextLost()) return null;
+    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, pair[1]); gl.generateMipmap(gl.TEXTURE_2D); wrap(true); gl.bindTexture(gl.TEXTURE_2D, null); gl.deleteTexture(pair[0]); gl.deleteFramebuffer(fb);
+    return pair[1];
+  }
+  const put = (i, t) => { if (!t) return; if (tex[i] && tex[i] !== t) gl.deleteTexture(tex[i]); tex[i] = t; gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); };
+  const news = () => document.dispatchEvent(new CustomEvent("atlas:terrain"));
+  // heights and coast change together, once the heights are smooth
+  async function finer(h, c) {
+    const a = upload(h, true), b = c && upload(c, true), s = await smooth(a); if (!ready) return;
+    if (s) gl.deleteTexture(a); put(0, s || a); put(1, b); news();
   }
   // the small pictures first; computers get the finer ones afterwards
   function load() {
@@ -176,19 +191,30 @@ window.TERRAIN = (() => {
       try {
         if (!gl && !start()) { fail(); return false; }
         const [h, c, l] = await Promise.all(["height4k", "coast4k", "life"].map(n => picture(`data/land/${n}.webp`)));
-        upload(0, h, true); smooth(0); upload(1, c, true); upload(2, l, false); ready = true;
-        if (!APP.phone && gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 8192) Promise.all(["height8k", "coast8k"].map(n => picture(`data/land/${n}.webp`))).then(([a, b]) => { if (!ready) return; upload(0, a, true); smooth(0); upload(1, b, true); document.dispatchEvent(new CustomEvent("atlas:terrain")); }).catch(() => {});
+        put(0, upload(h, true)); put(1, upload(c, true)); put(2, upload(l, false)); ready = true;
+        const fine = !APP.phone && gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 8192;
+        finer(h).then(() => fine && ready && Promise.all(["height8k", "coast8k"].map(n => picture(`data/land/${n}.webp`))).then(p => ready && finer(...p))).catch(() => {});
         return true;
       } catch { wait = null; return false; }   // offline: tried again the next time the map opens
     })();
   }
   // phones take the graphics memory back when the app is in the background
-  cv.addEventListener("webglcontextlost", ev => { ev.preventDefault(); ready = false; wait = null; tex = []; U = null; prog = null; });
-  cv.addEventListener("webglcontextrestored", () => { if (!start()) { fail(); return; } load().then(() => document.dispatchEvent(new CustomEvent("atlas:terrain"))); });
+  cv.addEventListener("webglcontextlost", ev => { ev.preventDefault(); ready = false; wait = null; tex = []; U = null; prog = prog2 = null; });
+  cv.addEventListener("webglcontextrestored", () => { if (!start()) { fail(); return; } load().then(news); });
 
-  function draw(W, H) {
+  // Slow graphics cards: when the screen can't keep up, the ground is drawn coarser while the map moves, and sharp again once it rests
+  let coarse = 1, gaps = [], watching = false, rest = 0;
+  function watch() {
+    if (watching) return; watching = true;
+    requestAnimationFrame(a => requestAnimationFrame(b => {
+      watching = false; if (document.hidden || gaps.push(b - a) < 8) return;
+      const mid = gaps.sort((x, y) => x - y)[4]; gaps = []; if (mid > 30 && coarse > .35) coarse *= .75;
+    }));
+  }
+  function draw(W, H, sharp) {
     if (!ready || !W || !H) return false;
-    const dpr = Math.min(APP.phone ? 2 : 2.5, devicePixelRatio || 1), w = Math.round(W * dpr), h = Math.round(H * dpr);
+    clearTimeout(rest); if (!sharp) { watch(); if (coarse < 1) rest = setTimeout(() => { if (ready && !cv.hidden) draw(W, H, true); }, 260); }
+    const dpr = Math.min(APP.phone ? 2 : 2.5, devicePixelRatio || 1) * (sharp ? 1 : coarse), w = Math.round(W * dpr), h = Math.round(H * dpr);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); }
     const p = APP.projection, v = APP.view, globe = APP.globe, r = p.rotate(), RAD = Math.PI / 180;
     gl.uniform1i(U.uKind, globe ? 0 : APP.projectionKind === "mercator" ? 1 : 2);

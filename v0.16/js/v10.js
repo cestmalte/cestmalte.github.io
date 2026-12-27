@@ -137,7 +137,7 @@
     safety: "risk", warning: "risk", warnings: "risk", danger: "risk", crime: "safety", homicide: "safety", homicides: "safety", murder: "safety", money: "budget", cost: "budget", costs: "budget", prices: "budget",
     plug: "plugs", socket: "plugs", sockets: "plugs", language: "langfamily", languages: "langfamily", religion: "religion", driving: "drive",
     time: "timezone", "time zone": "timezone", lgbt: "lgbt", "lgbtq+": "lgbt", gay: "lgbt", malaria: "malaria", vaccine: "vaccines", health: "vaccines", capital: "capital", "life in the capital": "capital", "living in the capital": "capital", cities: "urban", "city life": "urban", "living in cities": "urban", "city dwellers": "urban", city: "urban", urban: "urban", wealth: "gdp", gdp: "gdp", rich: "gdp", mountains: "physical",
-    rivers: "physical", deserts: "physical", borders: "plain", night: "night", lights: "night", "city lights": "night", "earth at night": "night",
+    rivers: "physical", deserts: "physical", mountains: "physical", terrain: "physical", relief: "physical", landmarks: "physical", oceans: "physical", "sea floor": "physical", "great routes": "physical", borders: "plain", night: "night", lights: "night", "city lights": "night", "earth at night": "night",
     history: "history", historical: "history", "old borders": "history", empires: "history", colonies: "history", year: "history" };
 
   // locate me: a blue dot where you are. Only asks for your location when you tap the button.

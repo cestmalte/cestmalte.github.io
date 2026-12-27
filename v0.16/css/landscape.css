@@ -21,13 +21,13 @@ body.terrain-on #map[data-mode="physical"] { background: none; }
 .legend .land-key li { display: flex; align-items: center; gap: 6px; margin: 0; padding: 0; font-size: 12px; color: var(--ink); cursor: default; }
 .land-key li i { width: 11px; height: 11px; border-radius: 3px; box-shadow: 0 1px 1.5px rgba(40, 24, 14, .45); }
 .land-see { display: flex; gap: 8px; margin-top: 13px; }
-.land-see button { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 34px; padding: 0 8px; border: 0; border-radius: 999px; background: var(--paper); color: var(--ink); font: 500 12.5px var(--sans); white-space: nowrap; cursor: pointer; }
+.land-see button { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 34px; padding: 0 6px; border: 0; border-radius: 999px; background: var(--paper); color: var(--ink); font: 500 12.5px var(--sans); white-space: nowrap; cursor: pointer; }
 .land-see button:hover { background: color-mix(in srgb, var(--paper) 88%, var(--ink)); } .land-see b { font-weight: 500; color: var(--red); }
 .legend .land-routes { max-height: 208px; margin: 9px 0 0; padding: 0; overflow-y: auto; list-style: none; overscroll-behavior: contain; }
 .legend .land-routes li { padding: 0; margin: 0; }
-.land-routes button { position: relative; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; width: 100%; padding: 6px 6px 6px 24px; border: 0; border-radius: 6px; background: none; color: var(--ink); font: 400 13.5px var(--sans); text-align: left; cursor: pointer; }
+.land-routes button { position: relative; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; width: 100%; padding: 6px 4px 6px 24px; border: 0; border-radius: 6px; background: none; color: var(--ink); font: 400 13.5px var(--sans); text-align: left; cursor: pointer; }
 .land-routes button::before { content: ""; position: absolute; left: 4px; top: 50%; width: 13px; border-top: 2.5px dashed var(--red); }
-.land-routes button:hover, .land-routes button.on { background: var(--paper); } .land-routes small { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.land-routes button:hover, .land-routes button.on { background: var(--paper); } .land-routes span { white-space: nowrap; } .land-routes small { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .land-opts { display: flex; justify-content: space-between; gap: 8px; margin-top: 11px; } .land-opts label { display: flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--muted); cursor: pointer; } .land-opts input { width: 15px; height: 15px; margin: 0; accent-color: var(--red); }
 
 /* the strip with the cut */
@@ -40,7 +40,7 @@ body.terrain-on #map[data-mode="physical"] { background: none; }
 .lc-pic { flex: none; width: 46px; height: 46px; } .lc-pic svg { width: 100%; height: 100%; filter: drop-shadow(0 1px 1px rgba(30, 20, 12, .35)); }
 .lc-thread { flex: none; width: 38px; border-top: 4px dashed var(--red); }
 #land-card figure { grid-column: 1 / -1; position: relative; height: 148px; margin: 0 0 20px; }
-#land-card figure canvas { position: absolute; inset: 0; border-radius: 10px; cursor: crosshair; touch-action: pan-y; }
+#land-card figure img { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; border-radius: 10px; cursor: crosshair; touch-action: pan-y; }
 #land-card figcaption { position: absolute; top: calc(100% + 5px); left: 0; font-size: 11.5px; color: var(--muted); }
 .lc-cursor { position: absolute; z-index: 1; top: 0; bottom: 0; left: 0; width: 0; border-left: 1.5px solid var(--red); pointer-events: none; }
 .lc-cursor[hidden] { display: none; } .lc-cursor::after { content: ""; position: absolute; left: -6px; top: calc(var(--y) - 5px); width: 6px; height: 6px; border: 2.5px solid var(--red); border-radius: 50%; background: #fffdf6; }
