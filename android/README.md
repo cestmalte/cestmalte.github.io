@@ -1,6 +1,6 @@
 # Travel Atlas Android app
 
-A Trusted Web Activity (TWA): the app opens https://cestmalte.eu/explore/ full screen; that page redirects to the newest version in Chrome,
+A Trusted Web Activity (TWA): the app opens https://cestmalte.eu/explore/ full screen; the newest version of the map lives there,
 so every website update reaches the app at once. No app store update is needed for content changes.
 
 ## Builds

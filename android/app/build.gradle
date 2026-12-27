@@ -4,7 +4,7 @@ plugins { id "com.android.application" }
 
 def twa = [
     host:        "cestmalte.eu",
-    startPath:   "/explore/",       // fixed address that always redirects to the newest version
+    startPath:   "/explore/",       // the newest version always lives here
     name:        "Travel Atlas",
     themeLight:  "#fffdf8",          // status bar in light mode (--panel)
     themeDark:   "#211e1b",          // status bar in dark mode (--panel, dark)

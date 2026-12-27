@@ -4,13 +4,13 @@
   <meta charset="UTF-8">
   <title>Travel Atlas · new version</title>
   <meta name="robots" content="noindex">
-  <meta http-equiv="refresh" content="0; url=/v0.16/">
+  <meta http-equiv="refresh" content="0; url=/explore/">
   <script>
     // Leads to the newest version, like /explore/. v0.15 was tried out here (until 2026-12-27 this led to /v0.6/). Keeps the #… part of links.
     if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistrations()
       .then(rs => rs.forEach(r => { if (new URL(r.scope).pathname === "/explore2/") r.unregister(); }));
-    location.replace("/v0.16/" + location.search + location.hash);
+    location.replace("/explore/" + location.search + location.hash);
   </script>
 </head>
-<body><p>The new version of Travel Atlas is at <a href="/v0.16/">cestmalte.eu/v0.16/</a>.</p></body>
+<body><p>The new version of Travel Atlas is at <a href="/explore/">cestmalte.eu/explore/</a>.</p></body>
 </html>
