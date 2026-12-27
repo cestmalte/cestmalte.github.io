@@ -1,6 +1,6 @@
 /* cestmalte.eu/bianka: a letter that folds itself into a paper plane and flies to every country Bianka has been to.
    The story is a generator (story, tour, finale) that yields once per frame, so everything runs on one clock.
-   Countries and greetings: data/stops.json -> scripts/build_globe.mjs -> data/globe.json. The same list is in v0.14/js/v10.js. */
+   Countries and greetings: data/stops.json -> scripts/build_globe.mjs -> data/globe.json. The same list is in v0.16/js/v10.js. */
 import * as THREE from "../vendor/three.module.min.js";
 import { shared, night, ocean, air, landDots, country, border, glow, trail, stars, nameStars, confetti } from "./shaders.js";
 import { makeStage } from "./letter.js";
@@ -13,7 +13,7 @@ const ease = t => t * t * (3 - 2 * t), outBack = t => 1 + 2.7 * (t - 1) ** 3 + 1
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const TOTAL = 44, WORLD = 198;   // Hong Kong and Macau are stops too, but part of China in the count
 const NOT_COUNTED = ["HKG", "MAC"];
-// Malte has been to 39 of her 44 (his list in v0.14/js/v10.js); these five only she has
+// Malte has been to 39 of her 44 (his list in v0.16/js/v10.js); these five only she has
 const ONLY_HERS = ["Iceland", "Cambodia", "Sri Lanka", "New Zealand", "Monaco"];
 const NOTES = { home: "home", passport: "the one on your passport", farthest: "the farthest from home" };
 const music = makeMusic();

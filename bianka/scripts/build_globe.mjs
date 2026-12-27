@@ -1,12 +1,12 @@
 // Builds data/globe.json for cestmalte.eu/bianka: the land as dots, and the shape of every country on data/stops.json,
-// cut into triangles small enough to follow the curve of the globe. Shapes: v0.14/data/world.topo.json (Natural Earth, public domain).
+// cut into triangles small enough to follow the curve of the globe. Shapes: v0.16/data/world.topo.json (Natural Earth, public domain).
 // Run: node bianka/scripts/build_globe.mjs   (after changing data/stops.json; new stops need a flag in flags/ too)
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { ShapeUtils, Vector2 } from "../vendor/three.module.min.js";
 const require = createRequire(import.meta.url), here = p => new URL(p, import.meta.url);
-const d3 = require("../../v0.14/vendor/d3.min.js"), topojson = require("../../v0.14/vendor/topojson-client.min.js");
-const topo = JSON.parse(readFileSync(here("../../v0.14/data/world.topo.json"))), stops = JSON.parse(readFileSync(here("../data/stops.json")));
+const d3 = require("../../v0.16/vendor/d3.min.js"), topojson = require("../../v0.16/vendor/topojson-client.min.js");
+const topo = JSON.parse(readFileSync(here("../../v0.16/data/world.topo.json"))), stops = JSON.parse(readFileSync(here("../data/stops.json")));
 const shapes = topojson.feature(topo, topo.objects[Object.keys(topo.objects)[0]]).features;
 const r2 = x => Math.round(x * 100) / 100;
 
