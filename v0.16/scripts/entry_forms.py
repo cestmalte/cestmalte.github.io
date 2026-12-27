@@ -1,0 +1,28 @@
+"""Online forms to fill in before arrival (Dec 2026). days = how many days before arrival it opens (0 = any time).
+kind: "arrival" (arrival card / health-customs form, everyone) or "eta" (travel authorisation, only if your passport is visa-free there)."""
+F = {
+  "THA": [("arrival", "Thailand Digital Arrival Card (TDAC)", "https://tdac.immigration.go.th", 3, "Free. Fill in within 3 days before arrival.")],
+  "SGP": [("arrival", "SG Arrival Card", "https://eservices.ica.gov.sg/sgarrivalcard", 3, "Free. Within 3 days before arrival; also in the MyICA app.")],
+  "MYS": [("arrival", "Malaysia Digital Arrival Card (MDAC)", "https://imigresen-online.imi.gov.my/mdac/main", 3, "Free. Within 3 days before arrival.")],
+  "IDN": [("arrival", "All Indonesia (arrival and customs)", "https://allindonesia.imigrasi.go.id", 3, "Free. Within 3 days before arrival."),
+          ("arrival", "Bali tourist levy (IDR 150,000)", "https://lovebali.baliprov.go.id", 0, "Only for Bali; pay online before or on arrival.")],
+  "PHL": [("arrival", "eTravel", "https://etravel.gov.ph", 3, "Free. Within 72 hours before arrival. Beware of paid look-alike sites.")],
+  "KHM": [("arrival", "Cambodia e-Arrival", "https://arrival.gov.kh", 7, "Free. Up to 7 days before arrival.")],
+  "KOR": [("arrival", "Korea e-Arrival Card", "https://www.e-arrivalcard.go.kr", 3, "Free. Within 3 days before arrival."),
+          ("eta", "K-ETA (check whether your passport is currently exempt)", "https://www.k-eta.go.kr", 0, "Apply at least 72 hours before departure if required.")],
+  "JPN": [("arrival", "Visit Japan Web (optional, faster immigration and customs)", "https://www.vjw.digital.go.jp", 0, "Free. Gives QR codes for arrival.")],
+  "TWN": [("arrival", "Taiwan online arrival card", "https://niaspeedy.immigration.gov.tw/webacard/", 0, "Free; saves filling in the paper card.")],
+  "LKA": [("eta", "Sri Lanka ETA", "https://www.eta.gov.lk", 0, "Needed by almost every visitor; apply before you fly.")],
+  "MDV": [("arrival", "IMUGA traveller declaration", "https://imuga.immigration.gov.mv", 4, "Free. Within 96 hours before arrival.")],
+  "GBR": [("eta", "UK ETA", "https://www.gov.uk/eta", 0, "GBP 16, valid 2 years. Apply before travel; usually decided within 3 working days.")],
+  "IRL": [],
+  "USA": [("eta", "ESTA (Visa Waiver Program)", "https://esta.cbp.dhs.gov", 0, "Apply at least 72 hours before departure; valid 2 years. Only the official .gov site.")],
+  "CAN": [("eta", "Canada eTA", "https://www.canada.ca/en/immigration-refugees-citizenship/services/visit-canada/eta.html", 0, "CAD 7, valid 5 years. Only needed when flying in.")],
+  "AUS": [("eta", "Australia ETA or eVisitor", "https://immi.homeaffairs.gov.au", 0, "eVisitor is free for EU passports; ETA via the AustralianETA app.")],
+  "NZL": [("eta", "NZeTA", "https://www.immigration.govt.nz/nzeta", 0, "Apply via the NZeTA app; also pay the tourist levy (IVL)."),
+          ("arrival", "New Zealand Traveller Declaration", "https://www.travellerdeclaration.govt.nz", 1, "Free. Within 24 hours before your flight.")],
+  "ISR": [("eta", "ETA-IL", "https://israel-entry.piba.gov.il", 0, "Needed by visa-exempt visitors; apply before booking.")],
+  "KEN": [("eta", "Kenya eTA", "https://www.etakenya.go.ke", 0, "Needed by almost all visitors; apply at least 3 days before.")],
+  "DOM": [("arrival", "e-Ticket (entry and exit form)", "https://eticket.migracion.gob.do", 3, "Free. Fill in before arrival and again before departure.")],
+  "EGY": [],
+}
