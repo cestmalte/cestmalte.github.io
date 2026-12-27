@@ -88,6 +88,8 @@ window.NIGHT = (() => {
     // the lights themselves, a close glow and a wide one (their size stays the same on the screen)
     float v = cubic(lights, uv, lod);
     float near = cubic(lights, uv, max(0., log2(per * 5. * dpr))), wide = cubic(lights, uv, max(0., log2(per * 22. * dpr)));
+    // from far away many small lights share one pixel with the dark around them: brighten them, or the world looks unlit
+    float far = 1. + .95 * lod; v = 1. - exp(-v * far * 1.25); near *= .6 + .75 * far; wide *= .6 + .85 * far;
     float on = clamp(lit * 2.2 - noise(uv * vec2(90., 45.)) * 1.2, 0., 1.) * face;   // cities switch on one after the other
     v *= on; near *= on; wide *= on;
     float core = pow(v, 1.15);
