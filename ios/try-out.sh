@@ -1,7 +1,7 @@
 #!/bin/bash
 # Starts the test build on simulated devices, checks it and takes pictures: try-out.sh <TravelAtlas.app> <folder for pictures>
 set -uo pipefail
-APP=$1; OUT=$2; ID=eu.cestmalte.travelatlas; mkdir -p "$OUT"; FAILED=0
+APP=$1; OUT=$2; ID=eu.cestmalte.travelatlas.test; mkdir -p "$OUT"; FAILED=0
 
 # try <device> <name> <script>: a fresh start, runs the script in the map, takes a picture
 try() {

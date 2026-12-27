@@ -114,7 +114,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "\"$SRCROOT/copy-web.sh\"\n";
+			shellScript = "/bin/sh \"$SRCROOT/copy-web.sh\"\n";
 		};
 		A70000000000000000000014 = {
 			isa = PBXSourcesBuildPhase;
@@ -150,7 +150,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "\"$SRCROOT/copy-web.sh\" widget\n";
+			shellScript = "/bin/sh \"$SRCROOT/copy-web.sh\" widget\n";
 		};
 		A70000000000000000000009 /* TravelAtlas */ = {
 			isa = PBXNativeTarget;
@@ -291,7 +291,7 @@
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				PRODUCT_BUNDLE_IDENTIFIER = eu.cestmalte.travelatlas;
+				PRODUCT_BUNDLE_IDENTIFIER = eu.cestmalte.travelatlas.test;
 			};
 			name = Debug;
 		};
@@ -325,7 +325,7 @@
 				INFOPLIST_FILE = CountryWidget/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Travel Atlas";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
-				PRODUCT_BUNDLE_IDENTIFIER = eu.cestmalte.travelatlas.CountryWidget;
+				PRODUCT_BUNDLE_IDENTIFIER = eu.cestmalte.travelatlas.test.CountryWidget;
 				SKIP_INSTALL = YES;
 			};
 			name = Debug;

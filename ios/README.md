@@ -14,8 +14,8 @@ Apple's guideline 2.5.2 doesn't allow downloading code. **So a new website versi
    target, **CountryWidget**.
 3. Connect the iPhone, pick it at the top of the window, press ▶.
 
-With a free account the app stops opening after 7 days; press ▶ again. If Xcode says the bundle identifier is not available, someone's account
-has already registered it: use the account that did.
+With a free account the app stops opening after 7 days; press ▶ again. Test builds have their own identifier (`…travelatlas.test`), so they
+never get in the way of the App Store app and keep their own data.
 
 ## Release
 1. Raise `CURRENT_PROJECT_VERSION` (every upload) and `MARKETING_VERSION` (every release) for the project, not per target.
