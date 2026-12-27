@@ -128,6 +128,36 @@ window.TERR = (() => {
   const points = () => Object.entries(T).filter(([, t]) => t[9]).map(([part, t]) => ({ part, id: OWNER[part], c: t[9] }));
   const all = () => [...new Set([...window.APP.shapes.filter(f => f.properties.id !== f.properties.part && has(f.properties.part)).map(f => f.properties.part), ...Object.keys(OWNER)])];
 
+  // ---- visited on their own (v0.16) -----------------------------------------------------------------------------
+  // Off unless the visitor switches it on in Settings (localStorage atlas.terrvisits): then a territory is only visited when it is
+  // ticked itself (profile field "parts"), not because its country is. The number of countries stays the same either way.
+  const VKEY = "atlas.terrvisits";
+  // territories that are also a region of France or China on Your map (js/v11.js)
+  const REGION = { GUF: "FRA-GUF", REU: "FRA-LRE", MTQ: "FRA-MTQ", GLP: "FRA-GUA", MYT: "FRA-MAY", HKG: "CHN-HK", MAC: "CHN-MO" };
+  const isRegion = rid => Object.values(REGION).includes(rid);
+  let separate = false;
+  try { separate = localStorage.getItem(VKEY) === "1"; } catch { /* private mode */ }
+  function setSeparate(on) {
+    separate = on;
+    try { if (on) localStorage.setItem(VKEY, "1"); else localStorage.removeItem(VKEY); } catch { /* private mode */ }
+    const p = PROFILE.data;
+    if (on && !p.partsFromRegions) {   // regions ticked before (French Guiana, Hong Kong ...) are taken over once
+      p.partsFromRegions = 1;
+      PROFILE.setParts([...p.parts, ...Object.keys(REGION).filter(k => window.REGION_SETTINGS?.marked(REGION[k]))]);
+    } else PROFILE.setParts(p.parts);
+  }
+  const been = part => PROFILE.data.parts.includes(part);
+  const markable = () => all().filter(part => COUNTRIES[ownerOf(part)]).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+  const visitedParts = () => (separate ? markable().filter(been) : []);
+  const flagHtml = part => (T[part] ? `<img class="flag" alt="" src="flags/${T[part][0]}.svg">` : "");
+  // the card of a country on Your map: a button for each of its territories
+  function chips(c) {
+    if (!separate || window.ACTIVE_MODE?.id !== "visited") return "";
+    const ps = markable().filter(part => ownerOf(part) === c.id);
+    return ps.length ? `<div class="vreg-card"><h3>Your territories <span class="count">${ps.filter(been).length} of ${ps.length}</span></h3><div class="vreg-chips">${ps.map(part =>
+      `<button type="button" class="vreg-chip${been(part) ? " on" : ""}" data-vpart="${part}" aria-pressed="${been(part)}">${esc(nameOf(part))}</button>`).join("")}</div></div>` : "";
+  }
+
   // ---- the small card -------------------------------------------------------------------------------------------
   const tile = (l, v, s) => (v ? `<div class="gl"><span class="gl-l">${esc(l)}</span><span class="gl-v${String(v).length > 13 ? " long" : ""}">${esc(v)}</span>${s ? `<span class="gl-s">${esc(s)}</span>` : ""}</div>` : "");
   function card(el, part) {
@@ -136,14 +166,15 @@ window.TERR = (() => {
     const pop = now.pop ?? t?.[8] ?? h?.population ?? s?.pop;
     const status = t?.[1] || s?.note || shapeOf(part)?.properties.disputed?.split(" · ")[1] || "";
     const flag = t ? `<img class="flag" alt="" src="flags/${t[0]}.svg">` : h?.flag ? h.flag : s?.iso2 ? "🇪🇭" : "";
-    const v = own && m && !m.noRows ? m.value(own) : null;
+    const mine = separate && own && m?.id === "visited";
+    const v = mine ? (been(part) ? "Visited" : "Still to explore") : own && m && !m.noRows ? m.value(own) : null;
     const q = encodeURIComponent(name);
     el.innerHTML = `
       <button type="button" class="card-close" aria-label="Close card" title="Close (Esc)">×</button>
       <h2>${flag ? flag + " " : ""}${esc(name)}</h2>
       <p class="sub">${esc(t ? status : s && !counts(pk) ? "Not counted as a country in your settings" : status)}</p>
-      <div class="badges">${own ? `<button type="button" class="badge terr-own" data-own="${own.id}">${own.flag || ""} Part of ${esc(own.name)} ›</button>` : ""}</div>
-      ${v != null ? `<div class="active-mode" style="--mc:${APP.colorOf(m, own) || "var(--land-empty)"}"><span class="am-title">${esc(m.title)}</span><span class="am-value">${esc(v)}</span><span class="small">Value for ${esc(own.name)}</span></div>` : ""}
+      <div class="badges">${own ? `<button type="button" class="badge terr-own" data-own="${own.id}">${own.flag || ""} Part of ${esc(own.name)} ›</button>${separate ? PROFILE.badge({ id: part, visited: been(part) }, true) : ""}` : ""}</div>
+      ${v != null ? `<div class="active-mode" style="--mc:${(mine ? m.legend.find(l => l.key === (been(part) ? "yes" : "no")).color : APP.colorOf(m, own)) || "var(--land-empty)"}"><span class="am-title">${esc(m.title)}</span><span class="am-value">${esc(v)}</span>${mine ? "" : `<span class="small">Value for ${esc(own.name)}</span>`}</div>` : ""}
       <div class="glance">
         ${tile("People", pop === 0 ? "Nobody" : pop ? FMT.pop(pop) : null, pop === 0 ? "no permanent residents" : "")}
         ${tile("Main town", t?.[2] || h?.capital || s?.capital)}
@@ -159,7 +190,7 @@ window.TERR = (() => {
         <a class="btn" target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/${encodeURIComponent(name.replace(/ \(.*/, "").replace(/ /g, "_"))}">Wikipedia ↗</a>
         ${shapeOf(part) && part !== "ATA" ? `<button type="button" class="btn" data-truesize="${ownerOf(part) || ""}" data-part="${part}">True size</button>` : ""}
         ${s ? `<button type="button" class="btn" data-settings="states">Change what counts</button>` : ""}</div>
-      <p class="small terr-note">${own ? `${esc(name)} counts as ${esc(own.name)} on every map. ` : ""}Entry rules change: check before you go.</p>`;
+      <p class="small terr-note">${own ? `${esc(name)} counts as ${esc(own.name)} on ${separate ? "every map except Your map" : `every map. <button type="button" class="link" data-settings="terr">Tick it separately</button>`}. `.replace("</button>. ", "</button> ") : ""}Entry rules change: check before you go.</p>`;
     el.scrollTop = 0;
   }
   document.addEventListener("click", ev => {
@@ -168,5 +199,5 @@ window.TERR = (() => {
 
   // ---- settings ---------------------------------------------------------------------------------------------------
   const settingsHtml = () => Object.entries(S).map(([id, s]) => `<label class="st-row"><span><b>${esc(s.name)}</b><small>${esc(s.note)} ${s.in ? `If off: shown as part of ${esc(COUNTRIES[s.in]?.name || s.in)}.` : "If off: shown in grey, without a country."}</small></span><input type="checkbox" class="sw-in" data-state="${id}" ${counts(id) ? "checked" : ""}></label>`).join("");
-  return { recognise, card, has, nameOf, ownerOf, points, all, settingsHtml, setCounts, counts, STATES: S, DATA: T };
+  return { get separate() { return separate; }, setSeparate, been, markable, visitedParts, flagHtml, chips, isRegion, recognise, card, has, nameOf, ownerOf, points, all, settingsHtml, setCounts, counts, STATES: S, DATA: T };
 })();

@@ -50,6 +50,7 @@ window.EXPLORE = (() => {
   async function paint(cv) {
     const L = LOOK[look], W = 1080, H = 1350, g = cv.getContext("2d"), all = Object.values(COUNTRIES);
     const mine = all.filter(c => c.visited).sort((a, b) => a.name.localeCompare(b.name)), seen = new Set(mine.map(c => c.id));
+    const parts = window.TERR?.visitedParts() || [], own = d => !!window.TERR?.separate && d.properties.part !== d.properties.id && TERR.has(d.properties.part);   // territories ticked on their own
     const flags = await Promise.all(mine.map(c => flagUrl(c) && load(flagUrl(c))));
     cv.width = W; cv.height = H;
     const serif = "Georgia, 'Times New Roman', serif", sans = "system-ui, -apple-system, 'Segoe UI', sans-serif";
@@ -59,16 +60,17 @@ window.EXPLORE = (() => {
     const nw = g.measureText(String(mine.length)).width;
     g.font = `400 58px ${serif}`; g.fillText(mine.length === 1 ? "country" : "countries", 70 + nw + 34, 178);
     g.fillStyle = L.soft; g.font = `400 34px ${sans}`;
-    g.fillText(`of ${all.length} (${Math.round(mine.length / all.length * 100)}%)`, 70 + nw + 36, 236);
+    g.fillText(`of ${all.length} (${Math.round(mine.length / all.length * 100)}%)${parts.length ? ` · ${parts.length} ${parts.length === 1 ? "territory" : "territories"}` : ""}`, 70 + nw + 36, 236);
     // the map
     const land = APP.shapes.filter(d => d.properties.part !== "ATA"), top = 310, h = 480;
     const proj = d3.geoEqualEarth().fitExtent([[40, top], [W - 40, top + h]], { type: "FeatureCollection", features: land }), path = d3.geoPath(proj, g);
     for (const on of [false, true]) {
-      g.beginPath(); land.filter(d => seen.has(d.properties.id) === on).forEach(d => path(d));
+      g.beginPath(); land.filter(d => (own(d) ? parts.includes(d.properties.part) : seen.has(d.properties.id)) === on).forEach(d => path(d));
       g.fillStyle = on ? L.on : L.land; g.fill(); g.lineWidth = .9; g.strokeStyle = L.line; g.stroke();
     }
     // places too small to see get a dot
-    for (const c of mine) { const f = land.filter(d => d.properties.id === c.id); if (d3.sum(f, d => d3.geoPath(proj).area(d)) > 12) continue; const p = f.length && proj(d3.geoCentroid(f[0])); if (p) { g.beginPath(); g.arc(p[0], p[1], 5, 0, 7); g.fillStyle = L.on; g.fill(); } }
+    const spots = [...mine.map(c => land.filter(d => d.properties.id === c.id && !own(d))), ...parts.map(k => land.filter(d => d.properties.part === k))];
+    for (const f of spots) { if (d3.sum(f, d => d3.geoPath(proj).area(d)) > 12) continue; const p = f.length && proj(d3.geoCentroid(f[0])); if (p) { g.beginPath(); g.arc(p[0], p[1], 5, 0, 7); g.fillStyle = L.on; g.fill(); } }
     // continents
     const RS = ["Europe", "Asia", "Africa", "Americas", "Oceania"], cw = (W - 140) / RS.length;
     RS.forEach((r, i) => {

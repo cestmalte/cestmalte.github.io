@@ -56,13 +56,27 @@
   // in full detail (about 275 kB of SVG per frame). Each shape now also gets two lighter copies with fewer
   // points (shape.lite[0] ~6% of the points, shape.lite[1] ~25%); the globe uses them while it moves
   // and swaps back to full detail as soon as it stops (see redraw()).
+  // v0.16: islands and lakes that shrink to a point or a line when simplified are left out (a country made only of such
+  // islands keeps its full shape). There were hundreds of them, invisible, and iPhones drew them wrongly: for a moment
+  // the whole screen filled with one country's colour while the map moved.
+  function hasArea(r) {
+    let a = 0;
+    for (let i = 1; i < r.length; i++) a += (r[i - 1][0] - r[0][0]) * (r[i][1] - r[0][1]) - (r[i][0] - r[0][0]) * (r[i - 1][1] - r[0][1]);
+    return Math.abs(a) > 1e-6;
+  }
+  function solid(f) {
+    const g = f.geometry, many = g?.type === "MultiPolygon";
+    if (!many && g?.type !== "Polygon") return f;
+    const polys = (many ? g.coordinates : [g.coordinates]).filter(p => hasArea(p[0])).map(p => p.filter(hasArea));
+    return polys.length ? { ...f, geometry: { type: "MultiPolygon", coordinates: polys } } : null;
+  }
   function attachLite(t, features) {
     if (!topojson.presimplify) return;   // simplify library missing: always full detail
     const key = Object.keys(t.objects)[0];
     const pre = topojson.presimplify(t);
     for (const q of [0.06, 0.25]) {
       const lite = topojson.feature(topojson.simplify(pre, topojson.quantile(pre, q)), pre.objects[key]).features;
-      features.forEach((f, i) => { (f.lite ||= []).push(lite[i]); });
+      features.forEach((f, i) => { (f.lite ||= []).push(solid(lite[i]) || f); });
     }
     // v0.14.1: Antarctica always keeps its full shape. Simplified it loses its edge along the South Pole, and Mercator then
     // draws it as everything except Antarctica: the whole world disappeared under it while the map moved.
@@ -190,7 +204,7 @@
   let hatchPaths;
   function drawHatch() {
     hatchPaths = hatchLayer.selectAll("path")
-      .data(shapes.filter(d => d.properties.id && COUNTRIES[d.properties.id].visited)).join("path")
+      .data(shapes.filter(d => d.properties.id && (window.TERR?.separate && partOf(d) ? TERR.been(partOf(d)) : COUNTRIES[d.properties.id].visited))).join("path")
       .attr("fill", "url(#hatch-visited)").attr("d", path);
   }
   drawHatch();
@@ -316,7 +330,9 @@
     const z = GLOBE ? state.gk : state.k;
     if (d.area * z * z > 60 || !onFront(d.c)) return false;
     if (d.part ? d.part === state.part : d.id === state.selected && !state.part) return true;
-    if (d.part && z < 3) return false;
+    const own = ownMark(d);
+    if (d.part && z < 3 && own !== "yes") return false;   // a territory you ticked shows from afar
+    if (own) return !dimmedAt(d);
     const c = COUNTRIES[d.id];
     return state.mode.classify(c) != null && !isDimmed(c);
   }
@@ -614,7 +630,25 @@
   const fullD = d => d._full ?? path(d);
   function cacheFlatPaths() {
     if (GLOBE) { shapes.forEach(d => { d._full = d._lite = undefined; }); return; }
-    shapes.forEach(d => { d._full = path(d); d._lite = d.lite?.[1] ? path(d.lite[1]) : d._full; });
+    shapes.forEach(d => { d._full = path(d); d._lite = d.lite?.[1] ? path(d.lite[1]) : d._full; d._box = LITE ? path.bounds(d) : null; });
+  }
+  // v0.16: while a phone's map moves, only what is on the screen is drawn: countries outside it are switched off, and so are
+  // the copies of the world left and right. It is less work, and it was countries outside the screen that iPhones suddenly
+  // spread over the whole map (see solid()). A null position switches everything on again.
+  function onlyOnScreen(t) {
+    const { width: W, height: H } = t ? svg.node().getBoundingClientRect() : { width: 0, height: 0 }, M = 16;   // room for borders and the glow
+    const inside = (x0, x1) => x1 * t.k + t.x > -M && x0 * t.k + t.x < W + M;
+    const shown = [-1, 0, 1].filter(i => !t || inside(worldX0 + i * worldW, worldX0 + (i + 1) * worldW));
+    copies.each(function (i) {   // without its link a copy costs nothing when a country changes
+      const href = shown.includes(i) ? "#world" : null;
+      if (this.getAttribute("href") !== href) d3.select(this).attr("href", href);
+    });
+    const off = d => !!t && !!d._box && !(d._box[1][1] * t.k + t.y > -M && d._box[0][1] * t.k + t.y < H + M
+      && shown.some(i => inside(d._box[0][0] + i * worldW, d._box[1][0] + i * worldW)));
+    for (const paths of [countryPaths, hatchPaths]) paths.each(function (d) {
+      const v = off(d) ? "none" : "";
+      if (this.style.display !== v) this.style.display = v;
+    });
   }
   function flatMoving() {
     if (!LITE) return;   // v0.10.1: only phones swap in lighter shapes while the flat map moves
@@ -623,9 +657,11 @@
       document.body.classList.add("map-moving");
       if (state.k < 2.5) { drawCountries(d => d._lite ?? path(d)); if (hatchOn()) hatchPaths.attr("d", d => d._lite ?? path(d)); }
     }
+    onlyOnScreen(d3.zoomTransform(svg.node()));
     clearTimeout(flatTimer);
     flatTimer = setTimeout(() => {
       flatLite = false;
+      onlyOnScreen(null);
       document.body.classList.remove("map-moving");
       if (GLOBE) return;
       drawCountries(fullD); if (hatchOn()) hatchPaths.attr("d", fullD);
@@ -789,6 +825,13 @@
   }
 
   // ---- colouring --------------------------------------------------------
+  // v0.16: with "Territories separately" on (Settings), a territory has a colour of its own on Your map: "yes" or "no", else null
+  function ownMark(d) {
+    const part = state.mode.id === "visited" && window.TERR?.separate ? partOf(d) : null;
+    return part && idOf(d) ? (TERR.been(part) ? "yes" : "no") : null;
+  }
+  const fillOf = d => { const k = ownMark(d); return k ? state.mode.legend.find(l => l.key === k).color : colorFor(idOf(d)); };
+  const dimmedAt = d => { const k = ownMark(d); return k ? state.highlight != null && state.highlight !== k : isDimmed(COUNTRIES[idOf(d)]); };
   function colorFor(id) {
     if (!id) return null;
     const key = state.mode.classify(COUNTRIES[id]);
@@ -810,11 +853,11 @@
     g.attr("data-mode", state.mode.id);     // v0.15.6: also on the world itself: its copies left and right only see styles that start here
     // v0.11.1: the Visited map always shows borders again (Malte undid the v0.10.1 "no borders until you mark a country")
     extraLayers.forEach(l => l.draw(path, false));
-    countryPaths.filter(d => d.properties.id).style("fill", d => colorFor(d.properties.id))
-      .classed("dimmed", d => isDimmed(COUNTRIES[d.properties.id]));
+    countryPaths.filter(d => d.properties.id).style("fill", fillOf)
+      .classed("dimmed", dimmedAt);
     // v0.7: tiny-country dots only where they say something (a value on this map, matching the highlight, or selected)
-    if (dots) dots.style("fill", d => colorFor(d.id))
-      .classed("dimmed", d => isDimmed(COUNTRIES[d.id]))
+    if (dots) dots.style("fill", fillOf)
+      .classed("dimmed", dimmedAt)
       .style("display", d => (dotShown(d) ? null : "none"));
     hatchLayer.style("display", hatchOn() ? null : "none");
     if (hatchOn() && GLOBE) hatchPaths.attr("d", path);   // the globe skips hidden hatching while it turns
@@ -913,7 +956,7 @@
       .on("click", (ev, d) => clickOn(d, ev));
   }
   // v0.14: a territory opens its own small card, everything else the country's
-  const partOf = d => { const p = d.part || d.properties?.part; return p && p !== idOf(d) && window.TERR?.has(p) ? p : null; };
+  function partOf(d) { const p = d.part || d.properties?.part; return p && p !== idOf(d) && window.TERR?.has(p) ? p : null; }
   const touched = () => performance.now() - lastTouch < 1200;
   function clickOn(d, ev) {
     const id = idOf(d), part = partOf(d);
@@ -960,8 +1003,8 @@
       const part = pn ? ` <span class="tt-value">(${Card.esc(pn)})</span>` : "";
       // v0.10: a map can write its own tooltip (Borders in history), and overlays add a line (climate zones)
       const ll = (state.mode.hover || window.TT_EXTRA) ? evLonLat(ev) : null;
-      const own = state.mode.hover ? state.mode.hover(ll, c) : null;
-      tooltip.innerHTML = (own ?? (`<strong>${Card.esc(c.name)}</strong>${part}<br><span class="tt-value">${Card.esc(state.mode.value(c) ?? "No data")}</span>` +
+      const mark = ownMark(d), own = state.mode.hover && !mark ? state.mode.hover(ll, c) : null;
+      tooltip.innerHTML = (own ?? (`<strong>${Card.esc(c.name)}</strong>${part}<br><span class="tt-value">${Card.esc((mark ? (mark === "yes" ? "Visited" : "Still to explore") : state.mode.value(c)) ?? "No data")}</span>` +
         Card.trendTooltip(state.mode.trend, c) + zoneHere(id, ev) + (state.mode.tip?.(c) || ""))) + (window.TT_EXTRA ? TT_EXTRA(ll) : "");
       const box = svg.node().getBoundingClientRect();
       tooltip.style.left = (ev.clientX - box.left + 14) + "px";

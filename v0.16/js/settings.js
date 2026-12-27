@@ -41,12 +41,14 @@ window.SETTINGS = (() => {
       <p><button type="button" class="link" data-act="favreset">Back to the standard selection</button></p>`;
   };
   const states = () => `<p class="small">The 193 UN members always count. For these places, you decide. It changes the map, the lists, the quiz and your visited count.</p>${TERR.settingsHtml()}`;
+  const territories = () => `${sw("terr", "Tick territories separately", "Greenland, Réunion, Puerto Rico and others only count as visited when you tick them yourself. If off: they are visited as soon as their country is.", TERR.separate)}
+    ${TERR.separate ? `<p><button type="button" class="btn" data-act="terrlist">Tick my territories</button></p>` : ""}`;
   const data = () => `<p class="small">Everything is saved on this device only. No account, and nothing is sent anywhere. <button type="button" class="link" data-act="privacy">Privacy</button></p>
     <div class="st-btns"><button type="button" class="btn" data-act="share">Copy a link to my list</button><button type="button" class="btn" data-act="backup">Save a backup file</button><button type="button" class="btn" data-act="restore">Load a backup file</button>
-    <button type="button" class="btn" data-act="clear" ${P().visited.length ? "" : "disabled"}>Clear visited countries</button><button type="button" class="btn danger" data-act="wipe">Delete everything</button></div>
+    <button type="button" class="btn" data-act="clear" ${P().visited.length || P().parts.length ? "" : "disabled"}>Clear visited countries</button><button type="button" class="btn danger" data-act="wipe">Delete everything</button></div>
     <input type="file" accept="application/json,.json" data-file hidden><p class="small" data-msg role="status"></p>`;
   const SECTIONS = [["you", "Passport and home", you], ["look", "Map look", look], ["favs", "Your maps", favs], ["states", "What counts as a country", states],
-    ["regions", "States and regions", () => window.REGION_SETTINGS?.html() || ""], ["data", "Your data", data]];
+    ["terr", "Territories", territories], ["regions", "States and regions", () => window.REGION_SETTINGS?.html() || ""], ["data", "Your data", data]];
 
   function part(key) { const s = dlg?.querySelector(`[data-part="${key}"]`), d = SECTIONS.find(x => x[0] === key); if (s) s.innerHTML = `<h3>${esc(d[1])}</h3>${d[2]()}`; if (key === "regions") REGION_SETTINGS?.bind(dlg); if (key === "you") warn(); }
   function warn() {
@@ -94,6 +96,7 @@ window.SETTINGS = (() => {
     }
     if (d.sw === "names") NAMES.set(t.checked);
     if (d.sw === "cvd") EXPLORE.cvd.set(t.checked);
+    if (d.sw === "terr") { TERR.setSeparate(t.checked); part("terr"); dlg.querySelector('[data-sw="terr"]').focus(); }
     if (d.sw === "globe") APP.setPhoneGlobe(t.checked);
     if (d.state) { TERR.setCounts(d.state, t.checked); t.checked = TERR.counts(d.state); later(); }
     if ("file" in d && t.files[0]) restore(t.files[0]);
@@ -124,16 +127,17 @@ window.SETTINGS = (() => {
     if (d.fdel) { FAMILIES.setFavs(f.filter(x => x !== d.fdel)); return part("favs"); }
     if (d.fadd) { FAMILIES.setFavs([...f, d.fadd]); return part("favs"); }
     const act = d.act;
+    if (act === "terrlist") { dlg.close(); X2.tickTerritories(); }
     if (act === "favreset") { FAMILIES.setFavs(FAMILIES.START); part("favs"); }
     if (["privacy", "about", "sources"].includes(act)) X2.about(act);
-    if (act === "share") { const url = location.origin + location.pathname + "#visited=" + P().visited.join("."); navigator.clipboard?.writeText(url).then(() => say("Link copied. Whoever opens it can add your list to theirs."), () => say(url)); }
+    if (act === "share") { const url = location.origin + location.pathname + X2.listHash(); navigator.clipboard?.writeText(url).then(() => say("Link copied. Whoever opens it can add your list to theirs."), () => say(url)); }
     if (act === "backup") {
       const o = {}; Object.keys(localStorage).filter(k => KEYS.test(k)).forEach(k => { o[k] = localStorage.getItem(k); });
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: "travel-atlas", saved: new Date().toISOString(), data: o })], { type: "application/json" }));
       a.download = "travel-atlas-backup.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); say("Saved. Load the file on another phone or computer to move everything there.");
     }
     if (act === "restore") dlg.querySelector("[data-file]").click();
-    if (act === "clear" && confirm("Clear your visited list on this device?")) { PROFILE.setVisited([]); part("data"); say("Your list is empty now."); }
+    if (act === "clear" && confirm("Clear your visited list on this device?")) { P().parts = []; PROFILE.setVisited([]); part("data"); say("Your list is empty now."); }
     if (act === "wipe" && confirm("Delete your passports, visited list, quiz scores and settings from this device?")) { Object.keys(localStorage).filter(k => KEYS.test(k)).forEach(k => localStorage.removeItem(k)); reload = false; location.reload(); }
   }
   document.addEventListener("click", ev => { const b = ev.target.closest?.("[data-settings]"); if (b) open(b.dataset.settings); });
