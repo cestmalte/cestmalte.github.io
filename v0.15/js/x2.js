@@ -10,7 +10,7 @@ window.X2 = (() => {
   const applyPol = c => { const v = POL[c.id]; c.lean = v?.lean || null; c.ruling = v?.party || null; c.ruling_src = v?.src || null; };
   const ready = Promise.all([
     fetch("data/extra.json").then(r => r.json()).catch(() => ({})),
-    fetch("/v0.14/data/fx.json").then(r => (r.ok ? r.json() : Promise.reject())).catch(() => fetch("data/fx.json").then(r => r.json())).catch(() => null),
+    fetch("data/fx.json").then(r => r.json()).catch(() => null),
     fetch("data/risk.json").then(r => r.json()).catch(() => null),
     fetch("data/regions.json").then(r => r.json()).catch(() => null),
     fetch("data/politics.json").then(r => r.json()).catch(() => ({})),

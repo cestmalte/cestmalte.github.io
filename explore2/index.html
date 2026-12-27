@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex">
   <meta http-equiv="refresh" content="0; url=/v0.15/">
   <script>
-    // Fixed address of the version being tried out next to /explore/ (until 2026-12-27 it led to /v0.6/). Keeps the #… part of links.
+    // Where v0.15 was tried out before /explore/ switched to it (until 2026-12-27 this led to /v0.6/). Keeps the #… part of links.
     if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistrations()
       .then(rs => rs.forEach(r => { if (new URL(r.scope).pathname === "/explore2/") r.unregister(); }));
     location.replace("/v0.15/" + location.search + location.hash);

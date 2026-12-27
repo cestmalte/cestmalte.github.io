@@ -124,6 +124,9 @@ button.gl:hover { background: none; } button.gl:hover .gl-v { text-decoration: u
   .legend .lg-sub { margin: 2px 0; max-width: 100%; } .legend:not(.open) .lg-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .legend:has(.fav-star) .lg-head { padding-right: 34px; } .legend.monthly .lg-head { padding-right: 112px; } .legend.monthly.open .lg-head { padding-right: 146px; }
   .legend .fav-star { display: none; } .legend.open .fav-star { display: grid; }
   .lg-key { display: block; overflow: hidden; touch-action: none; } .legend.open:not(.dragging) .lg-key { height: 0; }
+  /* pushed down: only the line with the name */
+  .legend.mini:not(.open) { padding-bottom: calc(6px + env(safe-area-inset-bottom)); } .legend.mini:not(.open) .lg-key { height: 0; } .legend.mini:not(.open) .lg-head { height: 28px; } .legend.monthly.mini:not(.open) .lg-head { height: 32px; }
+  .legend:is(.dragging, .mini:not(.open)) .lg-head { overflow: hidden; }
   .lk-bar { display: flex; gap: 3px; height: 9px; margin: 11px 0 6px; } .lk-bar i { flex: 1; border-radius: 3px; }
   .lk-names { display: flex; gap: 3px; } .lk-names span { flex: 1 1 0; min-width: 0; padding-right: 3px; font-size: 12px; line-height: 1.25; color: var(--muted); }
   .lk-dots { display: flex; gap: 14px; font-size: 12px; line-height: 1.25; color: var(--muted); white-space: nowrap; overflow: hidden; } .lk-dots i { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; } .lk-dots em { font-style: normal; }

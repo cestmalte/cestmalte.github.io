@@ -1,10 +1,8 @@
 /* Offline support for /v0.15. Serves from cache at once and refreshes in the background,
    so the app opens without a connection and picks up new data on the next visit.
    v0.10: everything the app needs lives under /v0.15/ (no more /map/), and older atlas-*
-   caches from earlier versions are deleted so they don't pile up on visitors' phones. */
-// v0.15 lives next to v0.14 (/explore/). v0.14 deletes every other "atlas-" cache and this one must not delete v0.14's, so it has
-// a prefix of its own. Go back to "atlas-" when /explore/ switches to this version.
-const CACHE = "next-v0.15.5";
+   caches from earlier versions (next-* = v0.15 while it was only at /explore2) are deleted so they don't pile up on visitors' phones. */
+const CACHE = "atlas-v0.15.7";
 const CORE = [
   "/v0.15/", "/v0.15/explore.css", "/v0.15/manifest.webmanifest", "/v0.15/icon.svg",
   "/v0.15/css/tokens.css", "/v0.15/css/app.css", "/v0.15/css/dark.css", "/v0.15/css/v09.css", "/v0.15/css/v10.css", "/v0.15/css/v12.css", "/v0.15/css/v13.css", "/v0.15/css/v14.css", "/v0.15/css/history.css", "/v0.15/css/v15.css",
@@ -18,7 +16,7 @@ self.addEventListener("install", ev => {
   ev.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", ev => {
-  ev.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k.startsWith("next-")).map(k => caches.delete(k))))
+  ev.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && /^(atlas|next)-/.test(k)).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", ev => {
