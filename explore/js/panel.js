@@ -187,7 +187,7 @@ window.PANEL = (() => {
     if (mq.matches && (isOpen() || el.classList.contains("dragging"))) return;
     document.documentElement.style.setProperty("--panel-h", (mq.matches && !isAway() ? el.offsetHeight : 0) + "px");
   }
-  new ResizeObserver(measure).observe(el);
+  new ResizeObserver(measure).observe(el, { box: "border-box" });   // with its padding: iPhones add the room for the home bar a moment later
   mq.addEventListener("change", place);
   addEventListener("resize", () => { clearTimeout(place.t); place.t = setTimeout(() => window.APP?.legend(), 200); });
   place();
