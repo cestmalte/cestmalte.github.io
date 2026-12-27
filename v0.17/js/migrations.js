@@ -3,7 +3,7 @@
    the animals were tracked in are laid over one another, so one round of the slider is one year for all of them.
    Bottom to top: the ground (sea floor, mountains, and how long the days are), the ways as thin glowing lines, a bright trail
    behind every animal, the animals themselves, and one name per kind.
-   Data: data/migrations/tracks.json (scripts/build_migrations.py; sources and licences are in that file and in SOURCES below). */
+   Data: data/migrations/tracks.json (scripts/build_migrations.py; sources and licences are listed there and in MAP_INFO below). */
 window.MIGRATIONS = (() => {
   const RAD = Math.PI / 180, YEAR = 365, calm = LIVING.calm, esc = s => Card.esc(s);
   const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -13,25 +13,27 @@ window.MIGRATIONS = (() => {
   /* the kinds: k the figure (see FIGURES), c colour, s size, g where it travels, tail how many days the bright trail lasts,
      at + zoom: where to fly when it is picked; t: the text */
   const KINDS = [
-    { id: "tern", n: "Arctic tern", g: "sky", k: "tern", c: "#fff3cf", s: 1.05, tail: 14, at: [0, -8], zoom: 1, d: "From the Baltic Sea to Antarctica and back", t: "No animal sees more daylight: summer in the north, then summer in the south. The terns on this map nest in Sweden, fly down past South Africa and spend the southern summer at the edge of the Antarctic ice. One of them covered more than 50,000 km in a year." },
-    { id: "stork", n: "White stork", g: "sky", k: "stork", c: "#ff9f68", s: 1.1, tail: 10, at: [24, 18], zoom: 1.6, d: "Between Europe and Africa", t: "Storks sail on warm rising air, and there is none over the open sea. So they squeeze through two narrow gates, the Bosporus in the east and Gibraltar in the west. Some go on as far as South Africa." },
-    { id: "godwit", n: "Bar-tailed godwit", short: "Godwit", g: "sky", k: "wader", c: "#ffd05a", s: .95, tail: 7, at: [-178, 12], zoom: 1, d: "From New Zealand to Alaska, with a stop at the Yellow Sea", t: "In September they leave Alaska and cross the whole Pacific to New Zealand and Australia in one go: more than a week in the air without food, water or a place to land. In spring they return by way of the mudflats of China and Korea." },
+    { id: "tern", n: "Arctic tern", g: "sky", k: "tern", c: "#fff3cf", s: 1.05, tail: 14, at: [0, -8], zoom: 1, d: "From the Baltic Sea to Antarctica and back", t: "No animal sees more daylight: summer in the north, then summer in the south. The terns on this map nest in Sweden, fly down past South Africa and spend the southern summer at the edge of the Antarctic ice. In a year that adds up to about 50,000 km." },
+    { id: "stork", n: "White stork", g: "sky", k: "stork", c: "#ff9f68", s: 1.1, tail: 10, at: [24, 18], zoom: 1.6, d: "Between Europe and Africa", t: "Storks sail on warm rising air, and there is none over the open sea. So they take the long way round: over the Bosporus, through the Middle East and up the Nile. Some go on as far as South Africa. Storks from further west cross at Gibraltar instead, but none of those carried a tag here." },
+    { id: "godwit", n: "Bar-tailed godwit", short: "Godwit", g: "sky", k: "wader", c: "#ffd05a", s: .95, tail: 7, at: [-178, 12], zoom: 1, d: "Between Australia, New Zealand and Alaska", t: "In September they leave Alaska and cross the whole Pacific to New Zealand and Australia in one go: more than a week in the air without food, water or a place to land. In spring they return by way of the mudflats of China and Korea." },
     { id: "sandpiper", n: "Buff-breasted sandpiper", short: "Sandpiper", g: "sky", k: "wader", c: "#e6e36c", s: .8, tail: 9, at: [-80, 18], zoom: 1, d: "Between the Arctic coast and Argentina", t: "A bird of about 60 grams that flies the full length of the Americas twice a year. In spring almost all of them come through the Great Plains of the United States, in a corridor only a few hundred kilometres wide." },
     { id: "osprey", n: "Osprey", g: "sky", k: "hawk", c: "#ff8079", s: 1, tail: 12, at: [-68, 18], zoom: 1.4, d: "From North America to the Amazon", t: "Ospreys live on fish, so they follow coasts and rivers. Many of these hop from Florida over Cuba and Hispaniola and then cross the open Caribbean to spend the winter in South America." },
     { id: "vulture", n: "Turkey vulture", g: "sky", k: "hawk", c: "#d99a63", s: 1.05, tail: 11, at: [-82, 18], zoom: 1.2, d: "From Canada to South America", t: "Like storks they glide from one column of warm air to the next and avoid the sea. That sends them all over Central America, where the land is at its narrowest and the sky fills with vultures in October." },
-    { id: "cuckoo", n: "Common cuckoo", short: "Cuckoo", g: "sky", k: "cuckoo", c: "#cba6ff", s: .85, tail: 11, at: [22, 22], zoom: 1.5, d: "From the Baltic Sea to Central Africa", t: "A young cuckoo never meets its parents. It grows up with other birds, leaves alone and at night, and still finds its way over the Sahara to the forests around the Congo." },
-    { id: "crane", n: "Demoiselle crane", short: "Crane", g: "sky", k: "stork", c: "#ff9fd0", s: 1.05, tail: 11, at: [86, 34], zoom: 1.8, d: "From Siberia and Russia to India and Africa", t: "The smallest of the cranes takes one of the hardest roads. The birds from the steppes east of Lake Baikal cross the Gobi and Tibet, and then the Himalayas, to spend the winter in India." },
+    { id: "cuckoo", n: "Common cuckoo", short: "Cuckoo", g: "sky", k: "cuckoo", c: "#cba6ff", s: .85, tail: 11, at: [22, 22], zoom: 1.5, d: "From the Baltic Sea to Central Africa", t: "A young cuckoo never meets its parents. It grows up with other birds, leaves alone and at night, and still finds its way over the Sahara to the forests around the Congo. Two of these lines start near the Volga: researchers had taken those birds there to see if they would find the way all the same." },
+    { id: "crane", n: "Demoiselle crane", short: "Crane", g: "sky", k: "stork", c: "#ff9fd0", s: 1.05, tail: 11, at: [86, 34], zoom: 1.8, d: "From Siberia and Russia to India and Africa", t: "The smallest of the cranes takes one of the hardest roads. The birds from the steppes east of Lake Baikal cross the Gobi and Tibet, and then the Himalayas, to spend the winter in India. The ones from the Black Sea fly over the Sahara to Chad." },
     { id: "curlew", n: "Far eastern curlew", short: "Curlew", g: "sky", k: "wader", c: "#ffbe86", s: 1.1, tail: 9, at: [135, 12], zoom: 1.3, d: "Between Australia and north-east Asia", t: "The biggest wader in the world, and one that is getting rare. It lives on the Australian coast and breeds in the bogs of Russia and China. In between it depends on the mudflats of the Yellow Sea to refuel." },
-    { id: "petrel", n: "Stejneger's petrel", short: "Petrel", g: "sky", k: "gull", c: "#d9d3ff", s: .8, tail: 14, at: [-140, 0], zoom: 1, d: "A loop around the whole Pacific", t: "It nests on a single island off Chile. When the chicks have left, the birds cross the equator to feed in the waters east of Japan, and come back in a wide arc: more than 50,000 km in a year." },
+    { id: "petrel", n: "Stejneger's petrel", short: "Petrel", g: "sky", k: "gull", c: "#d9d3ff", s: .8, tail: 14, at: [-140, 0], zoom: 1, d: "A loop around the whole Pacific", t: "It nests on a single island off Chile. When the chicks have left, the birds cross the equator to feed in the waters east of Japan, and come back in a wide arc past New Zealand. That is about 55,000 km a year." },
     { id: "albatross", n: "Wandering albatross", short: "Albatross", g: "sky", k: "albatross", c: "#f2f6ff", s: 1.35, tail: 7, at: [40, -56], zoom: 1, d: "Around Antarctica on the west wind", t: "Wings of more than three metres that hardly ever beat. The albatross takes its lift from the wind over the waves, and some birds circle the whole Southern Ocean. The busiest one on this map flew over 100,000 km in a year." },
     { id: "humpback", n: "Humpback whale", short: "Humpback", g: "sea", k: "whale", c: "#4fd9ff", s: 1.45, tail: 16, at: [-150, -42], zoom: 1, d: "From the tropics to the Antarctic ice", t: "They are born in warm water and grow fat in cold water. In the southern spring the whales leave the tropical islands of the Pacific and the coast of Australia for the krill of Antarctica. In autumn those from the Antarctic Peninsula swim up to Ecuador and Panama." },
     { id: "elephant", n: "Southern elephant seal", short: "Elephant seal", g: "sea", k: "seal", c: "#6aa2ff", s: 1, tail: 13, at: [40, -62], zoom: 1, d: "Months in the open Southern Ocean", t: "Ashore they lie about in heaps, at sea they are always on the move. For up to eight months they roam between their island and the edge of the ice, diving hundreds of metres deep again and again, by day and by night." },
     { id: "leatherback", n: "Leatherback turtle", short: "Leatherback", g: "sea", k: "turtle", c: "#3fe3b6", s: 1.15, tail: 22, at: [30, -34], zoom: 2.6, d: "From the beaches of South Africa out to sea", t: "The largest turtle alive hunts jellyfish. After laying their eggs on the coast of KwaZulu-Natal these females let the Agulhas Current carry them south. Some end up in the Atlantic, others spend months turning in its whirls." },
-    { id: "loggerhead", n: "Loggerhead turtle", short: "Loggerhead", g: "sea", k: "turtle", c: "#9be870", s: 1, tail: 22, at: [150, 34], zoom: 2.4, d: "From Japanese beaches to the open Pacific", t: "All loggerheads of the North Pacific are born in Japan. After nesting some stay close to the coast of China and Japan, while others follow the warm Kuroshio Current far out into the ocean." },
-    { id: "gnu", n: "Wildebeest", g: "land", k: "gnu", c: "#ffa53d", s: 1.2, tail: 12, at: [36.3, -1.9], zoom: 11, d: "Following the rain across Kenya", t: "Wildebeest go where it has just rained, because that is where the grass is fresh. These animals were followed on the plains around the Masai Mara, Amboseli and Nairobi. Fences and roads cut through more of their old routes every year." },
-    { id: "caribou", n: "Mountain caribou", short: "Caribou", g: "land", k: "caribou", c: "#d5f29a", s: 1.15, tail: 14, at: [-122.2, 55.4], zoom: 11, d: "Up and down the Canadian Rockies", t: "Caribou and reindeer are the same animal. These herds in British Columbia spend the summer high above the tree line. When the snow gets deep some move down into the forests, others up to ridges that the wind keeps clear." },
-    { id: "deer", n: "Mule deer", g: "land", k: "deer", c: "#ffdf8c", s: 1.1, tail: 12, at: [-109.7, 42.9], zoom: 11, d: "From the desert to the mountains of Wyoming", t: "One of the longest walks of any land animal in the United States: more than 200 km each way. In spring the deer follow the green wave, the band of fresh grass that climbs from the desert up to the mountains as the snow melts." },
+    { id: "loggerhead", n: "Loggerhead turtle", short: "Loggerhead", g: "sea", k: "turtle", c: "#9be870", s: 1, tail: 22, at: [150, 34], zoom: 2.4, d: "From Japanese beaches to the open Pacific", t: "Almost all loggerheads of the North Pacific are born in Japan. After nesting some stay close to the coast of China and Japan, while others follow the warm Kuroshio Current far out into the ocean." },
+    { id: "gnu", n: "Wildebeest", g: "land", k: "gnu", c: "#ffa53d", s: 1.2, tail: 12, at: [36.3, -1.9], zoom: 16, d: "Following the rain across Kenya", t: "Wildebeest go where it has just rained, because that is where the grass is fresh. These animals were followed on the plains around the Masai Mara, Amboseli and Nairobi. Fences and roads cut through more of their old routes every year." },
+    { id: "caribou", n: "Mountain caribou", short: "Caribou", g: "land", k: "caribou", c: "#d5f29a", s: 1.15, tail: 14, at: [-122.2, 55.4], zoom: 16, d: "Up and down the Canadian Rockies", t: "Caribou and reindeer are the same animal. These herds in British Columbia spend the summer high above the tree line. When the snow gets deep some move down into the forests, others up to ridges that the wind keeps clear." },
+    { id: "deer", n: "Mule deer", g: "land", k: "deer", c: "#ffdf8c", s: 1.1, tail: 12, at: [-109.7, 42.9], zoom: 20, d: "From the desert to the mountains of Wyoming", t: "One of the longest walks of any deer in the world: around 200 km each way. In spring the deer follow the green wave, the band of fresh grass that climbs from the desert up to the mountains as the snow melts." },
   ];
+  // a few places by name, shown while the kind is picked
+  const PLACES = {"tern": [["Baltic Sea", 18.5, 57], ["Weddell Sea", -42, -72]], "stork": [["Bosporus", 29.05, 41.1], ["Nile", 32.6, 24], ["Cape Town", 18.42, -33.92]], "godwit": [["Alaska", -158, 63.5], ["Yellow Sea", 123, 36], ["New Zealand", 175.5, -39.5]], "sandpiper": [["Great Plains", -99, 41], ["Argentina", -61, -35]], "osprey": [["Florida", -81.5, 27.8], ["Cuba", -78.5, 21.6], ["Amazon", -62, -3.6]], "vulture": [["Panama", -79.6, 8.95], ["Texas", -98.5, 30.5]], "cuckoo": [["Rybachy", 20.86, 55.15], ["Sahara", 13, 23], ["Congo", 18, -1]], "crane": [["Lake Baikal", 108, 53.5], ["Himalayas", 85, 28.6], ["Lake Chad", 14.2, 13.1]], "curlew": [["Yellow Sea", 123, 36], ["Darwin", 130.84, -12.46], ["Moreton Bay", 153.3, -27.3]], "petrel": [["Selkirk Island", -80.8, -33.75], ["Hawaii", -156, 20.5], ["Japan", 139, 36.5]], "albatross": [["Crozet Islands", 51.8, -46.4], ["Kerguelen", 69.4, -49.3], ["South Georgia", -36.7, -54.4]], "humpback": [["Tonga", -175.2, -21.1], ["Antarctic Peninsula", -63, -67], ["Panama", -79.6, 8.5]], "elephant": [["Kerguelen", 69.4, -49.3], ["South Georgia", -36.7, -54.4], ["Macquarie Island", 158.9, -54.6]], "leatherback": [["KwaZulu-Natal", 31.8, -28.4], ["Cape Town", 18.42, -33.92]], "loggerhead": [["Tokyo", 139.7, 35.68], ["Okinawa", 127.9, 26.5]], "gnu": [["Nairobi", 36.82, -1.29], ["Masai Mara", 35.1, -1.5], ["Amboseli", 37.26, -2.65]], "caribou": [["Mackenzie", -123.09, 55.34], ["Chetwynd", -121.63, 55.7], ["Prince George", -122.75, 53.92]], "deer": [["Rock Springs", -109.22, 41.59], ["Pinedale", -109.86, 42.87], ["Jackson", -110.76, 43.48]]};
   const GROUPS = [["sky", "In the air"], ["sea", "In the sea"], ["land", "On land"]];
   const byId = new Map(KINDS.map((k, i) => [k.id, Object.assign(k, { i, rgb: [1, 3, 5].map(j => parseInt(k.c.slice(j, j + 2), 16) / 255) })]));
 
@@ -74,7 +76,7 @@ window.MIGRATIONS = (() => {
     turtle: (g, p, w) => { mirror(g, k => { g.beginPath(); g.moveTo(9, -17); g.quadraticCurveTo(26, -20 + w * 7, 36, -2 + w * 13); g.quadraticCurveTo(24, -5 + w * 5, 11, -7); g.fill(); g.beginPath(); g.moveTo(8, 17); g.quadraticCurveTo(17, 20, 18, 30 - w * 3); g.quadraticCurveTo(10, 28, 5, 22); g.fill(); }); blob(g, both([[0, -24], [10, -21], [16, -8], [14, 8], [6, 23], [0, 32]])); blob(g, both([[0, -38], [4.6, -35], [5.4, -27], [3.6, -20]])); },
     shark: (g, p, w) => { mirror(g, () => { g.beginPath(); g.moveTo(5, -14); g.quadraticCurveTo(15, -8, 23, 6); g.quadraticCurveTo(13, 0, 6, -2); g.fill(); g.beginPath(); g.moveTo(3, 12); g.lineTo(9, 21); g.lineTo(3, 18); g.fill(); }); blob(g, [[0, -40], [4.6, -34], [8, -20], [8, -6], [5, 10], [1.6 + w * 3, 24], [w * 6, 35], [-1.6 + w * 3, 24], [-5, 10], [-8, -6], [-8, -20], [-4.6, -34]]); g.lineWidth = 3.4; g.lineCap = "round"; g.beginPath(); g.moveTo(w * 4, 28); g.quadraticCurveTo(w * 7, 36, w * 13, 44); g.stroke(); },
     // from the side, looking right
-    gnu: (g, p, w) => hoofed(g, w, { hump: 7, neck: [[22, -14], [30, -10]], head: [[27, -14], [33, -10], [36, 3], [32, 6], [28, -2]], horns: "gnu", mane: 1, tail: 1, leg: 22 }),
+    gnu: (g, p, w) => hoofed(g, w, { slim: 1, neck: [[21, -15], [29, -14]], head: [[25, -20], [31, -20], [35, -12], [40, 2], [36, 6], [32, 3], [27, -7]], horns: "gnu", mane: 1, tail: 1, leg: 25 }),
     deer: (g, p, w) => hoofed(g, w, { hump: 0, neck: [[21, -12], [28, -25]], head: [[25, -31], [31, -30], [40, -23], [38, -19], [28, -22]], horns: "deer", leg: 24 }),
     caribou: (g, p, w) => hoofed(g, w, { hump: 2, neck: [[21, -12], [30, -21]], head: [[27, -26], [33, -24], [41, -17], [38, -13], [29, -17]], horns: "antlers", mane: .6, leg: 23 }),
   };
@@ -83,12 +85,13 @@ window.MIGRATIONS = (() => {
     const leg = (x, y, a, bend) => { const k = [x + Math.sin(a) * o.leg * .5, y + Math.cos(a) * o.leg * .5], b = a + bend; g.lineWidth = 4.6; g.beginPath(); g.moveTo(x, y); g.lineTo(...k); g.stroke(); g.lineWidth = 2.9; g.beginPath(); g.moveTo(...k); g.lineTo(k[0] + Math.sin(b) * o.leg * .58, k[1] + Math.cos(b) * o.leg * .58); g.stroke(); };
     const s = w; leg(17, 6, .5 * s, -.35 - .3 * s); leg(14, 6, -.5 * s, -.35 + .3 * s); leg(-17, 5, -.45 * s, .3 - .35 * s); leg(-20, 5, .45 * s, .3 + .35 * s);
     g.save(); g.translate(0, -Math.abs(s) * 1.5);
-    blob(g, [[-26, -9], [-14, -13], [2, -13 - o.hump * .4], [16, -15 - o.hump], [25, -10], [24, 4], [12, 11], [-8, 9], [-23, 8], [-28, 0]]);
+    if (o.slim) blob(g, [[-26, -9], [-16, -11], [0, -14], [13, -20], [23, -19], [27, -9], [23, 2], [12, 8], [-6, 4], [-18, 3], [-25, 4], [-28, -2]]);   // high shoulders, narrow behind
+    else blob(g, [[-26, -9], [-14, -13], [2, -13 - o.hump * .4], [16, -15 - o.hump], [25, -10], [24, 4], [12, 11], [-8, 9], [-23, 8], [-28, 0]]);
     const [a, b] = o.neck; g.lineWidth = 11; g.beginPath(); g.moveTo(a[0] - 3, a[1] + 8); g.lineTo(...b); g.stroke();
     g.beginPath(); o.head.forEach((q, i) => (i ? g.lineTo(...q) : g.moveTo(...q))); g.closePath(); g.lineWidth = 3; g.stroke(); g.fill();
     if (o.mane) { g.lineWidth = 3 * o.mane; g.beginPath(); g.moveTo(b[0] - 3, b[1] + 6); g.lineTo(b[0] - 5, b[1] + 6 + 13 * o.mane); g.moveTo(b[0] - 6, b[1] + 8); g.lineTo(b[0] - 9, b[1] + 7 + 13 * o.mane); g.stroke(); }
     const h = o.head[0];
-    if (o.horns === "gnu") { g.lineWidth = 2.6; g.beginPath(); g.moveTo(h[0] + 1, h[1] + 1); g.quadraticCurveTo(h[0] - 8, h[1] + 1, h[0] - 6, h[1] - 9); g.moveTo(h[0] + 4, h[1] + 1); g.quadraticCurveTo(h[0] + 14, h[1] + 2, h[0] + 10, h[1] - 8); g.stroke(); }
+    if (o.horns === "gnu") { g.lineWidth = 2.8; g.beginPath(); g.moveTo(h[0] + 2, h[1]); g.bezierCurveTo(h[0] - 9, h[1] + 3, h[0] - 11, h[1] - 7, h[0] - 3, h[1] - 11); g.moveTo(h[0] + 4, h[1]); g.bezierCurveTo(h[0] + 14, h[1] + 2, h[0] + 16, h[1] - 7, h[0] + 9, h[1] - 11); g.stroke(); }
     else if (o.horns === "deer") { g.lineWidth = 3.4; g.beginPath(); g.moveTo(h[0], h[1] + 2); g.lineTo(h[0] - 9, h[1] - 3); g.stroke(); g.lineWidth = 2; g.beginPath(); g.moveTo(h[0] + 2, h[1]); g.quadraticCurveTo(h[0] - 5, h[1] - 8, h[0] - 1, h[1] - 16); g.moveTo(h[0] - 1, h[1] - 7); g.lineTo(h[0] + 7, h[1] - 14); g.stroke(); }
     else { g.lineWidth = 2.3; g.beginPath(); g.moveTo(h[0], h[1]); g.bezierCurveTo(h[0] - 14, h[1] - 3, h[0] - 14, h[1] - 14, h[0] - 3, h[1] - 19); g.moveTo(h[0] - 10, h[1] - 8); g.lineTo(h[0] - 15, h[1] - 16); g.moveTo(h[0] - 9, h[1] - 14); g.lineTo(h[0] - 5, h[1] - 12); g.moveTo(h[0] + 3, h[1]); g.quadraticCurveTo(h[0] + 6, h[1] - 7, h[0] + 11, h[1] - 8); g.stroke(); }
     if (o.tail) { g.lineWidth = 2.6; g.beginPath(); g.moveTo(-26, -7); g.quadraticCurveTo(-33, 0, -31, 13); g.stroke(); }
@@ -136,9 +139,11 @@ window.MIGRATIONS = (() => {
     vec2 uv = vec2(lon / (2. * PI) + .5, .5 - lat / PI);
     float across = uKind == 1 ? uScale / cos(lat) : uScale, per = 1. / (2. * PI * across), lod = max(0., log2(float(textureSize(uH, 0).x) * per));
     float land = cubic(uC, uv, max(0., log2(float(textureSize(uC, 0).x) * per))), aa = clamp(uFull * per * .7, .04, .45); land = smoothstep(.5 - aa, .5 + aa, land);
-    float e = max(per * 1.6, 1.5 / 4096.), sl = max(lod, 1.); vec2 d = vec2(e, e * 2.);
+    float e = max(per * 1.6, 1.5 / float(textureSize(uH, 0).x)), sl = max(lod, 1.); vec2 d = vec2(e, e * 2.);
     float h = (cubic(uH, uv, lod) * 255. - 128.45) / 14.;
-    float s = (cubic(uH, uv + vec2(-d.x, -d.y), sl) - cubic(uH, uv + vec2(d.x, d.y), sl)) * 255. / 14.;   // light from the top left
+    // light from the top left; small steps count only in the mountains, or the plains would show the grid of the picture
+    #define SLOPE(d, l) ((cubic(uH, uv - (d), l) - cubic(uH, uv + (d), l)) * 255. / 14.)
+    float s = SLOPE(d, sl), wide = SLOPE(d * 3.5, max(lod, 2.6)) / 2.2; s = mix(wide, s, smoothstep(.10, .45, abs(wide)));
     vec3 life = textureLod(uL, uv, max(0., log2(float(textureSize(uL, 0).x) * per))).rgb;
     float deep = clamp(-h / 7., 0., 1.);
     vec3 sea = mix(vec3(.050, .165, .215), vec3(.014, .046, .086), pow(deep, .62)); sea *= 1. - clamp(s * .55, -.42, .42);
@@ -202,14 +207,14 @@ window.MIGRATIONS = (() => {
   void main() {
     if (uGlow > .5) { float r = length(vP); o = vec4(vC.rgb * vC.a * (.42 * exp(-r * r * 9.) + .16 * exp(-r * 4.)) * smoothstep(1., .7, r), 1.); return; }
     float a = texture(uT, vUv).a, sh = textureLod(uT, vUv, 3.2).a;   // the figure and a soft dark edge around it
-    float k = max(a, sh * .55) * vC.a; o = vec4(mix(vC.rgb, vec3(1.), .38) * a * vC.a, k);
+    float k = max(a, sh * .55) * vC.a; o = vec4(mix(vC.rgb, vec3(1.), .55) * a * vC.a, k);
   }`;
 
   // ---- the data ----------------------------------------------------------------------------------------------------------------------
   // tracks.json: { kinds: { id: [[first day of the year, days per step, [from, to, ...], lon, lat, dlon, dlat, ...]] }: hundredths of a degree;
   // from/to: steps without a position of the tag nearby, bridged in a straight line and drawn fainter } }
   let animals = null, seg = null, nSeg = 0, loading = null;
-  const load = () => (loading ||= Promise.all([d3.json("data/migrations/tracks.json"), ...["land/height4k", APP.phone ? "land/coast4k" : "land/coast8k", "land/life"].map(f => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `data/${f}.webp`; }))])
+  const load = () => (loading ||= Promise.all([d3.json("data/migrations/tracks.json"), ...[APP.phone ? "land/height4k" : "land/height8k", APP.phone ? "land/coast4k" : "land/coast8k", "land/life"].map(f => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `data/${f}.webp`; }))])
     .then(([d, ...pics]) => { read(d); return pics; }).catch(e => { loading = null; throw e; }));
   function read(d) {
     animals = []; const out = [];
@@ -297,7 +302,7 @@ window.MIGRATIONS = (() => {
     if (playing) { day = (day + dt * SPEED * (pick?.slow || 1)) % YEAR; bar.set(Math.floor(day)); }
     beat += dt; dpr = v.dpr;
     let moving = false;
-    for (const k of KINDS) { const to = !pick || pick === k ? 1 : .07; if (Math.abs(glow[k.i] - to) > .004) { glow[k.i] += (to - glow[k.i]) * (dt ? Math.min(1, dt / 160) : 1); moving = true; } }
+    for (const k of KINDS) { const to = !pick || pick === k ? 1 : pick.g === "land" ? 0 : .06; if (Math.abs(glow[k.i] - to) > .004) { glow[k.i] += (to - glow[k.i]) * (dt ? Math.min(1, dt / 160) : 1); moving = true; } }
     gl.viewport(0, 0, v.w, v.h); gl.disable(gl.BLEND); ground(v);
     // the ways
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);   // light on light never burns out
@@ -321,10 +326,11 @@ window.MIGRATIONS = (() => {
       const x = ((day - a.s) % YEAR + YEAR) % YEAR, whole = a.len > 350 ? 1 : Math.min(1, x / 4, (a.len - x) / 4), k = a.k, rim = v.globe ? Math.min(1, Math.max(0, (1.5 - d3.geoDistance(p, [v.lon, v.lat])) * 5)) : 1, alpha = Math.max(0, whole) * glow[k.i] * rim;
       a.x = q[0]; a.y = q[1]; a.on = alpha > .3; a.shown = false;
       if (alpha < .02) { a.vis = 0; continue; }
+      const side = SIDE.has(k.k);
       // where many of a kind sit in one spot only a few are drawn, or it would be one big blot
-      const room = size * k.s * 1.25, full = !v.copies.length || drawn.some(b => b.k === k && Math.hypot(b.x0 - q[0], b.y - q[1]) < (b === a ? 0 : a.vis > .5 ? room * .8 : room));
+      const room = size * k.s * (side ? 1.7 : 1.25), full = !v.copies.length || drawn.some(b => b.k === k && Math.hypot(b.x0 - q[0], b.y - q[1]) < (b === a ? 0 : a.vis > .5 ? room * .8 : room));
       a.vis = a.vis == null || !dt ? +!full : Math.max(0, Math.min(1, a.vis + (full ? -dt : dt) / 260)); a.x0 = q[0]; if (!full) drawn.push(a);
-      const side = SIDE.has(k.k), step = Math.floor(((calm ? .2 : beat / (k.beat || 900)) + a.seed) % 1 * STEPS), ang = a.ang || 0;
+      const step = Math.floor(((calm ? .2 : beat / (k.beat || 900)) + a.seed) % 1 * STEPS), ang = a.ang || 0;
       if (side && Math.abs(Math.sin(ang)) > .15) a.left = Math.sin(ang) < 0;
       for (const cx of copies) {
         const sx = q[0] + cx; if (sx < -60 || sx > v.w + 60 || q[1] < -60 || q[1] > v.h + 60 || n >= MAX) continue;
@@ -344,10 +350,15 @@ window.MIGRATIONS = (() => {
 
   // ---- one name per kind, next to one of its animals ------------------------------------------------------------------------------------------
   const tags = document.createElement("div"); tags.id = "mig-names"; tags.hidden = true; tags.setAttribute("aria-hidden", "true");
-  let boxes = [], boxesAt = 0;
+  let boxes = [], boxesAt = 0, marks = [], spotsOf = null;
   function names(v) {
     if (performance.now() - boxesAt > 600) { boxesAt = performance.now(); const b = L.cv.getBoundingClientRect(); boxes = [bar, note, document.getElementById("legend"), document.getElementById("card")].filter(e => e && !e.hidden).map(e => e.getBoundingClientRect()).filter(r => r.width).map(r => [r.left - b.left, r.top - b.top, r.width, r.height]); }
     const taken = [], small = v.W < 760, top = small ? 74 : 64;
+    if (spotsOf !== pick) { spotsOf = pick; for (const e of tags.querySelectorAll("i")) e.remove(); marks = pick ? (PLACES[pick.id] || []).map(([n, x, y]) => { const el = document.createElement("i"); el.textContent = n; tags.append(el); return { el, at: [x, y] }; }) : []; }
+    for (const m of marks) {
+      const q = v.at(m.at), x = q && q[0] / dpr, y = q && q[1] / dpr, see = q && x > 4 && x < v.W - 60 && y > top && y < v.H - 20 && !boxes.some(t => x < t[0] + t[2] + 6 && x + 80 > t[0] && y < t[1] + t[3] + 8 && y + 8 > t[1]);
+      m.el.style.opacity = see ? 1 : 0; if (see) { m.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; taken.push([x - 4, y - 8, m.w ||= m.el.offsetWidth + 8]); }
+    }
     for (const k of KINDS) {
       const el = k.tag, off = () => { if (el.style.opacity !== "0") el.style.opacity = 0; };
       if (pick && pick !== k) { k.lead = null; off(); continue; }
@@ -373,7 +384,7 @@ window.MIGRATIONS = (() => {
       if (APP.state.selected || APP.state.part) APP.select(null);
       APP.stopSpin?.();
       note.innerHTML = `<button type="button" class="card-close" data-mig="" aria-label="Show all animals">×</button><header>${icon(k)}<div><h2>${esc(k.n)}</h2>${k.d ? `<p>${esc(k.d)}</p>` : ""}</div></header><p>${esc(k.t)}</p><p class="mig-count">${k.list?.length || 0} tracked animals${k.who ? ` · ${esc(k.who)}` : ""}</p>`;
-      if (fly && k.at) APP.flyTo(k.at, k.zoom || 1, { max: 12 });
+      if (fly && k.at) APP.flyTo(k.at, k.zoom || 1, { max: 22 });
       if (matchMedia("(max-width: 760px)").matches) window.PANEL?.set(false);
     }
     APP.legend(); L.frame(16); if (!L.running) { L.run(true); setTimeout(() => { if (!playing && calm) L.run(false); }, 900); }
@@ -419,12 +430,14 @@ window.MIGRATIONS = (() => {
   MODES.push({
     id: "migrations", noRows: true, quiet: true, noNames: true, anywhere: true, label: "Migrations", title: "Animals on their way through the year",
     legend: [{ key: "l", label: "Land", color: "#24313a" }], classify: c => (c ? "l" : null), value: c => c.subregion || c.region || null,
-    get keyRows() { return GROUPS.map(([g, t], i) => ({ key: g, label: t, color: KINDS.find(k => k.g === g)?.c || "transparent", n: 3 - i })); },
+    keyRows: KINDS.map((k, i) => ({ key: k.id, label: k.short || k.n, color: k.c, n: { humpback: 50, stork: 49, gnu: 48, tern: 47 }[k.id] || 30 - i })),
     get header() { return `<div class="mig-key">${GROUPS.map(([g, t]) => { const l = KINDS.filter(k => k.g === g); return l.length ? `<h3>${t}</h3><div>${l.map(k => `<button type="button" data-mig="${k.id}" aria-pressed="${pick === k}">${icon(k)}<span>${esc(k.short || k.n)}</span></button>`).join("")}</div>` : ""; }).join("")}</div>`; },
     hover(ll, c) { const a = pointer && under(pointer); return a ? `<strong>${esc(a.k.n)}</strong><br><span class="tt-value">${a.k.d ? esc(a.k.d) : "Tap for its story"}</span>` : null; },
-    note: "NOTE",
+    note: "Every line is the real way of one animal that carried a small tag, and every figure is that animal on this day of the year. The tags were worn in different years since 1991. They are laid over one another, so the map shows one typical year and not a single one. The figures are far bigger than the animals, and where many sit together only some are drawn. A very faint piece of line means the tag was silent for more than three days, so the way in between is a guess. The terns and petrels carried tags that only measure daylight. Their places can be off by 200 km. The brighter the ground, the longer the day there. These are the animals with open data, not all that travel: many famous journeys are missing.",
   });
-  if (window.MAP_INFO) MAP_INFO.migrations = { what: "WHAT", src: "SRC", url: "", ed: "", taken: "2026-12-27" };
+  if (window.MAP_INFO) MAP_INFO.migrations = { what: "The ways of tracked animals through the year, 18 kinds.",
+    src: "Movebank Data Repository: storks (Berthold et al. 2022), ospreys (Martell & Douglas 2019), cuckoos (Thorup et al. 2020), turkey vultures (Bildstein et al. 2016), curlews (Lilleyman et al. 2021), petrels (Clay & Brooke 2024), loggerheads (Okuyama et al. 2022), eastern Australian humpbacks (Andrews-Goff et al. 2023), wildebeest (Stabach et al. 2020), caribou (Seip & Price 2019), mule deer (Wilde et al. 2026), all CC0; cranes (Ilyashenko et al. 2024, CC BY 4.0, shortened and smoothed). Arctic terns: Alerstam et al. 2019, Dryad (CC0). Godwits and sandpipers: US Geological Survey, Alaska Science Center (public domain). Elephant seals, albatrosses and other humpbacks: Retrospective Analysis of Antarctic Tracking Data, Ropert-Coudert et al. 2020, SCAR (CC BY 4.0, shortened and smoothed). Leatherbacks: Luschi et al. 2006, OBIS-SEAMAP (CC BY 4.0, shortened and smoothed). Heights and depths: NOAA ETOPO1",
+    url: "https://datarepository.movebank.org/", ed: "Tags worn since 1991, one year per animal", taken: "2026-12-27" };
   if (window.V10?.ALIAS) for (const w of ["animals", "animal", "migration", "migrations", "whales", "whale", "birds", "wildebeest", "storks", "turtles", "wildlife"]) V10.ALIAS[w] = "migrations";
 
   return { choose: id => choose(byId.get(id) || null), KINDS, get day() { return day; }, set day(v) { day = v; bar.set(Math.floor(v)); L.frame(); }, play, get animals() { return animals; }, layer: L };
