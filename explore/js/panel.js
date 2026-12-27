@@ -1,7 +1,7 @@
 /* v0.15: the frame of the legend. Computers: a box at the bottom left. Phones: a panel along the bottom edge that shows the
    map's name, "All maps" (both open the list of maps, with your own maps at its top) and one colour bar; pull it up, or tap
    it, for the whole legend and the maps that belong together; push it down and only the line with the name is left.
-   On every screen it can go away altogether (x, or push it down once more): then a small button with the map's name is left. The class
+   On every screen it can go away altogether (the arrow, or push it down once more): then a small button with the map's name is left. The class
    "open" on #legend says whether it is pulled up. Loaded before app.js, which fills it (renderLegend). */
 window.PANEL = (() => {
   const esc = s => Card.esc(s);
@@ -12,13 +12,13 @@ window.PANEL = (() => {
     info: ico('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.7v.1"/>'),
     regions: ico('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 13l6-2 4 2.5 6-3M10 11l1.5-7M14 13.5L13 20"/>'),
     maps: ico('<rect x="4.5" y="4.5" width="6" height="6" rx="1.5"/><rect x="13.5" y="4.5" width="6" height="6" rx="1.5"/><rect x="4.5" y="13.5" width="6" height="6" rx="1.5"/><rect x="13.5" y="13.5" width="6" height="6" rx="1.5"/>'),
-    close: ico('<path d="M7 7l10 10M17 7L7 17"/>'),
+    down: ico('<path d="M7 10l5 5 5-5"/>'),
     pen: ico('<path d="M5 19l1-4L16 5l3 3L9 18z"/>'),
   };
   el.innerHTML = `<button type="button" class="lg-grip" aria-expanded="false" aria-label="Show the whole legend"></button>
-    <div class="lg-head"><h2></h2><p class="lg-sub"></p><div class="lg-side"><span class="lg-star"></span><button type="button" class="lg-all" aria-label="All maps" aria-haspopup="true">${ICON.maps}<span>All maps</span></button><button type="button" class="lg-hide" title="Hide this box" aria-label="Hide the map info">${ICON.close}</button></div></div>
+    <div class="lg-head"><h2></h2><p class="lg-sub"></p><div class="lg-side"><span class="lg-star"></span><button type="button" class="lg-all" aria-label="All maps" aria-haspopup="true">${ICON.maps}<span>All maps</span></button><button type="button" class="lg-hide" title="Hide this box" aria-label="Hide the map info">${ICON.down}</button></div></div>
     <div class="lg-key" aria-hidden="true"></div><div class="lg-body"></div>
-    <button type="button" class="lg-show" title="Show the map info">${ICON.info}<span></span></button>`;
+    <button type="button" class="lg-show" title="Show the map info"><span></span></button>`;
   const $ = s => el.querySelector(s), grip = $(".lg-grip"), headEl = $(".lg-head"), keyEl = $(".lg-key"), body = $(".lg-body"), side = $(".lg-side");
 
   // ---- name and subtitle ----------------------------------------------------------------------------------------------
@@ -29,12 +29,19 @@ window.PANEL = (() => {
     if (t.startsWith(name + " · ")) t = t.slice(name.length + 3);
     return t === name ? "" : t.charAt(0).toUpperCase() + t.slice(1);
   }
+  // the small button that is left when the box is away: the name with its subtitle, as long as that stays short
+  function awayText(n, sub) {
+    const s = sub.replace(/\p{RI}/gu, "").trim();   // without the flag
+    if (!s) return esc(n);
+    if (s.toLowerCase().includes(n.toLowerCase())) return esc(s.length <= 35 ? s : n);
+    return n.length + s.length <= 32 ? `${esc(n)}<i> · ${esc(s)}</i>` : esc(n);
+  }
   function head(m, star) {
-    const n = nameOf(m), h = $("h2"), html = mq.matches ? `<button type="button" class="lg-pick" aria-haspopup="true">${esc(n)}<i aria-hidden="true">▾</i></button>` : esc(n);
+    const n = nameOf(m), sub = subOf(m, n), h = $("h2"), html = mq.matches ? `<button type="button" class="lg-pick" aria-haspopup="true">${esc(n)}<i aria-hidden="true">▾</i></button>` : esc(n);
     if (h.innerHTML !== html) h.innerHTML = html;
-    $(".lg-sub").innerHTML = esc(subOf(m, n));
+    $(".lg-sub").innerHTML = esc(sub);
     $(".lg-star").innerHTML = star;
-    $(".lg-show span").textContent = n; $(".lg-show").setAttribute("aria-label", `Show the map info: ${n}`);
+    $(".lg-show span").innerHTML = awayText(n, sub); $(".lg-show").setAttribute("aria-label", `Show the map info: ${n}`);
     el.classList.toggle("monthly", !!m.monthly);
   }
 
