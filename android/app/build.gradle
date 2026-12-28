@@ -19,8 +19,8 @@ android {
         applicationId "eu.cestmalte.travelatlas"
         minSdk 23
         targetSdk 36
-        versionCode 8                // must go up for every Play upload
-        versionName "0.8.0"
+        versionCode 14               // must go up for every Play upload
+        versionName "0.14.13"
 
         manifestPlaceholders = [
             hostName: twa.host,
