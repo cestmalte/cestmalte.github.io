@@ -6,15 +6,17 @@
 Sources, all of them free for commercial use with credit:
 - World Bank, World Development Indicators (CC BY 4.0): WB below. Quarterly Public Sector Debt (CC BY 4.0): general government
   debt. International Comparison Program 2021 (CC BY 4.0): price level of restaurants and hotels, of alcoholic drinks.
+- CEPII, BACI (Etalab Open Licence 2.0): goods traded between countries, worked out from UN Comtrade; --fetch-trade downloads it
 - CIA World Factbook, last edition of early 2026 (public domain), from github.com/factbook/factbook.json (CC0)
 - Wikipedia (CC BY-SA 4.0), December 2026: conscription, voting age -> typed in below
 Left out on purpose: IMF (commercial use needs permission), WHO's own files, Numbeo, SIPRI (all restrict commercial use)."""
-import collections, concurrent.futures, html, io, json, pathlib, re, sys, tarfile, time, urllib.request
+import collections, concurrent.futures, csv, html, io, json, pathlib, re, shutil, sys, tarfile, tempfile, time, urllib.request, zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 IN = ROOT / "data/input/facts"
 ENT = json.loads((ROOT / "data/core/entities.json").read_text())
 IDS = [e["id"] for e in ENT]
+NAME = {e["id"]: e["name"] for e in ENT}
 CORE = json.loads((ROOT / "data/core/countries.json").read_text())["countries"]
 API = "https://api.worldbank.org/v2/"
 
@@ -32,6 +34,48 @@ HELP = ["ST.INT.ARVL", "ST.INT.RCPT.CD", "SP.POP.TOTL", "NY.GDP.MKTP.CD", "NY.GN
         "PA.NUS.PRVT.PP", "PA.NUS.FCRF"]
 DEBT = ["DP.DOD.DLD1.CR.GG.Z1", "DP.DOD.DLD1.CR.CG.Z1"]          # general government first, central government if there is nothing else
 ICP = {"restaurants": "1111000", "alcohol": "1102100"}           # price level, world = 100
+
+
+# ---- who buys the exports: BACI ----------------------------------------------------------------------------------------
+BACI, TRADE_YEAR = "BACI_HS22_V202601", 2023   # 2024 still lacks the reports of the Emirates, and with them most African gold
+EU = "AUT BEL BGR HRV CYP CZE DNK EST FIN FRA DEU GRC HUN IRL ITA LVA LTU LUX MLT NLD POL PRT ROU SVK SVN ESP SWE".split()
+
+def fetch_trade():
+    """Value of all goods from country to country in million US dollars (about 500 MB to download, 200 KB stay)"""
+    with tempfile.TemporaryDirectory() as tmp:
+        f = pathlib.Path(tmp) / "baci.zip"
+        with urllib.request.urlopen(f"https://www.cepii.fr/DATA_DOWNLOAD/baci/data/{BACI}.zip", timeout=120) as r, f.open("wb") as to:
+            shutil.copyfileobj(r, to)
+        z = zipfile.ZipFile(f)
+        find = lambda part: next(n for n in z.namelist() if part in n)
+        rows = csv.DictReader(io.TextIOWrapper(z.open(find("country_codes")), "utf-8"))
+        iso = {r["country_code"]: (r["country_iso3"].replace("S19", "TWN"), r["country_name"]) for r in rows}   # the UN files Taiwan under "Other Asia"
+        sums = collections.Counter()
+        with z.open(find(f"_Y{TRADE_YEAR}_")) as lines:   # t,i,j,k,v,q
+            next(lines)
+            for line in lines:
+                _, i, j, _, v, _ = line.split(b",")
+                sums[i, j] += float(v)
+    out = collections.defaultdict(dict)
+    for (i, j), v in sums.items():
+        if v >= 500:   # thousand dollars
+            out[iso[i.decode()][0]][iso[j.decode()][0]] = round(v / 1000, 1)
+    names = {code: name for code, name in iso.values()}
+    (IN / "trade.json").write_text(json.dumps({"year": TRADE_YEAR, "names": names, "exports": out}, separators=(",", ":"), ensure_ascii=False))
+
+SHORT = {"USA": "USA", "ARE": "UAE", "GBR": "UK", "COD": "DR Congo", "KOR": "South Korea", "HKG": "Hong Kong", "RUS": "Russia", "TUR": "Turkey"}
+def customer(i, trade):
+    """[biggest buyer, year, %, share of the EU, biggest buyer if the EU counts as one country, its %]; for EU members the EU means the other 26"""
+    to = {j: v for j, v in trade["exports"].get(i, {}).items() if j != i}
+    if not to:
+        return None
+    name = lambda j: SHORT.get(j) or NAME.get(j) or trade["names"][j]
+    total, eu = sum(to.values()), sum(v for j, v in to.items() if j in EU)
+    pct = lambda v: round(v / total * 100)
+    a = max(to, key=to.get)
+    rest = max((j for j in to if j not in EU), key=to.get, default=None)
+    b = ("EU", eu) if rest is None or eu >= to[rest] else (name(rest), to[rest])
+    return [name(a), trade["year"], pct(to[a]), pct(eu), b[0], pct(b[1])]
 
 
 # ---- download --------------------------------------------------------------------------------------------------------
@@ -150,6 +194,9 @@ EXPORT = [("Oil, gas and coal", "petroleum|natural gas|coal|lignite|petroleum co
 def main():
     if "--fetch" in sys.argv:
         fetch()
+    if "--fetch-trade" in sys.argv:
+        fetch_trade()
+    trade = json.loads((IN / "trade.json").read_text())
     W, P, FB = (json.loads((IN / f).read_text()) for f in ("worldbank.json", "icp2021.json", "factbook.json"))
     out = {i: {} for i in IDS}
     last = lambda ind, i, skip=(): max(((y, v) for y, v in W[ind].get(i, {}).items() if y not in skip), default=(None, None))
@@ -203,7 +250,7 @@ def main():
         t = first("customers")[1]
         m = re.match(r"([A-Z][^%\d]*?) ([\d.]+)%.*?\((\d{4})", t)
         if m:
-            o["customer"] = [{"United States": "USA"}.get(m[1], re.sub(r", The$", "", m[1])), int(m[3]), round(float(m[2]))]
+            o["customer"] = customer(i, trade) or [{"United States": "USA"}.get(m[1], re.sub(r", The$", "", m[1])), int(m[3]), round(float(m[2]))]
         m = re.match(r"\d+", fb.get("unesco", {}).get("total World Heritage Sites", ""))
         o["unesco"] = [(int(m[0]) if m else 0) + SITES_2026.count(i), 2026]
         t = fb.get("peak", {}).get("highest point", "")

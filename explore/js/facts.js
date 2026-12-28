@@ -111,6 +111,8 @@
   workMap("coffee", "Coffee", "a cappuccino in a café", [10, 20, 40, 90], ["Under 10 minutes", "10–20 minutes", "20–40 minutes", "40–90 minutes", "Over 90 minutes"]);
   workMap("beer", "Beer", "half a litre of beer in a bar", [15, 30, 60, 150], ["Under 15 minutes", "15–30 minutes", "30–60 minutes", "1–2.5 hours", "Over 2.5 hours"]);
 
+  const EU = new Set("AUT BEL BGR HRV CYP CZE DNK EST FIN FRA DEU GRC HUN IRL ITA LVA LTU LUX MLT NLD POL PRT ROU SVK SVN ESP SWE".split(" "));
+
   // ---- categories --------------------------------------------------------------------------------------------------------------
   const kinds = (id, label, title, legend, say, info, more = {}) => add(id, {
     label, title, legend: legend.map(([key, l, color]) => ({ key, label: l, color })),
@@ -124,10 +126,37 @@
     ["Medicine and chemicals", "Medicine and chemicals", "var(--hue-aqua)"], ["Something else", "Something else", "var(--cat-other)"]],
     r => `Mostly ${r[2]}${year(r)}`, { what: "The kind of goods the country earns most with abroad.", ...CIA("Exports, commodities", "Mostly 2023") },
     { note: "The colour follows the single biggest item. For small islands that can be ships that only sail under their flag, or fuel for passing ships.", mode: { detail: c => of(c, "exports")[2].split(", ")[0] } });
-  const BUYERS = [["China", "var(--hue-red)"], ["USA", "var(--hue-blue)"], ["Germany", "var(--hue-saffron)"], ["UAE", "var(--hue-green)"], ["Switzerland", "var(--hue-magenta)"], ["India", "var(--hue-orange)"], ["Italy", "var(--hue-aqua)"], ["Thailand", "var(--hue-violet)"]];
-  kinds("customer", "Biggest customer", "The country that buys most of its exports", [...BUYERS.map(([k, col]) => [k, k === "UAE" ? "Emirates" : k, col]), ["other", "Another country", "var(--cat-other)"]],
-    r => `${r[0] === "UAE" ? "The Emirates buy" : `${r[0]} buys`} ${r[2]}% of the exports${year(r)}`, { what: "Which country buys most of what this country sells abroad.", ...CIA("Exports, partners", "Mostly 2023") },
-    { key: r => (BUYERS.some(b => b[0] === r[0]) ? r[0] : "other"), note: "The Emirates and Switzerland are on top in many countries because they buy the gold.", mode: { detail: c => (BUYERS.some(b => b[0] === of(c, "customer")[0]) ? "" : of(c, "customer")[0]) } });
+  // two ways to look at it: single countries, or the EU counted as one customer
+  const BUYERS = [["EU", "#1f3f94"], ["China", "var(--hue-red)"], ["USA", "var(--hue-blue)"], ["Germany", "var(--hue-saffron)"], ["UAE", "var(--hue-green)"], ["Switzerland", "var(--hue-magenta)"], ["India", "var(--hue-orange)"], ["Italy", "var(--hue-aqua)"], ["Thailand", "var(--hue-violet)"]];
+  const NAMES = { EU: "European Union", UAE: "Emirates" }, shown = n => BUYERS.some(b => b[0] === n);
+  let asOne = false; try { asOne = localStorage.getItem("atlas.customer") === "eu"; } catch { /* private mode */ }
+  const buyer = c => { const r = of(c, "customer"); return !r ? null : asOne ? (r[4] ? [r[4], r[5]] : null) : [r[0], r[2]]; };
+  add("customer", {
+    label: "Biggest customer", legend: BUYERS.map(([key, color]) => ({ key, label: NAMES[key] || key, color })).concat({ key: "other", label: "Another country", color: "var(--cat-other)" }),
+    classify: c => { const b = buyer(c); return b && (shown(b[0]) ? b[0] : "other"); },
+    value: c => {
+      const r = of(c, "customer"), b = buyer(c); if (!b) return null;
+      const eu = asOne ? b[0] !== "EU" && `the EU ${r[3]}%` : r[3] != null && `the EU as a whole ${r[3]}%`;
+      const who = b[0] === "EU" ? (EU.has(c.id) ? "The other EU countries buy" : "The EU buys") : b[0] === "UAE" ? "The Emirates buy" : `${b[0]} buys`;
+      return `${who} ${b[1]}% of the exports${eu ? `, ${eu}` : ""} (${r[1]})`;
+    },
+    detail: c => { const b = buyer(c); return shown(b[0]) ? `${b[1]}%` : `${b[0]} ${b[1]}%`; },
+    note: "Goods only, no services. For EU countries the EU means the other 26 members. The Emirates and Switzerland are on top in many countries because they buy the gold.",
+  }, { what: "Who buys most of what this country sells abroad.", src: "CEPII, BACI (Etalab Open Licence 2.0), based on UN Comtrade", url: "https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37", ed: "2023, the newest year in which all big buyers have reported" });
+  function applyCustomer() {
+    const m = MODES.find(x => x.id === "customer");
+    m.title = asOne ? "Who buys most of its exports, the EU counted as one" : "The country that buys most of its exports";
+    m.header = `<div class="seg" role="group" aria-label="How to count the EU">${[[false, "Single countries"], [true, "EU as one"]].map(([v, t]) =>
+      `<button type="button" data-customer="${v ? "eu" : "single"}" class="${v === asOne ? "on" : ""}" aria-pressed="${v === asOne}">${t}</button>`).join("")}</div>`;
+  }
+  applyCustomer();
+  document.addEventListener("click", ev => {
+    const b = ev.target.closest?.("[data-customer]"); if (!b || (b.dataset.customer === "eu") === asOne) return;
+    asOne = !asOne; try { localStorage.setItem("atlas.customer", b.dataset.customer); } catch { /* private mode */ }
+    applyCustomer();
+    if (APP.state.highlight) APP.state.highlight = null;   // the highlighted buyer may not exist in the other view
+    window.APP?.refresh();
+  });
   kinds("drink", "Favourite drink", "What most of the alcohol is drunk as", [["beer", "Beer", "var(--hue-saffron)"], ["wine", "Wine", "#9c2745"], ["spirits", "Spirits", "var(--hue-blue)"], ["other", "Something local", "var(--hue-green)"], ["dry", "Hardly any alcohol", "var(--cat-other)"]],
     (r, l) => (r[0] === "dry" ? "Hardly any alcohol is drunk" : `${l} · ${r[2]}% of all alcohol`) + year(r), { what: "Whether people drink most of their alcohol as beer, wine or spirits.", ...CIA("Alcohol consumption", "2019") },
     { note: "Counted in pure alcohol. “Something local” is for example palm wine, banana beer, sorghum beer or rice wine." });
