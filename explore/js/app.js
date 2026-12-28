@@ -1301,7 +1301,7 @@
       }
       if (!d) return null;
       const id = d.properties.id, z = ZONED.has(id) ? zoneShapes.find(x => x.properties.id === id && d3.geoContains(x, ll)) : null;
-      return { id, zoned: !!z, jan: z ? z.properties.jan : COUNTRIES[id]?.utc_jan };
+      return { id, zoned: !!z, jan: z ? z.properties.jan : COUNTRIES[id]?.utc_jan, jul: z ? z.properties.jul : COUNTRIES[id]?.utc_jul };
     },
     // glide to a place (Google Maps style: out, across, in)
     flyTo(ll, k = 4, { jump = false, max = 3 } = {}) {   // max: how close the globe may come; v0.12: jump = be there at once (used when the site opens)

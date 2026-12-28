@@ -146,9 +146,21 @@ window.SEARCH = (() => {
     const cs = parts.map(best); if (cs.some(c => !c) || new Set(cs).size < cs.length) return null;
     return { type: "action", label: "Compare " + cs.map(c => COUNTRIES[c.id].name).join(", ").replace(/, ([^,]*)$/, " and $1"), run: () => COMPARE.open(cs.map(c => c.id)), s: 190 };
   }
+  // a city that isn't a capital: the zone it lies in, for countries with several; nothing when that isn't certain
+  const ISLE = { Madeira: "Atlantic/Madeira", Azores: "Atlantic/Azores", "Easter Island": "Pacific/Easter", "Galápagos Islands": "Pacific/Galapagos" };   // too small for the zone shapes
+  function cityTime(w) {
+    if (C.some(c => c.name === w || c.cap === w || c.keys.includes(w))) return null;
+    const p = EXTRA.filter(p => p.ll && p.id && !p.part).map(p => ({ p, s: Math.max(hit(w, p.name), ...(p.keys || []).map(k => hit(w, k) * .9)) })).filter(x => x.s >= (w.length > 3 ? 70 : 100)).sort((x, y) => y.s - x.s || y.p.pop - x.p.pop)[0]?.p;
+    if (!p) return null;
+    const x = COUNTRIES[p.id], z = X2.zones(p.id); let tz = ISLE[p.label] || x.tz;
+    if (z.length > 1 && !ISLE[p.label]) { const at = APP.placeAt(p.ll); tz = at?.zoned && at.id === p.id && z.find(([a, b]) => a === at.jan && b === at.jul)?.[2]; }
+    return tz ? { type: "time", id: p.id, ll: p.ll, place: p, label: `${GLANCE.clock({ ...x, tz })} in ${p.label}`, s: 180 } : null;
+  }
   // "time in tokyo", "japan time": the clock there
   function timeIn(q) {
-    const w = q.match(/^(?:what )?(?:time|clock)(?: is it)?(?: in)? (.+)$/)?.[1] || q.match(/^(.+) time$/)?.[1], c = w && best(w); if (!c) return null;
+    const w = q.match(/^(?:what )?(?:time|clock)(?: is it)?(?: in)? (.+)$/)?.[1] || q.match(/^(.+) time$/)?.[1]; if (!w) return null;
+    const city = cityTime(w); if (city) return city;
+    const c = best(w); if (!c) return null;
     const x = COUNTRIES[c.id], t = GLANCE.clock(x); if (!t) return null;
     return { type: "time", id: c.id, label: `${t} in ${x.capital && !x.capital.includes(",") ? x.capital : x.name}`, s: 180 };
   }
@@ -255,6 +267,7 @@ window.SEARCH = (() => {
       if (!o) return;
       input.value = ""; close(); input.blur();
       if (o.type === "money" && !o.id) return;
+      if (o.place) o = o.place;   // the time in a city: go to that city
       if (o.type === "map") return APP.setMode(o.id);
       if (o.type === "action") return o.run();
       if (o.type === "answer") {
