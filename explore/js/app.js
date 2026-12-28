@@ -1078,8 +1078,8 @@
     writeHash();
   }
   cardEl.addEventListener("click", ev => { if (ev.target.closest(".card-close")) select(null); });
-  // v0.15: phones open the map list from the bottom panel: the map's name or "All maps"
-  legendEl.addEventListener("click", ev => { if (ev.target.closest(".lg-pick, .lg-all")) { ev.stopPropagation(); openPanel(true); } });
+  // v0.15: phones open the map list from the bottom panel ("All maps")
+  legendEl.addEventListener("click", ev => { if (ev.target.closest(".lg-all")) { ev.stopPropagation(); openPanel(true); } });
   svg.on("click", ev => { if (state.mode.click && !ev.target.closest?.(".country, .dot, .wonder, use")) { state.mode.click(evLonLat(ev), ev); return; } if (atSea(ev) && touched() && pinInfo(ev, null)) return; if (ev.target === svg.node() || ev.target.classList.contains("sphere")) select(null); });
 
   // Mode picker
@@ -1116,7 +1116,11 @@
   modeSelect.classList.add("visually-hidden");
   modeSelect.after(pickBtn);
   document.body.appendChild(panel);
+  // v0.17.2: on phones "All maps" is written out until someone has opened the list once, then the symbol alone is enough
+  const KNOWN = "atlas.allmaps", known = () => document.documentElement.classList.add("maps-known");
+  try { if (localStorage.getItem(KNOWN)) known(); } catch { /* private mode */ }
   function openPanel(open) {
+    if (!open && !panel.hidden) { known(); try { localStorage.setItem(KNOWN, "1"); } catch { /* private mode */ } }
     if (open) { fillPanel(); updatePicker(); panel.scrollTop = 0; }
     panel.hidden = !open;
     pickBtn.setAttribute("aria-expanded", open);
@@ -1143,7 +1147,7 @@
   document.addEventListener("click", ev => { if (ev.target.closest?.("[data-settings]")) openPanel(false); });
   function updatePicker() {
     const fam = FAMILIES.familyOf(state.mode.id)?.key;
-    pickBtn.innerHTML = `<span class="mode-name">${Card.esc(isMobile() ? FAMILIES.familyOf(state.mode.id)?.label || state.mode.label : FAMILIES.nameOf(state.mode.id))}</span><span class="caret" aria-hidden="true">▾</span>`;
+    if (!pickBtn.firstChild) pickBtn.innerHTML = `${PANEL.ICON.maps}<span>All maps</span>`;
     panel.querySelectorAll("button[data-id]").forEach(b => b.classList.toggle("on", b.dataset.id === state.mode.id || (!!fam && b.dataset.fam === fam)));
   }
   function setMode(id) {
