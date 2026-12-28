@@ -8,21 +8,10 @@ window.EXPLORE = (() => {
     try { await navigator.clipboard.writeText([text, url].filter(Boolean).join("\n")); V10.toast(url && !text ? "Link copied" : "Copied"); } catch { prompt("Copy this:", url || text); }
   }
 
-  // ---- surprise me: somewhere you haven't been, and not somewhere official advice says to stay away from ----
-  let last = [];
-  function surprise() {
-    const risk = MODES.find(m => m.id === "risk"), safe = c => !["4", "3", "1s"].includes(risk?.classify(c));
-    const all = Object.values(COUNTRIES).filter(c => !c.visited && c.id !== PROFILE.data.home && !last.includes(c.id) && safe(c));
-    const c = all[Math.floor(Math.random() * all.length)];
-    if (!c) return V10.toast("You've seen them all. Impressive!");
-    last = [c.id, ...last].slice(0, 40);
-    if (window.SHEET?.state) APP.select(null);
-    APP.select(c.id, { zoomIn: true });
-    const b = SEASON.best(c)?.text;
-    V10.toast(`How about ${c.name}?${b && b !== "No ideal month" ? ` Best months in ${c.climate.city}: ${b}.` : ""}`);
-  }
+  // ---- surprise me: a surprising place or story (js/surprise.js); the key R does it too ----
+  const surprise = () => SURPRISE.show();
   document.addEventListener("keydown", ev => {
-    if (ev.metaKey || ev.ctrlKey || ev.altKey || ev.key.toLowerCase() !== "r" || ev.target.closest?.("input, select, textarea, dialog") || window.MAP_CLICK) return;
+    if (ev.metaKey || ev.ctrlKey || ev.altKey || ev.key.toLowerCase() !== "r" || ev.target.closest?.("input, select, textarea, dialog") || window.MAP_CLICK || document.body.classList.contains("quiz-on")) return;
     // "r" is also part of nothing else typed on the map (the hidden words are "malte" and "pride")
     if (Date.now() - typedAt < 900) return;
     surprise();

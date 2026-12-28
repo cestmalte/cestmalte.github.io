@@ -256,3 +256,11 @@ html.page-zoomed :is(#map, .ts-shape, .lg-head, .lg-key, .pc) { touch-action: ma
   .hstory.night-sight { bottom: calc(72px + env(safe-area-inset-bottom)); max-height: 54dvh; } .hstory.night-sight.list { max-height: 62dvh; }
   .night-sight:not(.list) { padding-bottom: 0; } .night-sight .hs-nav { position: sticky; bottom: 0; margin-top: 4px; padding: 10px 0 14px; background: var(--panel); }   /* Next is always in reach */
 }
+
+/* v0.18.10: "Surprise me" (js/surprise.js) */
+.surprise .hs-nav button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; } .surprise h2 { padding-right: 34px; }
+.surprise .sp-more { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .surprise .next { flex: none; }
+body.surprise-on :is(#mig-note, .jr-story) { display: none; }
+.surprise-ring { pointer-events: none; } .surprise-ring circle { r: calc(15px / var(--zk, 1)); fill: none; stroke: var(--red); stroke-width: 2.5px; vector-effect: non-scaling-stroke; }
+.surprise-ring path { fill: none; stroke: var(--ink); stroke-width: 2.6px; stroke-linejoin: round; vector-effect: non-scaling-stroke; } .surprise-ring .fill { fill: var(--red); fill-opacity: .16; stroke: var(--red); stroke-width: 1.4px; } .surprise-ring .wide { stroke: var(--red); stroke-width: 2.5px; }
+@media (max-width: 760px) { body:not(.has-year-bar, .hist-on) .hstory.surprise { bottom: calc(10px + env(safe-area-inset-bottom)); } body.hist-on .hstory.surprise { bottom: 116px; } }

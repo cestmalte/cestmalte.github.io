@@ -30,17 +30,20 @@ window.NIGHTSIGHTS = (() => {
     box.innerHTML = `${X}<h2>Things to see</h2><div>${LIST.map((s, i) => `<button type="button" data-sight="${i}"><i style="background:${s.c}"></i><span><b>${esc(s.t)}</b><small>${esc(s.sub)}</small></span></button>`).join("")}</div>`;
     open();
   }
+  // the place lands in the middle of what the boxes leave free (js/surprise.js uses it too)
+  function fly(box, ll, wide) {
+    const m = document.getElementById("map").getBoundingClientRect(), b = box.getBoundingClientRect(), top = Math.max(0, document.querySelector(".topbar").getBoundingClientRect().bottom - m.top);
+    const key = document.getElementById("legend").getBoundingClientRect(), x = !small() && key.width > 200 && b.left - key.right > 320 ? key.right - m.left : 0;   // the map's description on the left
+    const w = small() ? m.width : b.left - m.left - x, h = (small() ? b.top - m.top : m.height) - top;
+    APP.flyInto(ll, wide, [x + w / 2, top + h / 2], Math.min(w, h));
+  }
   function go(i) {
     const s = LIST[i], n = LIST.length; at = i;
     box.className = "hstory night-sight";
     box.innerHTML = `${X}<p class="hs-of">Things to see<span>${i + 1} of ${n}</span></p><div class="hs-dots">${LIST.map((q, j) => `<button type="button" data-sight="${j}" class="${j === i ? "on" : j < i ? "done" : ""}" aria-label="${esc(q.t)}"></button>`).join("")}</div>
       <h2><small>${esc(s.sub)}</small>${esc(s.t)}</h2><p>${esc(s.d)}</p>      <div class="hs-nav"><button type="button" data-sight="${i - 1}" ${i ? "" : "disabled"}>Back</button>${s.from ? `<button type="button" class="ns-again" data-sight="again" title="Play ${s.from} to ${s.y} again" aria-label="Play ${s.from} to ${s.y} again">${AGAIN}</button>` : ""}<button type="button" class="next" data-sight="${i < n - 1 ? i + 1 : "list"}">${i < n - 1 ? "Next" : "All places"}</button></div>`;
     open();
-    // the place lands in the middle of what the boxes leave free
-    const m = document.getElementById("map").getBoundingClientRect(), b = box.getBoundingClientRect(), top = Math.max(0, document.querySelector(".topbar").getBoundingClientRect().bottom - m.top);
-    const key = document.getElementById("legend").getBoundingClientRect(), x = !small() && key.width > 200 && b.left - key.right > 320 ? key.right - m.left : 0;   // the map's description on the left
-    const w = small() ? m.width : b.left - m.left - x, h = (small() ? b.top - m.top : m.height) - top;
-    APP.flyInto(s.ll, s.w, [x + w / 2, top + h / 2], Math.min(w, h));
+    fly(box, s.ll, s.w);
     NIGHT.run(s.from, s.y);
   }
   function end() { if (box.hidden) return; box.hidden = true; at = -1; document.body.classList.remove("hstory-open"); NIGHT.run(null, NIGHT.year); APP.flyInto(null); }
@@ -62,5 +65,5 @@ window.NIGHTSIGHTS = (() => {
     const card = document.getElementById("card");
     new MutationObserver(() => { if (!card.hidden) end(); }).observe(card, { attributes: true, attributeFilter: ["hidden"] });
   })();
-  return { LIST, list, go, end, button: `<button type="button" class="hp-stories night-see" data-sight="list"><span>Things to see</span><small>${LIST.length} places</small></button>` };
+  return { LIST, list, go, end, fly, button: `<button type="button" class="hp-stories night-see" data-sight="list"><span>Things to see</span><small>${LIST.length} places</small></button>` };
 })();
