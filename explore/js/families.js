@@ -46,15 +46,23 @@ window.FAMILIES = (() => {
     ["Before you go", [{ key: "visa", label: "Visa", maps: [...visaMaps(), ["unions", "Visa-free travel"]] }, "risk",
       { key: "health", label: "Health", maps: [["vaccines", "Vaccines"], ["malaria", "Malaria"], ["water", "Tap water"], ["air", "Air quality"]] },
       "safety",
-      { key: "lgbt", label: "LGBTQ+", maps: [["lgbt", "Laws"], ["lgbt-att", "Acceptance"]] }]],
+      { key: "lgbt", label: "LGBTQ+", maps: [["lgbt", "Laws"], ["lgbt-att", "Acceptance"]] },
+      { key: "tourism", label: "Tourism", maps: [["crowd", "Crowded or empty"], ["tourism", "Income"], ["unesco", "World Heritage"]] }]],
     ["Weather", [{ key: "weather", label: "Weather", maps: [["season", "Travel season"], ["weather", "Temperature"], ["rain", "Rain"], ["sun", "Sun"]] }, "climate"]],
-    ["Money", [{ key: "costs", label: "Costs", maps: [["budget", "Daily budget"], ["tipping", "Tipping"], ["pay", "Payment methods"]] }, { key: "rate", label: "Exchange rate", maps: [["fx", "Your rate"], ["usdeur", "USD and EUR"], ["currency", "Currencies"]] }]],
-    ["On the ground", ["plugs", { key: "around", label: "Getting around", maps: [["drive", "Driving side"], ["rides", "Ride apps"]] }, "timezone"]],
+    ["Money", [{ key: "costs", label: "Costs", maps: [["budget", "Daily budget"], ["coffee", "Coffee"], ["beer", "Beer"], ["tipping", "Tipping"], ["pay", "Payment methods"]] }, { key: "rate", label: "Exchange rate", maps: [["fx", "Your rate"], ["usdeur", "USD and EUR"], ["currency", "Currencies"]] }]],
+    ["On the ground", ["plugs", { key: "around", label: "Getting around", maps: [["drive", "Driving side"], ["rides", "Ride apps"], ["roads", "Road safety"]] }, "timezone"]],
     ["People & culture", [{ key: "lang", label: "Language", maps: [["langfamily", "Families"], ["english", "English proficiency"]] }, "religion", "friendly", { key: "sport", label: "Sport", maps: [["sport", "National sport"], ["sportpop", "Most popular"]] }]],
     ["Facts & figures", [{ key: "people", label: "Population", maps: [["population", "Population"], ["age", "Median age"], ["life", "Life expectancy"], ["fert", "Fertility rate"], ["sex", "Gender ratio"]] },
-      { key: "city", label: "Urban population", maps: [["urban", "Total"], ["capital", "In the capital"]] },
+      { key: "city", label: "Urban population", maps: [["urban", "Total"], ["capital", "In the capital"], ["density", "Density"]] },
       { key: "politics", label: "Politics", maps: [["democracy", "Democracy"], ["corruption", "Corruption"], ["politics", "Left or right"]] },
-      { key: "economy", label: "Economy", maps: [["gdp", "GDP per capita"], ["growth", "GDP growth"], ["inflation", "Inflation"], ["gini", "Income inequality"], ["hdi", "Quality of life"]] }]],
+      { key: "economy", label: "Economy", maps: [["gdp", "GDP per capita"], ["growth", "GDP growth"], ["inflation", "Inflation"], ["gini", "Income inequality"], ["hdi", "Quality of life"]] },
+      { key: "work", label: "Work and debt", maps: [["debt", "Government debt"], ["unemp", "Unemployment"], ["women", "Women at work"], ["farm", "Farm jobs"]] },
+      { key: "trade", label: "Trade", maps: [["exports", "Exports"], ["customer", "Biggest customer"], ["remit", "Money sent home"]] },
+      { key: "state", label: "Government", maps: [["gov", "Form"], ["wparl", "Women in parliament"], ["vote", "Voting age"], ["service", "Military service"], ["army", "Military spending"]] },
+      { key: "society", label: "Society", maps: [["internet", "Internet"], ["poverty", "Extreme poverty"], ["child", "Child mortality"], ["migrants", "Born abroad"]] },
+      { key: "habits", label: "Habits and health", maps: [["alcohol", "Alcohol"], ["drink", "Favourite drink"], ["smoke", "Smoking"], ["weight", "Overweight"], ["doctors", "Doctors"]] },
+      { key: "nature", label: "Nature", maps: [["forest", "Forest"], ["protected", "Protected land"], ["peak", "Highest point"]] },
+      { key: "energy", label: "Energy", maps: [["renew", "Renewable"], ["nuclear", "Nuclear"], ["co2", "CO₂ per person"], ["access", "Electricity at home"]] }]],
   ];
   let menu = null;
   function build() {   // once, when app.js asks for the groups: by then the visitor's passports are known
@@ -69,9 +77,9 @@ window.FAMILIES = (() => {
   // an entry opens the tab you used last
   const viewOf = e => { const v = ls("atlas.tab." + e.key); return e.maps.some(([m]) => m === v) ? v : e.maps[0][0]; };
   window.V09_GROUPS = () => build().map(([g, es]) => [g, es.flatMap(e => e.maps.map(([id]) => id))]);
-  const nameOf = id => { const e = familyOf(id), t = tabOf(id); return !e ? mode(id)?.label || id : e.key === "living" ? SOLO[id] : e.key === "visa" && !t.startsWith(e.label) ? `${e.label}: ${t}` : e.maps.length < 2 ? e.label : t.startsWith(e.label) ? t : `${e.label}: ${t.replace(/^(?!LGBT|English|GDP|USD)./, c => c.toLowerCase())}`; };
+  const nameOf = id => { const e = familyOf(id), t = tabOf(id); return !e ? mode(id)?.label || id : e.key === "living" ? SOLO[id] : e.key === "visa" && !t.startsWith(e.label) ? `${e.label}: ${t}` : e.maps.length < 2 ? e.label : t.startsWith(e.label) ? t : `${e.label}: ${t.replace(/^(?!LGBT|English|GDP|USD|World H|CO₂)./, c => c.toLowerCase())}`; };
   // names Malte chose for a map that stands on its own (favourites), where the tab alone says too little
-  const SOLO = { unions: "Visa-free travel", fx: "Exchange rate", usdeur: "USD and EUR accepted", langfamily: "Language families", english: "English proficiency", sportpop: "Most popular sport", urban: "Urbanisation rate", capital: "Capital dominance", politics: "Political left–right map", plain: "Plain", physical: "Landscape", night: "Night", earth: "Breathing Earth", wind: "Wind and currents", quakes: "Restless Earth", storms: "Storm tracks", drift: "Drifting continents", migrations: "Great migrations" };
+  const SOLO = { coffee: "Work for a coffee", beer: "Work for a beer", tourism: "Tourism income", unesco: "UNESCO World Heritage", density: "Population density", farm: "Jobs on farms", gov: "Form of government", renew: "Renewable electricity", nuclear: "Nuclear power", unions: "Visa-free travel", fx: "Exchange rate", usdeur: "USD and EUR accepted", langfamily: "Language families", english: "English proficiency", sportpop: "Most popular sport", urban: "Urbanisation rate", capital: "Capital dominance", politics: "Political left–right map", plain: "Plain", physical: "Landscape", night: "Night", earth: "Breathing Earth", wind: "Wind and currents", quakes: "Restless Earth", storms: "Storm tracks", drift: "Drifting continents", migrations: "Great migrations" };
   const shortName = id => { const e = familyOf(id); return SOLO[id] || (!e || e.maps.length < 2 ? e?.label || mode(id)?.label || id : e.key === "lgbt" ? `${e.label} ${tabOf(id).toLowerCase()}` : e.key === "visa" ? `${e.label}: ${tabOf(id)}` : tabOf(id)); };
   document.addEventListener("atlas:mode", ev => { const e = familyOf(ev.detail); if (e && e.maps.length > 1) ls("atlas.tab." + e.key, ev.detail); });
 
