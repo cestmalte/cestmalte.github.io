@@ -281,6 +281,17 @@ window.PROFILE = (() => {
       return c && VISA_ALL?.p[c.id] ? c.id : null;
     } catch { return null; }
   }
+  // v0.19.3: most people have one passport, so the second field only opens on a tap, and closes again when set to "None"
+  const addSecond = () => `<button type="button" class="link pp-add" data-addpp ${p.passports[1] ? "hidden" : ""}>+ Add a second passport</button>`;
+  function showSecond(box, on) {
+    const field = box.querySelector("[data-second]"), select = field.querySelector("select");
+    field.hidden = !on; box.querySelector("[data-addpp]").hidden = on;
+    if (!on) return;
+    select.focus();
+    try { select.showPicker(); } catch { /* older browsers: the field is open, one more tap opens the list */ }
+  }
+  document.addEventListener("click", ev => { const b = ev.target.closest?.("[data-addpp]"); if (b) showSecond(b.parentNode, true); });
+  document.addEventListener("change", ev => { const f = ev.target.closest?.("[data-second]"); if (f && !ev.target.value) showSecond(f.parentNode, false); });
   function openSettings(first = false) {
     if (!first) return SETTINGS.open();   // v0.14: js/settings.js; what follows is the welcome form of the first visit
     let dlg = document.getElementById("settings");
@@ -290,7 +301,8 @@ window.PROFILE = (() => {
         <h2>Welcome! Set up your map</h2>
         <p class="small">Saved on this device only. No account, nothing is sent anywhere. <button type="button" class="link" data-act="privacy">Privacy</button></p>
         <label>Your passport<select name="pp0" required>${options(p.passports[0] || guess())}</select></label>
-        <label>Second passport <span class="small">(optional)</span><select name="pp1">${options(p.passports[1], { blank: "None" })}</select></label>
+        ${addSecond()}
+        <label data-second ${p.passports[1] ? "" : "hidden"}>Second passport <span class="small">(optional)</span><select name="pp1">${options(p.passports[1], { blank: "None" })}</select></label>
         <p class="small pp-warn" data-ppwarn hidden></p>
         <label>Home country <span class="small">(for time difference and currency)</span><select name="home">${homeOptions(p.home && p.home !== p.passports[0] ? p.home : "")}</select></label>
         <label>Your plug type <select name="plug"><option value="">Same as my home country</option>${PLUG_TYPES.map(([k, l]) => `<option value="${k}" ${p.plug === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
@@ -410,6 +422,6 @@ window.PROFILE = (() => {
   return {
     visited: () => p.visited.slice(),
     get data() { return p; }, save, nameOf, ppName, flagOf, visaFor, plugFit, PLUG_TYPES,
-    apply, groups, badge, toggleWonder, ready, openSettings, setVisited, setParts, options, homeOptions,
+    apply, groups, badge, toggleWonder, ready, openSettings, setVisited, setParts, options, addSecond, homeOptions,
   };
 })();

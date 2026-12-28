@@ -19,7 +19,8 @@ window.SETTINGS = (() => {
 
   // ---- the sections ----------------------------------------------------------------------------------------------
   const you = () => `<label class="st-field">Your passport<select data-p="pp0">${PROFILE.options(P().passports[0])}</select></label>
-    <label class="st-field">Second passport <small>optional</small><select data-p="pp1">${PROFILE.options(P().passports[1], { blank: "None" })}</select></label>
+    ${PROFILE.addSecond()}
+    <label class="st-field" data-second ${P().passports[1] ? "" : "hidden"}>Second passport <small>optional</small><select data-p="pp1">${PROFILE.options(P().passports[1], { blank: "None" })}</select></label>
     <p class="small pp-warn" data-ppwarn hidden></p>
     <label class="st-field">Home country <small>for time difference and currency</small><select data-p="home">${PROFILE.homeOptions(P().home && P().home !== P().passports[0] ? P().home : "")}</select></label>
     <label class="st-field">Your plug type<select data-p="plug"><option value="">Same as my home country</option>${PROFILE.PLUG_TYPES.map(([k, l]) => `<option value="${k}" ${P().plug === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`;
@@ -68,7 +69,7 @@ window.SETTINGS = (() => {
     dlg.innerHTML = `<div class="st-head"><h2>Settings</h2><button type="button" class="card-close" data-close aria-label="Close">×</button>
         <nav class="st-nav">${SECTIONS.map(([k, t]) => `<button type="button" data-goto="${k}">${esc(t)}</button>`).join("")}</nav></div>
       <div class="st-body">${SECTIONS.map(([k]) => `<section data-part="${k}"></section>`).join("")}
-        <p class="small st-foot">Travel Atlas v0.19.2 · <button type="button" class="link" data-act="about">About</button> · <button type="button" class="link" data-act="sources">Sources</button></p></div>
+        <p class="small st-foot">Travel Atlas v0.19.3 · <button type="button" class="link" data-act="about">About</button> · <button type="button" class="link" data-act="sources">Sources</button></p></div>
       <p class="st-later" hidden>The map updates when you close this page. <button type="button" class="btn primary" data-close>Done</button></p>`;
     SECTIONS.forEach(([k]) => part(k));
     dlg.querySelector(".st-later").hidden = !reload;
