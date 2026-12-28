@@ -249,7 +249,7 @@ window.HIST = (() => {
     box.className = "hstory"; box.hidden = false; document.body.classList.add("hstory-open"); document.getElementById("legend").classList.remove("open");
     box.style.setProperty("--c", story.c);
     box.innerHTML = `<button type="button" class="card-close" data-h="endstory" aria-label="End the story">×</button><p class="hs-of">${esc(story.title)}<span>${i + 1} of ${n}</span></p><div class="hs-dots">${story.steps.map((q, j) => `<button type="button" data-h="step" data-i="${j}" class="${j === i ? "on" : j < i ? "done" : ""}" aria-label="${esc(q.t)}"></button>`).join("")}</div>
-      <h2><small>${ylab(s.y)}</small>${esc(s.t)}</h2><p>${esc(s.d)}</p><div class="hs-nav"><button type="button" data-h="step" data-i="${i - 1}" ${i ? "" : "disabled"}>Back</button><button type="button" class="next" data-h="${i < n - 1 ? "step" : "stories"}" data-i="${i + 1}">${i < n - 1 ? "Next" : "More stories"}</button></div>`;
+      <h2><small>${ylab(s.y)}</small>${esc(s.t)}</h2><p>${esc(s.d)}</p><div class="hs-nav"><button type="button" data-h="step" data-i="${i - 1}" ${i ? "" : "disabled"}>Back</button>${SHARE.button(`${story.title}: ${s.t}`)}<button type="button" class="next" data-h="${i < n - 1 ? "step" : "stories"}" data-i="${i + 1}">${i < n - 1 ? "Next" : "More stories"}</button></div>`;
     const pick = () => { if (story && story.steps[at] === s) DR.pick(s.s ? new Set(DR.D.states.map((q, j) => j).filter(j => s.s.test(full(j)))) : null); };
     const k = small() ? Math.max(1, s.k * 1.15) : s.k;
     DR.pick(null); APP.stopSpin(); APP.flyTo(small() ? [s.ll[0], s.ll[1] - 14 / k] : s.ll, k); glide(s.y, pick);
@@ -267,7 +267,8 @@ window.HIST = (() => {
       stories, story: () => tell(d.id), step: () => tell(story.id, +d.i), endstory: endStory, grip: () => el.classList.toggle("tall"),
       share: () => {   // /explore/ always leads to the newest version, so the link keeps working
         const y = now(sel) ? year : lifeOf(sel).max.a;
-        EXPLORE.share({ title: `${short(sel)}, ${ylab(y)} · Travel Atlas`, url: `${location.origin}/explore/#mode=history&y=${y}&state=${slug(sel)}` });
+        const em = empire(sel); if (y !== year) set(y); look(sel);
+        SHARE.open({ t: short(sel), sub: ylab(y), d: em?.text || noteOf(sel), text: `${short(sel)}, ${ylab(y)} · Travel Atlas`, url: `${location.origin}/explore/#mode=history&y=${y}&state=${slug(sel)}` });
       },
       life: () => { const s = sel, L = lifeOf(s); look(s); play(L.b, L.a); only = s; DR.pick(new Set([s])); if (small()) { close(); } else { sel = s; card(); } },
       scrub: () => { const r = b.querySelector("svg").getBoundingClientRect(); set(+d.a + (+d.b - +d.a) * Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))); },
@@ -331,5 +332,5 @@ window.HIST = (() => {
     new MutationObserver(() => { if (!document.getElementById("card").hidden) { close(); endStory(); } }).observe(document.getElementById("card"), { attributes: true, attributeFilter: ["hidden"] });
     mode();
   });
-  return { eventsAt, short, set, tell, get year() { return year; }, get ready() { return ready; }, play, stop, open };
+  return { eventsAt, short, set, tell, STORIES, ylab, get year() { return year; }, get ready() { return ready; }, play, stop, open };
 })();

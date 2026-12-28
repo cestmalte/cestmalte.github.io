@@ -519,7 +519,7 @@ window.STORMS = (() => {
         year = Math.max(D.from, Math.min(D.last, year)); limits(); sync();
         if (!gl && !setup()) window.V10?.toast("This browser can't draw the storms.");
         // the first time, the map turns to where the storms are: phones open on Europe and the globe on Africa, where hardly one goes
-        if ((APP.globe || APP.phone) && !turnedTo && !APP.state.selected && !APP.state.part && !document.body.classList.contains("map-moved")) APP.flyTo(by === "year" || (month > 4 && month < 11) ? (APP.globe ? [138, 20] : [126, 18]) : APP.globe ? [92, -14] : [70, -14], APP.globe ? 1 : 1.8, { jump: calm });
+        if ((APP.globe || APP.phone) && !turnedTo && !window.SURPRISE?.current && !APP.state.selected && !APP.state.part && !document.body.classList.contains("map-moved")) APP.flyTo(by === "year" || (month > 4 && month < 11) ? (APP.globe ? [138, 20] : [126, 18]) : APP.globe ? [92, -14] : [70, -14], APP.globe ? 1 : 1.8, { jump: calm });
         turnedTo = true;
         if (by === "year" && !calm) { intro = true; clock = hoursOf(year); rest = 0; }
         APP.paint(); L.frame();

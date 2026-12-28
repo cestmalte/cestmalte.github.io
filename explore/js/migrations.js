@@ -383,7 +383,7 @@ window.MIGRATIONS = (() => {
     if (k) {
       if (APP.state.selected || APP.state.part) APP.select(null);
       APP.stopSpin?.();
-      note.innerHTML = `<button type="button" class="card-close" data-mig="" aria-label="Show all animals">×</button><header>${icon(k)}<div><h2>${esc(k.n)}</h2>${k.d ? `<p>${esc(k.d)}</p>` : ""}</div></header><p>${esc(k.t)}</p><p class="mig-count">${k.list?.length || 0} tracked animals${k.who ? ` · ${esc(k.who)}` : ""}</p>`;
+      note.innerHTML = `<button type="button" class="card-close" data-mig="" aria-label="Show all animals">×</button><header>${icon(k)}<div><h2>${esc(k.n)}</h2>${k.d ? `<p>${esc(k.d)}</p>` : ""}</div></header><p>${esc(k.t)}</p><p class="mig-count">${k.list?.length || 0} tracked animals${k.who ? ` · ${esc(k.who)}` : ""}</p>${SHARE.button(SURPRISE.titleOf(k.id))}`;
       if (fly && k.at) APP.flyTo(k.at, k.zoom || 1, { max: 22 });
       if (matchMedia("(max-width: 760px)").matches) window.PANEL?.set(false);
     }

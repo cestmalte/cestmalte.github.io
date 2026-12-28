@@ -459,7 +459,7 @@ window.QUAKES = (() => {
       if (!layer.on) { state = "idle"; return; }
       if (!gl && !setup(f)) { state = "idle"; window.V10?.toast("This browser can't draw this map."); return; }
       // phones start over Europe, where little happens: the first time the map glides to Japan and Indonesia, if you have not moved it
-      if (!seen && !calm && APP.phone && !APP.globe && !APP.state.selected && !document.body.classList.contains("map-moved")) APP.flyTo([128, 12], Math.max(1.6, APP.k * .62));
+      if (!seen && !window.SURPRISE?.current && !calm && APP.phone && !APP.globe && !APP.state.selected && !document.body.classList.contains("map-moved")) APP.flyTo([128, 12], Math.max(1.6, APP.k * .62));
       state = "ready"; tail = 0; lastKey = ""; clearLabels();
       if (calm) { rush(); day = END; speed = 0; layer.frame(); } else { intro = .001; day = 0; speed = 0; front = light = lit = 0; bar.playing(true); layer.run(true); }
       bar.set(calm ? LAST : FIRST);

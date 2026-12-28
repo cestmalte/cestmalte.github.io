@@ -317,3 +317,15 @@ dialog#settings:has(.welcome) { width: min(400px, 92vw); padding: 28px 24px 18px
 .kv-map.cur { color: var(--red); font-weight: 600; text-decoration: none; }
 @media (hover: hover) { .kv-map:hover, .kv dt:has(+ .kv-go:hover) .kv-map { color: var(--ink); text-decoration-style: solid; } }
 .kv.fit { margin: 12px 0 0; padding: 0 0 12px; border-bottom: 1px solid var(--rule); } .fit + .glance { margin-top: 4px; }
+
+/* v0.20: sharing (js/share.js) */
+.hs-nav .hs-share, .hs-share { display: grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0; border: 1px solid var(--rule); border-radius: 999px; background: var(--paper); color: var(--ink); cursor: pointer; }
+.surprise .hs-nav .hs-share { display: grid; margin-left: auto; } .hs-share:hover { border-color: var(--ink); }
+#mig-note .hs-share, .jr-story .hs-share { width: 34px; height: 34px; margin-top: 8px; } #mig-note .hs-share { position: absolute; right: 12px; bottom: 9px; margin: 0; } #mig-note .mig-count { min-height: 22px; padding-right: 42px; }
+.lg-foot .see-list .ico { width: 16px; height: 16px; }
+dialog.x2-dialog#share-box { width: min(420px, 94vw); box-sizing: border-box; } #share-box h2 { margin: 0; font: 400 24px var(--serif); }
+.sh-pic { display: grid; place-items: center; min-height: 200px; margin: 12px 0; color: var(--muted); font-size: 14px; } .sh-pic img { display: block; max-width: 100%; max-height: 54dvh; border-radius: 10px; box-shadow: 0 2px 14px rgba(0, 0, 0, .2); }
+.sh-btns { display: flex; flex-wrap: wrap; gap: 8px; } .sh-btns .btn { flex: 1 1 auto; min-height: 42px; padding: 0 14px; border-radius: 999px; font-weight: 600; } .sh-btns .btn:disabled { opacity: .45; cursor: default; }
+.sh-apps { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; margin: 14px 0 0; font-size: 14px; } .sh-apps a { padding: 4px 0; color: var(--ink); } .sh-msg { min-height: 1.4em; margin: 8px 0 0; text-align: center; }
+@media (max-width: 360px) { .surprise .hs-nav { gap: 6px; } .surprise .next svg { display: none; } .surprise .hs-nav button:not(.hs-share) { padding-inline: 12px; } }
+.surprise .hs-nav .sp-more { overflow-wrap: normal; height: auto; min-height: 40px; padding-block: 3px; border-radius: 20px; }
