@@ -1,4 +1,4 @@
-/* v0.18.3: the map shelf (js/shelf.js): a strip at the bottom with categories and a picture of every map */
+/* v0.18.6: the map shelf (js/shelf.js): a strip at the bottom with categories and a picture of every map */
 .shelf { position: fixed; z-index: 21; left: 324px; right: 82px; bottom: 20px; display: grid; grid-template-columns: minmax(0, 1fr) auto; box-sizing: border-box; padding: 10px 0 14px; overflow: hidden; border-radius: 18px; background: var(--panel); color: var(--ink); box-shadow: 0 6px 28px rgba(40, 30, 20, .2); }
 .shelf[hidden] { display: none; }
 :root[data-theme="dark"] .shelf { box-shadow: 0 4px 24px rgba(0, 0, 0, .6); }

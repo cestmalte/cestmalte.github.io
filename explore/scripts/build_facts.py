@@ -157,7 +157,7 @@ SERVICE = groups({
 })
 SERVICE |= {"KNA": "none", "VAT": "none"}   # both have a small volunteer force
 # "Voting age": everything that isn't 18 (national elections)
-VOTE = {i: a for a, s in {16: "ARG AUT BRA CUB ECU MLT NIC NPL", 17: "CYP GRC IDN PRK TLS SDN", 20: "BHR CMR NRU TWN", 21: "KWT LBN OMN SGP SLB TON WSM"}.items() for i in s.split()}
+VOTE = {i: a for a, s in {16: "ARG AUT BRA CUB ECU MLT NIC", 17: "CYP GRC IDN PRK TLS SDN", 20: "BHR CMR NRU TWN", 21: "KWT LBN OMN SGP SLB TON WSM"}.items() for i in s.split()}
 NO_VOTE = "AFG ARE BRN SAU VAT".split()   # no national election for all citizens
 COMPULSORY = "ARG AUS BEL BOL BRA CRI DOM ECU EGY GRC HND LIE LUX MEX NRU PER PRK PRY SGP THA URY".split()
 # our own grouping of the Factbook's "Government type", brought up to December 2026
@@ -277,6 +277,11 @@ def FIX(out):
     # totals there that don't match their own parts, count a site twice, or leave out shared or overseas sites (2026 additions included)
     for i, n in {"SAU": 8, "BRA": 26, "DEU": 55, "PRK": 3, "GBR": 35, "LAO": 4, "MOZ": 2}.items():
         out[i]["unesco"][0] = n
+    # debt series that broke off or leave out most of it: Lesotho 32% -> 3%, Namibia 4.6%, the Philippines only a part (the rest say about 60%)
+    for i in ("LSO", "NAM", "PHL"):
+        out[i].pop("debt")
+    # BACI puts Mexico first; the US statistics office itself has Canada at 353.2 of 2,019.5 billion dollars (Census Bureau, December 2023)
+    out["USA"]["customer"][:3] = ["Canada", 2023, 17]
     out["ISR"]["peak"] = [1208, None, "Mount Meron"]             # the Factbook's peak is on the Golan Heights
     for i in ("PLW", "FSM", "MHL", "NRU", "TUV"):                # ship fuel or missing reports, not what people there cause
         out[i].pop("co2", None)

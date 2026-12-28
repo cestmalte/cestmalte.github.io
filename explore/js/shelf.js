@@ -1,4 +1,4 @@
-/* v0.18.3: the map shelf, the second way to look at all maps. "All maps" opens a strip at the bottom: ten categories with a
+/* v0.18.6: the map shelf, the second way to look at all maps. "All maps" opens a strip at the bottom: ten categories with a
    small icon each and your own maps, and a picture of every map in the chosen category. The big map stays in sight and
    changes when you tap a picture. "Full list" leads to the list of all names (js/families.js), and from there back.
    The browser remembers which of the two was used last (atlas.mapsview). Pictures: scripts/build_shelf.js. Loaded before app.js. */
