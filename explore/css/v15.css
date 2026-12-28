@@ -251,3 +251,9 @@ html.page-zoomed :is(#map, .ts-shape, .lg-head, .lg-key, .pc) { touch-action: ma
   .hstory.night-sight { bottom: calc(72px + env(safe-area-inset-bottom)); max-height: 54dvh; } .hstory.night-sight.list { max-height: 62dvh; }
   .night-sight:not(.list) { padding-bottom: 0; } .night-sight .hs-nav { position: sticky; bottom: 0; margin-top: 4px; padding: 10px 0 14px; background: var(--panel); }   /* Next is always in reach */
 }
+/* v0.18.4: "Wrong time zones" (js/sunclock.js): right in green, then later and later from yellow to dark red */
+:root { --sun-fit: #a9cfb2; --sun-1: #f7e09a; --sun-2: #f2ac55; --sun-3: #d9662f; --sun-4: #8c2a1d; }
+:root[data-theme="dark"] { --sun-fit: #5f9074; --sun-1: #e8cd7c; --sun-2: #e09a45; }
+.sunclock { stroke: none; }
+.hstory .sun-noon { margin-bottom: 8px; font-size: 14px; color: var(--muted); } .hstory .sun-noon b { color: var(--ink); }
+.tooltip .tt-also { white-space: normal; max-width: 300px; }

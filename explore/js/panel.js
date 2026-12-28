@@ -71,7 +71,7 @@ window.PANEL = (() => {
   const pen = document.createElement("canvas").getContext("2d");
   function key(m, items) {
     const some = items.some(i => i.n);   // rows without countries (regions only) stay in the full legend
-    const l = items.filter(i => !NOT_IN_KEY.has(i.key) && i.color !== "transparent" && (i.n || !some) && !/^No ruling party/.test(i.label)).map(i => ({ c: i.color, n: i.n, t: short(i.label) }));
+    const l = items.filter(i => !NOT_IN_KEY.has(i.key) && i.color !== "transparent" && (i.n || !some || m.below) && !/^No ruling party/.test(i.label)).map(i => ({ c: i.color, n: i.n, t: m.keyName?.(i) ?? short(i.label) }));
     if (!l.length) { keyEl.innerHTML = ""; return; }
     pen.font = "12px system-ui, sans-serif";
     // a cell per colour when every word fits its cell, otherwise the most common ones with a dot
