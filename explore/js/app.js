@@ -1120,7 +1120,7 @@
   const KNOWN = "atlas.allmaps", known = () => document.documentElement.classList.add("maps-known");
   try { if (localStorage.getItem(KNOWN)) known(); } catch { /* private mode */ }
   const seen = () => { known(); try { localStorage.setItem(KNOWN, "1"); } catch { /* private mode */ } };
-  // v0.18.1: "All maps" opens the shelf with pictures (js/shelf.js) or the full list, whichever was used last
+  // v0.18.2: "All maps" opens the shelf with pictures (js/shelf.js) or the full list, whichever was used last
   function openMaps(open, focus) {
     if (open && SHELF.wanted) { if (cardEl.hidden || !isMobile()) SHELF.open(true, focus); else { select(null); SHELF.open(true, focus); } }
     else { SHELF.open(false); openPanel(open); }
