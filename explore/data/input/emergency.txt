@@ -13,14 +13,14 @@ Republic of Congo|117||118|
 Democratic Republic of Congo|112||118|
 Djibouti|17|19|18|
 Egypt|122|123|180|Tourist police 126; mobile 112
-Equatorial Guinea|114|112|115
+Equatorial Guinea|114|112|115|Unreliable; UK Foreign Office: police 666 404040, ambulance 3101
 Eritrea|113|114|116|
 Eswatini|999|977|933|
 Ethiopia|991|907|939|General 911
 Gabon|1730|1300|18|
 Gambia|117|116|118|
 Ghana|191|193|192|General 112
-Guinea|117|442-020|18
+Guinea|117|442-020|18|Only 117 is confirmed
 Guinea-Bissau|117|119|118|General 112
 Ivory Coast|110|185|180|
 Liberia|911|||
@@ -41,12 +41,12 @@ Rwanda|112|912|112|
 Sao Tome and Principe|112|||
 Senegal|17|1515|18|
 Seychelles|999|||Also 112
-Sierra Leone|019|999|999
+Sierra Leone|019|999|999|UK Foreign Office: 117 for all
 Somalia|888|999|555|
 South Africa|10111|10177|10177|Mobile 112
 Sudan|999|||
 South Sudan|999|||
-Tanzania|112|115|114
+Tanzania|112|115|114|General 112
 Togo|117|8200|118|
 Tunisia|197|190|198|
 Uganda|999|911|999|General 112
@@ -82,7 +82,7 @@ Chile|133|131|132|
 Colombia|123|125|119|General 123
 Ecuador|911|||
 Guyana|911|913|912|
-Paraguay|911|141|132|General 911
+Paraguay|911|141|132|
 Peru|105|106|116|General 911
 Suriname|115|113|110|General 115
 Uruguay|911|||
@@ -110,7 +110,7 @@ Kyrgyzstan|112|||
 Laos|191|195|190|
 Lebanon|112|140|175|
 Malaysia|999|||Mobile 112
-Maldives|119|102|118|General 911
+Maldives|119|102|118|
 Mongolia|102|103|101|General 105
 Myanmar|199|192|191|General 999
 Nepal|100|102|101|
@@ -184,15 +184,15 @@ United Kingdom|999|||Also 112
 Vatican City|112|||
 Australia|000|||Mobile also 112
 Fiji|917|911|910|General 911
-Kiribati|192|194|193|General 100 or 999
+Kiribati|192|194|193|General 999
 Marshall Islands|911|||
 Micronesia|911|||
 Nauru|110|111|112|
 New Zealand|111|||
 Palau|911|||
 Papua New Guinea|112|111|110|
-Samoa|995|996|994|General 999
-Solomon Islands|999|111|988|General 911 or 999
+Samoa|995|996|994|General 911
+Solomon Islands|999|111|988|
 Tonga|922|933|999|General 911
-Tuvalu|911|999|000|General 911
+Tuvalu|911|999|000|
 Vanuatu|111|112|113|

@@ -175,6 +175,20 @@ def category(text):
     return None
 
 
+# Checked by hand on 2026-12-28 against a second source, where the articles were wrong or a foreign ministry disagrees.
+# (passport, destination): value. Look at them again at every refresh.
+CHECKED = {
+    ("SVK", "BLR"): 30,    # mfa.gov.by: 30 days, until 31 Dec 2027
+    ("CAN", "SYR"): "V",   # travel.gc.ca: no visa at the border
+    ("KNA", "TUR"): "V",   # mfa.gov.tr: visa required
+    ("KNA", "NIC"): "V",   # category C since Feb 2026: approval from Managua first
+    ("JPN", "PNG"): "A",   # Japan's embassy in Port Moresby, July 2026
+    ("UKR", "CHN"): "V",   # not on the list of China's immigration office
+    ("MUS", "POL"): 90,    # Schengen: 90 days
+    ("AUS", "MUS"): 90,    # no source found for 120 days
+}
+
+
 def days(text):
     m = re.search(r"(\d+)\s*(day|week|month|year)", text.lower())
     return int(m[1]) * {"day": 1, "week": 7, "month": 30, "year": 365}[m[2]] if m else None
@@ -216,6 +230,8 @@ def build(folder):
             if row[ix["THA"]] == 60: row[ix["THA"]] = 30                 # 60 days ended on 15 Sep 2026; not every article has caught up
             if pp in EU + ["TUR"] and row[ix["CYN"]] is None: row[ix["CYN"]] = 90
             if pp in ix: row[ix[pp]] = "H"
+            for (who, d), value in CHECKED.items():
+                if who == pp: row[ix[d]] = value
         known = lambda r: sum(x is not None for x in r)
         if not row or known(row) < known(before) * .93:
             print(f"{pp}: kept the old values ({known(row) if row else 'no article'} of {known(before)} cells found)")
