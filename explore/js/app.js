@@ -862,7 +862,8 @@
     g.attr("data-mode", state.mode.id);     // v0.15.6: also on the world itself: its copies left and right only see styles that start here
     // v0.11.1: the Visited map always shows borders again (Malte undid the v0.10.1 "no borders until you mark a country")
     extraLayers.forEach(l => l.draw(path, false));
-    countryPaths.filter(d => d.properties.id).style("fill", fillOf)
+    countryPaths.filter(d => d.properties.id).style("fill", state.mode.below ? "transparent" : fillOf)   // below: the map draws its own colours under the borders (js/sunclock.js)
+     
       .classed("dimmed", dimmedAt);
     // v0.7: tiny-country dots only where they say something (a value on this map, matching the highlight, or selected)
     if (dots) dots.style("fill", fillOf)
@@ -1248,7 +1249,8 @@
     get phone() { return PHONE; },
     get phoneGlobe() { return PHONE && GLOBE_OK; },
     // v0.10: a layer inside the map that moves with it; draw(path, moving) is called whenever the map is redrawn
-    addLayer(draw) { const lg = extraAnchor.append("g"); const l = { g: lg, draw: (p, m) => draw(lg, p, m) }; extraLayers.push(l); l.draw(path, false); return lg; },
+    // below = under the countries, so their borders and the pointer still work (js/sunclock.js)
+    addLayer(draw, below) { const lg = below ? g.insert("g", () => countryLayer.node()).style("pointer-events", "none") : extraAnchor.append("g"); const l = { g: lg, draw: (p, m) => draw(lg, p, m) }; extraLayers.push(l); l.draw(path, false); return lg; },
     zoomTo: (id, part) => zoomTo(id, part),
     renderCard,
     // v0.14: "auto", "mercator" or "equal"; keeps the middle of the screen where it is
@@ -1271,6 +1273,7 @@
     // where the flat map sits on the screen right now (the names are drawn on their own canvas)
     get view() { const t = GLOBE ? d3.zoomIdentity : d3.zoomTransform(svg.node()); return { x: t.x, y: t.y, k: t.k, worldW: GLOBE ? 0 : worldW }; },
     get shapes() { return shapes; },
+    get zones() { return zoneShapes; },   // empty until they are loaded ("atlas:zones")
     colorOf: (m, c) => { const k = m.classify(c); return k == null ? null : m.shade?.(c) || m.legend.find(l => l.key === k)?.color || "var(--cat-other)"; },
     featuresOf: id => shapes.filter(d => d.properties.id === id),
     // v0.11.1: which country (and which of its time zones) a [lon, lat] point is in
@@ -1340,5 +1343,5 @@
   window.X2?.start();
   document.documentElement.classList.add("atlas-ready");   // v0.13: hides the loading globe (index.html)
   // v0.13: straight away when the Time difference map is showing, otherwise once the browser has a moment
-  if (state.mode.id === "timezone") loadZones(); else (window.requestIdleCallback || (f => setTimeout(f, 600)))(loadZones, { timeout: 2500 });
+  if (["timezone", "sunclock"].includes(state.mode.id)) loadZones(); else (window.requestIdleCallback || (f => setTimeout(f, 600)))(loadZones, { timeout: 2500 });
 })();

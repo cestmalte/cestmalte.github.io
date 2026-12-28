@@ -264,3 +264,10 @@ body.surprise-on :is(#mig-note, .jr-story) { display: none; }
 .surprise-ring { pointer-events: none; } .surprise-ring circle { r: calc(15px / var(--zk, 1)); fill: none; stroke: var(--red); stroke-width: 2.5px; vector-effect: non-scaling-stroke; }
 .surprise-ring path { fill: none; stroke: var(--ink); stroke-width: 2.6px; stroke-linejoin: round; vector-effect: non-scaling-stroke; } .surprise-ring .fill { fill: var(--red); fill-opacity: .16; stroke: var(--red); stroke-width: 1.4px; } .surprise-ring .wide { stroke: var(--red); stroke-width: 2.5px; }
 @media (max-width: 760px) { body:not(.has-year-bar, .hist-on) .hstory.surprise { bottom: calc(10px + env(safe-area-inset-bottom)); } body.hist-on .hstory.surprise { bottom: 116px; } }
+
+/* v0.18.9: "Wrong time zones" (js/sunclock.js): right in green, then later and later from yellow to dark red */
+:root { --sun-fit: #a9cfb2; --sun-1: #f7e09a; --sun-2: #f2ac55; --sun-3: #d9662f; --sun-4: #8c2a1d; }
+:root[data-theme="dark"] { --sun-fit: #5f9074; --sun-1: #e8cd7c; --sun-2: #e09a45; }
+.sunclock { stroke: none; }
+.hstory .sun-noon { margin-bottom: 8px; font-size: 14px; color: var(--muted); } .hstory .sun-noon b { color: var(--ink); }
+.tooltip .tt-also { white-space: normal; max-width: 300px; }

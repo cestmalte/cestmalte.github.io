@@ -50,7 +50,7 @@ window.FAMILIES = (() => {
       { key: "tourism", label: "Tourism", maps: [["crowd", "Crowded or empty"], ["tourism", "Income"], ["unesco", "World Heritage"]] }]],
     ["Weather", [{ key: "weather", label: "Weather", maps: [["season", "Travel season"], ["weather", "Temperature"], ["rain", "Rain"], ["sun", "Sun"]] }, "climate"]],
     ["Money", [{ key: "costs", label: "Costs", maps: [["budget", "Daily budget"], ["coffee", "Coffee"], ["beer", "Beer"], ["tipping", "Tipping"], ["pay", "Payment methods"]] }, { key: "rate", label: "Exchange rate", maps: [["fx", "Your rate"], ["usdeur", "USD and EUR"], ["currency", "Currencies"]] }]],
-    ["On the ground", ["plugs", { key: "around", label: "Getting around", maps: [["drive", "Driving side"], ["rides", "Ride apps"], ["roads", "Road safety"]] }, "timezone"]],
+    ["On the ground", ["plugs", { key: "around", label: "Getting around", maps: [["drive", "Driving side"], ["rides", "Ride apps"], ["roads", "Road safety"]] }, { key: "time", label: "Time zones", maps: [["timezone", "Time difference"], ["sunclock", "Wrong time zones"]] }]],
     ["People & culture", [{ key: "lang", label: "Language", maps: [["langfamily", "Families"], ["english", "English speakers"]] }, "religion", "friendly", { key: "sport", label: "Sport", maps: [["sport", "National sport"], ["sportpop", "Most popular"]] }]],
     ["Facts & figures", [{ key: "people", label: "Population", maps: [["population", "Population"], ["age", "Median age"], ["life", "Life expectancy"], ["fert", "Fertility rate"], ["sex", "Gender ratio"]] },
       { key: "city", label: "Urban population", maps: [["urban", "Total"], ["capital", "In the capital"], ["density", "Density"]] },
