@@ -48,7 +48,8 @@ def advised(entry):
         if "Ausnahme" in where or "Grenz" in where:
             continue
         rest = REST.search(where)
-        if rest or stems(where) and stems(where) <= name:
+        # "other regions of Mindanao" is one region again: the rest has to be the rest of this country
+        if rest and (stems(where) & name or not where[rest.end():].strip()) or stems(where) and stems(where) <= name:
             found.append(("some" if m[1] else "strong" if m[3] else "all", m[0]))
     if not found:
         return None
