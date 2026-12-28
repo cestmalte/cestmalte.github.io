@@ -12,7 +12,7 @@ from pathlib import Path
 src = Path(sys.argv[1] if len(sys.argv) > 1 else "../map")
 dst = Path(__file__).resolve().parent.parent
 
-DROP = {"gpi", "gpi_rank", "english", "english_score", "english_official",
+DROP = {"en_pct", "en_l1", "en_native", "gpi", "gpi_rank", "english", "english_score", "english_official",
         "lgbt", "lgbt_legal", "lgbt_opinion", "lgbt_borrowed", "pm25",
         "visa_de", "visa_pl", "visa_de_sub", "visa_pl_sub"}
 

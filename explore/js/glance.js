@@ -6,7 +6,6 @@ window.GLANCE = (() => {
   const mode = id => MODES.find(m => m.id === id);
   const PLUGS = { yes: "Fits", mostly: "Usually fits", hit: "Hit and miss", adapter: "Adapter" };
   const WATER = { safe: "Safe to drink", mostly: "Mostly safe", no: "Buy bottled" };
-  const ENG = { native: "English spoken", e50: "Most speak English", e25: "Many speak English", e10: "Some English", e0: "Little English" };
   const VISA_ORDER = ["home", "free", "easy", "evisa", "required"];
 
   function visa(c) {
@@ -42,7 +41,7 @@ window.GLANCE = (() => {
       time(c),
       c.plug_fit_de && ["plugs", "Your plug", PLUGS[c.plug_fit_de], c.plugs ? `Type ${c.plugs.join(", ")}` : ""],
       w.water && ["water", "Tap water", WATER[w.water], ""],
-      c.main_lang && ["english", "Language", c.main_lang, c.english && c.english !== "native" && c.en_pct != null ? `${Math.round(c.en_pct) || "<1"}% speak English` : ENG[c.english] || ""],
+      c.main_lang && ["english", "Language", c.main_lang, ENGLISH_SPOKEN.tile(c)],
     ].filter(Boolean);
   }
   const NO_DOT = new Set(["timezone", "english"]);   // neither good nor bad
