@@ -36,7 +36,7 @@ window.MAP_INFO = {
   air: { what: "Average fine dust (PM2.5) people breathe over a year. WHO advises under 5 µg/m³.", src: "World Bank EN.ATM.PM25.MC.M3 (GBD 2023, CC BY 4.0)", url: "https://data.worldbank.org/indicator/EN.ATM.PM25.MC.M3", ed: "2023 values", taken: "2026-12-13" },
   life: { what: "How long a newborn can expect to live.", src: "World Bank, SP.DYN.LE00.IN (CC BY 4.0)", url: "https://data.worldbank.org/indicator/SP.DYN.LE00.IN", ed: "Mostly 2023", taken: "2026-12-08" },
   age: { what: "Half the people are younger than this age, half older.", src: "CIA World Factbook (public domain)", url: "https://www.cia.gov/the-world-factbook/field/median-age/", ed: "2024 estimates", taken: "2026-12-08" },
-  politics: { what: "Where the party leading the government stands from far left to far right.", src: "Wikidata (CC0) plus our own checks", url: "https://www.wikidata.org/", ed: "Governments as of Dec 2026", taken: "2026-12-14", estimate: true },
+  politics: { what: "Where the party leading the government stands from far left to far right.", src: "Wikidata (CC0) plus our own checks", url: "https://www.wikidata.org/", ed: "Governments as of 28 Dec 2026", taken: "2026-12-28", estimate: true },
   rides: { what: "Which ride-hailing app to use.", src: "Our own guide research", ed: "", taken: "2026-12-15", estimate: true },
   pay: { what: "The main mobile payment or QR app, and whether visitors can use it.", src: "Our own guide research", ed: "", taken: "2026-12-15", estimate: true },
   unions: { what: "Groups of countries that share one visa or border area, so one visa or entry covers all of them.", src: "Our own summary of official sources", ed: "", taken: "2026-12-15" },

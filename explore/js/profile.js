@@ -24,11 +24,13 @@ window.PROFILE = (() => {
       { key: "0", label: "75–100: broad rights", color: "var(--div-pos-2)" },
       { key: "1", label: "55–74", color: "var(--div-pos-1)" },
       { key: "2", label: "35–54", color: "var(--div-mid)" },
-      { key: "3", label: "15–34", color: "var(--div-neg-1)" },
-      { key: "4", label: "Under 15: criminalised", color: "var(--div-neg-3)" },
+      { key: "3", label: "Under 35", color: "var(--div-neg-1)" },
+      { key: "4", label: "Same-sex relations are a crime, at least in part", color: "var(--div-neg-3)" },
     ],
+    // the first of the 7 rights decides before the score does: a country can have other laws and still punish same-sex relations
+    classify: c => (c.lgbt == null ? null : c.lgbt_rights[0] !== "Y" ? "4" : String(Math.min(3, 4 - [15, 35, 55, 75].filter(x => c.lgbt >= x).length))),
     value: c => (c.lgbt == null ? null : `${c.lgbt}/100 · ${[...c.lgbt_rights].filter(x => x === "Y").length} of 7 rights`),
-    note: "Wikipedia, LGBTQ rights by country (CC BY-SA 4.0): share of 7 rights in law (legal relations, partnerships, marriage, adoption, military, anti-discrimination, gender identity). Laws only, not public attitudes.",
+    note: "Wikipedia, LGBTQ rights by country (CC BY-SA 4.0): share of 7 rights in law (legal relations, partnerships, marriage, adoption, military, anti-discrimination, gender identity). Countries that punish same-sex relations, everywhere or in some parts, have their own colour. Laws only, not public attitudes.",
   });
   swap("air", {
     label: "Air quality", title: "Air pollution (PM2.5) 2023 · World Bank",
