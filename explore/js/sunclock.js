@@ -1,4 +1,4 @@
-/* v0.18.4: "Wrong time zones": where the clock and the sun disagree, and which time zone would fit better.
+/* v0.18.7: "Wrong time zones": where the clock and the sun disagree, and which time zone would fit better.
    The sun moves 15 degrees an hour, so it is highest at 12:00 + (UTC offset - longitude / 15) hours. Everything counts in
    standard time; summer time adds an hour. Two views: every place (the shapes are cut along the meridians here, so they always
    match the map's borders and zones) and one answer per time zone, for the average place its people live

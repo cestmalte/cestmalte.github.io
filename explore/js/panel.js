@@ -57,7 +57,7 @@ window.PANEL = (() => {
     "9 h or more behind": "−9 h", "4–8 h behind": "−4 to 8", "1–3 h behind": "−1 to 3", "Same time": "Same", "1–4 h ahead": "+1 to 4", "4.5–7 h ahead": "+4.5 to 7", "7.5 h or more ahead": "+7.5 h",
     "English-speaking country": "Native", "A quarter to half": "Quarter to half", "Cold or wary of visitors": "Cold", "Very high, top": "Top",
     "Republic, the president governs": "President", "Republic, president and prime minister share power": "Shared power", "Republic, parliament picks the government": "Parliament", "Monarchy, parliament governs": "Monarchy", "Monarchy, the monarch has real power": "Strong monarch", "Absolute monarchy": "Absolute", "One-party state": "One party", "Military or transitional rule": "Military",
-    "Oil, gas and coal": "Oil and gas", "Gold and gems": "Gold", "Metals and ores": "Metals", "Food, farming and wood": "Food", "Clothes and textiles": "Clothes", "Cars, planes and ships": "Vehicles", "Electronics and machines": "Electronics", "Medicine and chemicals": "Medicine", "Something else": "Other", "Only some, or only on paper": "Only some", "Nobody, volunteers only": "Nobody", "Hardly any alcohol": "No alcohol", "Banned or hard to get": "Banned",
+    "Oil, gas and coal": "Oil and gas", "Gold and gems": "Gold", "Metals and ores": "Metals", "Food, farming and wood": "Food", "Clothes and textiles": "Clothes", "Cars, planes and ships": "Vehicles", "Electronics and machines": "Electronics", "Medicine and chemicals": "Medicine", "Something else": "Other", "Only some, or only on paper": "Only some", "Nobody, volunteers only": "Nobody", "Hardly any alcohol": "No alcohol", "Banned or hard to get": "Banned", "Only a figure from before 2020": "Old figure", "Same-sex relations are a crime, at least in part": "A crime",
   };
   function short(label) {
     let t = String(label).replace(/^[^\p{L}\p{N}<>$€£+−-]+/u, "");
@@ -110,11 +110,20 @@ window.PANEL = (() => {
   const fullH = () => Math.min(body.scrollHeight, parseFloat(getComputedStyle(body).maxHeight) || 9999);
   const keyH = () => (keyEl.firstChild ? keyEl.scrollHeight : 0);
   const LINE = 40;   // the height of the single line, also in css/v15.css
-  try { const v = localStorage.getItem(KEEP); if (v === "mini" || v === "away") el.classList.add(v); } catch { /* private mode */ }
+  let kept = null; try { kept = localStorage.getItem(KEEP); } catch { /* private mode */ }
+  if (kept === "mini" || kept === "away") el.classList.add(kept);
+  // a phone on its side: the box would cover a third of the map from top to bottom, so it starts closed
+  const flat = matchMedia("(min-width: 761px) and (max-height: 500px)"); let byItself = false;
+  function fold() {
+    if (flat.matches && !isAway()) { el.classList.add("away"); byItself = true; }
+    else if (!flat.matches && byItself) { el.classList.remove("away"); byItself = false; }
+  }
+  fold(); flat.addEventListener("change", fold);
   let drag = null, anim = null, eat = 0;
   const sizes = () => [body.offsetHeight, keyEl.offsetHeight, headEl.offsetHeight];
   const parts = [body, keyEl, headEl];
   function settle(to, from = sizes()) {
+    byItself = false;
     if (typeof to === "boolean") to = to ? "open" : isMini() ? "mini" : "key";
     anim?.cancel();
     el.classList.toggle("open", to === "open"); el.classList.toggle("away", to === "away"); el.classList.remove("dragging"); el.style.transform = "";
