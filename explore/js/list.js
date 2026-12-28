@@ -12,7 +12,7 @@ window.LIST = (() => {
     budget: [c => c.budget_eur, -1], friendly: [c => c.friendly, 1],
     weather: [c => CLIMATE.temp(c), 1], sun: [c => CLIMATE.sunDay(c), 1], season: [c => SEASON.score(c, MONTH), 1],
   };
-  const numOf = m => { const n = NUM[view(m)]; return n && { get: c => (window.YEARS?.active(m) ? YEARS.valueOf(m, c) : n[0](c, m)), dir: n[1] }; };
+  const numOf = m => { const n = NUM[view(m)] || (m.num && [m.num, m.dir]); return n && { get: c => (window.YEARS?.active(m) ? YEARS.valueOf(m, c) : n[0](c, m)), dir: n[1] }; };
   // ties share a place
   function ranking(m) {
     const n = numOf(m); if (!n) return null;
@@ -24,7 +24,7 @@ window.LIST = (() => {
   function rankHtml(m, c) {
     if (!window.APP || COARSE.has(view(m))) return "";
     const all = ranking(m), me = all?.find(x => x.c.id === c.id);
-    return me ? `<button type="button" class="am-rank" data-list title="See the whole list"><b>#${me.r}</b> of ${all.length}${numOf(m).dir < 0 ? ", cheapest first" : ""} ›</button>` : "";
+    return me ? `<button type="button" class="am-rank" data-list title="See the whole list"><b>#${me.r}</b> of ${all.length}${numOf(m).dir < 0 ? `, ${m.rankNote || (m.id === "budget" ? "cheapest" : "lowest") + " first"}` : ""} ›</button>` : "";
   }
 
   let el = null, region = "", up = false, query = "";
@@ -76,6 +76,7 @@ window.LIST = (() => {
   // the value without the extras that belong on the card
   function short(m, c, v) {
     const k = view(m);
+    if (m.listText) return m.listText(c, v);
     if (k === "gdp") return "$" + Math.round(v).toLocaleString("en-US");
     if (k === "season") return SEASON.level(v)[1];
     if (k === "population") return v >= 1e9 ? (v / 1e9).toFixed(2) + " bn" : v >= 1e6 ? (v / 1e6).toFixed(v >= 1e7 ? 0 : 1) + " m" : Math.round(v / 1e3) + " k";
@@ -92,6 +93,7 @@ window.LIST = (() => {
     const v = String(m.value(c) ?? "");
     if (v === l.label || !v) return "";
     if (m.id.startsWith("visa-")) { const d = v.match(/(\d+) days/); return d ? d[1] + " days" : ""; }
+    if (m.detail) return m.detail(c);
     if (m.id === "english") return ENGLISH_SPOKEN.detail(c);
     if (m.id === "plugs") return c.plugs?.join(", ") || "";
     if (m.id === "politics") return c.ruling || "";
