@@ -129,7 +129,7 @@ window.X2 = (() => {
     const parts = [...mix.map(([k, v]) => [k, v, col(k)]), ...(rest >= 1 ? [["Other", rest, "#d8d2c8"]] : [])];
     const b = window.mainBranch?.(c);
     const html = `<div class="pie-row">${piePaths(parts)}<ul class="pie-key">${parts.map(([k, v, cl]) => `<li><span class="sw" style="background:${cl}"></span>${esc(k)} <span class="small">${Math.round(v)}%</span></li>`).join("")}</ul></div>` +
-      (b && b !== "Mixed branches" ? `<span class="small">Largest branch: ${esc(b)}</span>` : "") + (c.religion_note ? `<span class="small">${esc(c.religion_note)}</span>` : "");
+      (b && b !== "Mixed branches" ? `<span class="small">Largest branch: ${esc(b)}</span>` : "") + (c.religion_note ? `${b ? "<br>" : ""}<span class="small">${esc(c.religion_note)}</span>` : "");
     return rows.map(r => (r && r[0] === "Religion" ? ["Religion", html] : r));
   });
 

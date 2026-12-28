@@ -33,14 +33,15 @@ zwe = c["countries"]["ZWE"]
 zwe["currencies"] = [{"code": "USD", "name": "United States dollar", "symbol": "$"}, {"code": "ZWG", "name": "Zimbabwe Gold", "symbol": "ZiG"}]
 
 c["countries"]["MNG"]["capital"] = "Ulaanbaatar"
-# v0.19.6: the map says "Pew 2020", so the largest religion is the largest in Pew's table (it said Christianity for Nigeria,
-# where Pew counts 56% Muslims). Taiwan stays "Folk religion", the same group under another name.
-for row in c["countries"].values():
-    mix = row.get("religion_mix")
-    if not mix: continue
-    top = max(mix, key=lambda x: x[1])
-    if top[0] != "Other / folk" and top[0] != row.get("religion"):
-        row["religion"], row["religion_pct"] = top[0], round(top[1])
+# v0.19.6: the largest religion, where the map and its own pie chart disagreed, each checked against a second source.
+# Ivory Coast: census 2021 (42.5% Muslim, 39.8% Christian). Sweden: church registers (about 60% members of a church in 2021).
+# Cuba, Eritrea and Nigeria have no census on it and the sources disagree, so they stay as they were, with a note on the card.
+for cid, name, pct in [("CIV", "Islam", 46), ("SWE", "Christianity", 61)]:
+    c["countries"][cid]["religion"], c["countries"][cid]["religion_pct"] = name, pct
+PIE = "The pie shows Pew Research's estimate for 2020. "
+c["countries"]["CUB"]["religion_note"] = PIE + "There is no official count: in a 2015 poll 44% said they were not religious, while the Catholic Church counts 60% as Catholic."
+c["countries"]["ERI"]["religion_note"] = PIE + "There is no reliable count: other estimates say about half and half, or 63% Christian."
+c["countries"]["NGA"]["religion_note"] = PIE + "The last published census with religion is from 1963. Surveys of adults often find more Christians; Pew also counts children and finds more Muslims."
 
 # Malte, 2026-12-28: Estonia follows its own census (2021, people from 15; stat.ee) for the colour and the pie: Pew counts 53% Christians there
 est = c["countries"]["EST"]
