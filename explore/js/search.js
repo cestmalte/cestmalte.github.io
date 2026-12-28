@@ -150,7 +150,7 @@ window.SEARCH = (() => {
   const ISLE = { Madeira: "Atlantic/Madeira", Azores: "Atlantic/Azores", "Easter Island": "Pacific/Easter", "Galápagos Islands": "Pacific/Galapagos" };   // too small for the zone shapes
   function cityTime(w) {
     if (C.some(c => c.name === w || c.cap === w || c.keys.includes(w))) return null;
-    const p = EXTRA.filter(p => p.ll && p.id && !p.part).map(p => ({ p, s: Math.max(hit(w, p.name), ...(p.keys || []).map(k => hit(w, k) * .9)) })).filter(x => x.s >= (w.length > 3 ? 70 : 100)).sort((x, y) => y.s - x.s || y.p.pop - x.p.pop)[0]?.p;
+    const p = EXTRA.filter(p => p.id && (ISLE[p.label] || (p.ll && !p.part))).map(p => ({ p, s: Math.max(hit(w, p.name), ...(p.keys || []).map(k => hit(w, k) * .9)) })).filter(x => x.s >= (w.length > 3 ? 70 : 100)).sort((x, y) => y.s - x.s || y.p.pop - x.p.pop)[0]?.p;
     if (!p) return null;
     const x = COUNTRIES[p.id], z = X2.zones(p.id); let tz = ISLE[p.label] || x.tz;
     if (z.length > 1 && !ISLE[p.label]) { const at = APP.placeAt(p.ll); tz = at?.zoned && at.id === p.id && z.find(([a, b]) => a === at.jan && b === at.jul)?.[2]; }

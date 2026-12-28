@@ -13,6 +13,9 @@
   const fullH = () => card.offsetHeight;                     // the sheet is always full height; it slides down
   function peekH() {
     const top = card.getBoundingClientRect().top - offset;
+    // v0.19.6: a chart that belongs to the open map (the pie on Religion, the weather) shows at once; so does one short fact
+    const fit = card.querySelector(".fit"), pic = fit?.querySelector(".pie-row, .wx, .pc-box"), end = el => el.getBoundingClientRect().bottom - offset - top + 14;
+    if (fit) { const h = end(pic || fit.querySelector("dd")); if (pic || h < innerHeight * .45) return Math.max(150, Math.min(h, innerHeight * .54)); }
     const last = card.querySelector(".active-mode") || card.querySelector(".badges") || card.querySelector(".gl") || card.querySelector("h2");
     const h = last ? last.getBoundingClientRect().bottom - offset - top + (last.matches(".gl") ? 4 : 16) : 180;
     return Math.max(150, Math.min(h, innerHeight * 0.45));

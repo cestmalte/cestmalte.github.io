@@ -144,6 +144,7 @@ window.Card = (() => {
     if (!c) return empty(el);
     // v0.19.2: the same country again (another map or month, a tick): stay where the reader was, with the same parts open and the same sum
     const same = el.dataset.id === c.id && !el.hidden, y = same ? el.scrollTop : 0;
+    const before = el.querySelector("h3[data-sec]")?.offsetTop || 0;
     const open = same ? [...el.querySelectorAll("details[open]:not(.c-more) > summary")].map(s => s.textContent) : [], sum = same && el.querySelector(".calc input")?.value;
     el.innerHTML = `
       <button type="button" class="card-close" aria-label="Close card" title="Close (Esc)">×</button>
@@ -158,7 +159,9 @@ window.Card = (() => {
     if (open.length) el.querySelectorAll("details > summary").forEach(s => { if (open.includes(s.textContent)) s.parentNode.open = true; });
     const calc = sum && el.querySelector(".calc input");
     if (calc && calc.value !== sum) { calc.value = sum; calc.dispatchEvent(new Event("input", { bubbles: true })); }
-    el.scrollTop = y;
+    window.CARDMAP?.wire();
+    // the part on top depends on the map: keep what the reader sees where it is
+    el.scrollTop = y && y + (el.querySelector("h3[data-sec]")?.offsetTop || 0) - before;
     window.GLANCE?.follow(el);
   }
 

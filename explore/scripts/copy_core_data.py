@@ -33,6 +33,15 @@ zwe = c["countries"]["ZWE"]
 zwe["currencies"] = [{"code": "USD", "name": "United States dollar", "symbol": "$"}, {"code": "ZWG", "name": "Zimbabwe Gold", "symbol": "ZiG"}]
 
 c["countries"]["MNG"]["capital"] = "Ulaanbaatar"
+# v0.19.6: the map says "Pew 2020", so the largest religion is the largest in Pew's table (it said Christianity for Nigeria,
+# where Pew counts 56% Muslims). Taiwan stays "Folk religion", the same group under another name.
+for row in c["countries"].values():
+    mix = row.get("religion_mix")
+    if not mix: continue
+    top = max(mix, key=lambda x: x[1])
+    if top[0] != "Other / folk" and top[0] != row.get("religion"):
+        row["religion"], row["religion_pct"] = top[0], round(top[1])
+
 for s in c["meta"]["sources"]:
     if s["topic"] == "visa": s["asOf"] = json.loads((dst / "data/core/visa-all.json").read_text())["asOf"]
     if s["topic"] == "indices":
