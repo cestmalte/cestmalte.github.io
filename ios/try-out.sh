@@ -75,6 +75,11 @@ for m in earth wind quakes storms drift migrations; do
   try "$P" "phone-$m" "location.hash = 'mode=$m'; await new Promise(r => setTimeout(r, 6000)); return APP.state.mode.id"
   expect "phone-$m" "$m"
 done
+# the closed legend: the map's name and "All maps" above the timeline
+try "$P" phone-closed 'document.querySelector(".lg-hide").click(); location.hash = "mode=night"; await new Promise(r => setTimeout(r, 3000)); return document.querySelector(".lg-all2").offsetHeight + " high"'
+expect phone-closed "44 high"
+try "$P" phone-landscape-closed 'location.hash = "mode=night"; await new Promise(r => setTimeout(r, 3000)); return "ok"' -landscape
+try "$P" phone-reopened 'document.querySelector(".lg-show").click(); await new Promise(r => setTimeout(r, 1000)); return document.querySelector("#legend").className'
 try "$P" phone-landscape 'location.hash = "mode=visa&c=JPN"; await new Promise(r => setTimeout(r, 3000)); return innerWidth + "x" + innerHeight' -landscape
 try "$P" phone-landscape-map 'APP.select(null); location.hash = "mode=budget"; await new Promise(r => setTimeout(r, 3000)); return "ok"' -landscape
 xcrun simctl shutdown "$P"

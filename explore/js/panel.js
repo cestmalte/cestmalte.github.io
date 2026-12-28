@@ -1,7 +1,8 @@
 /* v0.15: the frame of the legend. Computers: a box at the bottom left. Phones: a panel along the bottom edge that shows the
-   map's name, "All maps" (both open the list of maps, with your own maps at its top) and one colour bar; pull it up, or tap
+   map's name, "All maps" (opens the list of maps, with your own maps at its top) and one colour bar; pull it up, or tap
    it, for the whole legend and the maps that belong together; push it down and only the line with the name is left.
-   On every screen it can go away altogether (the arrow, or push it down once more): then a small button with the map's name is left. The class
+   On every screen it can go away altogether (the arrow, or push it down once more): then a small button with the map's name is left,
+   above the timeline of the maps that have one, on phones with a second "All maps" button at the right. The class
    "open" on #legend says whether it is pulled up. Loaded before app.js, which fills it (renderLegend). */
 window.PANEL = (() => {
   const esc = s => Card.esc(s);
@@ -18,7 +19,7 @@ window.PANEL = (() => {
   el.innerHTML = `<button type="button" class="lg-grip" aria-expanded="false" aria-label="Show the whole legend"></button>
     <div class="lg-head"><h2></h2><p class="lg-sub"></p><div class="lg-side"><span class="lg-star"></span><button type="button" class="lg-all" aria-label="All maps" aria-haspopup="true">${ICON.maps}<span>All maps</span></button><button type="button" class="lg-hide" title="Hide this box" aria-label="Hide the map info">${ICON.down}</button></div></div>
     <div class="lg-key" aria-hidden="true"></div><div class="lg-body"></div>
-    <button type="button" class="lg-show" title="Show the map info"><span></span></button>`;
+    <button type="button" class="lg-show" title="Show the map info"><span></span></button><button type="button" class="lg-all lg-all2" aria-label="All maps" aria-haspopup="true">${ICON.maps}<span>All maps</span></button>`;
   const $ = s => el.querySelector(s), grip = $(".lg-grip"), headEl = $(".lg-head"), keyEl = $(".lg-key"), body = $(".lg-body"), side = $(".lg-side");
 
   // ---- name and subtitle ----------------------------------------------------------------------------------------------
@@ -37,8 +38,8 @@ window.PANEL = (() => {
     return n.length + s.length <= 32 ? `${esc(n)}<i> · ${esc(s)}</i>` : esc(n);
   }
   function head(m, star) {
-    const n = nameOf(m), sub = subOf(m, n), h = $("h2"), html = mq.matches ? `<button type="button" class="lg-pick" aria-haspopup="true">${esc(n)}<i aria-hidden="true">▾</i></button>` : esc(n);
-    if (h.innerHTML !== html) h.innerHTML = html;
+    const n = nameOf(m), sub = subOf(m, n), h = $("h2");
+    if (h.textContent !== n) h.textContent = n;
     $(".lg-sub").innerHTML = esc(sub);
     $(".lg-star").innerHTML = star;
     $(".lg-show span").innerHTML = awayText(n, sub); $(".lg-show").setAttribute("aria-label", `Show the map info: ${n}`);
@@ -106,7 +107,7 @@ window.PANEL = (() => {
   const level = () => (isOpen() ? "open" : isMini() ? "mini" : "key");
   const fullH = () => Math.min(body.scrollHeight, parseFloat(getComputedStyle(body).maxHeight) || 9999);
   const keyH = () => (keyEl.firstChild ? keyEl.scrollHeight : 0);
-  const LINE = 32;   // the height of the single line, also in css/v15.css
+  const LINE = 40;   // the height of the single line, also in css/v15.css
   try { const v = localStorage.getItem(KEEP); if (v === "mini" || v === "away") el.classList.add(v); } catch { /* private mode */ }
   let drag = null, anim = null, eat = 0;
   const sizes = () => [body.offsetHeight, keyEl.offsetHeight, headEl.offsetHeight];
@@ -188,6 +189,16 @@ window.PANEL = (() => {
     document.documentElement.style.setProperty("--panel-h", (mq.matches && !isAway() ? el.offsetHeight : 0) + "px");
   }
   new ResizeObserver(measure).observe(el, { box: "border-box" });   // with its padding: iPhones add the room for the home bar a moment later
+  // --tl: how much of the bottom edge a timeline or year slider takes; the small button of the closed legend sits above it
+  const wrap = document.querySelector(".map-wrap"), seen = new Set();
+  const bars = new ResizeObserver(() => {
+    const r = wrap.getBoundingClientRect(), mid = r.top + r.height / 2;
+    const b = [...seen].map(e => e.getBoundingClientRect()).find(b => b.height && b.top > mid);   // on tablets the slider is at the top
+    document.documentElement.style.setProperty("--tl", b ? Math.round(b.height) + 10 + "px" : "0px");
+  });
+  const watch = () => wrap.querySelectorAll(".year-bar, .hbar").forEach(e => { if (!seen.has(e)) { seen.add(e); bars.observe(e); } });
+  new MutationObserver(watch).observe(wrap, { childList: true }); watch();
+  addEventListener("resize", () => seen.forEach(e => { bars.unobserve(e); bars.observe(e); }));
   mq.addEventListener("change", place);
   addEventListener("resize", () => { clearTimeout(place.t); place.t = setTimeout(() => window.APP?.legend(), 200); });
   place();
