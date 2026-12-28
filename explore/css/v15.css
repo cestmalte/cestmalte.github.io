@@ -66,6 +66,7 @@ body.map-moving .topbar :is(.logo, .mode-btn, input[type="search"], .btn.more-bt
 .legend.away > :not(.lg-show, .lg-all2) { display: none !important; }
 .legend.away .lg-show { display: flex; align-items: center; justify-content: center; min-width: 132px; height: 42px; padding: 0 20px; border: 0; border-radius: inherit; background: none; color: var(--ink); font: 500 14px var(--sans); white-space: pre; cursor: pointer; } .lg-show i { font-style: normal; color: var(--muted); }
 .legend.away .lg-show:hover { background: var(--paper); }
+.legend.away .lg-show.two { white-space: normal; text-align: left; line-height: 1.2; }
 @media (min-width: 761px) {
   .legend { left: 20px; bottom: 20px; width: 286px; max-width: none; padding: 15px 18px; border-radius: 16px; box-shadow: 0 2px 14px rgba(40, 30, 20, .16); }
   body.hist-on .legend { width: 286px; }
@@ -119,6 +120,7 @@ button.gl:hover { background: none; } button.gl:hover .gl-v { text-decoration: u
   .topbar > .logo { margin: 0; } .topbar > .logo span, .logo img { display: none; } .logo-mark { display: block; }
   .topbar > .malte-pill { flex: none; margin: 0 0 0 10px; }
   .topbar > .search { order: 0; flex: 1 1 0; } .topbar input[type="search"] { width: 100%; padding: 0 10px 0 12px; font-size: 16px; }
+  @media (max-width: 374px) { .topbar input[type="search"] { padding: 0 4px 0 9px; } }
   .topbar > .more { order: 1; } .topbar .btn.more-btn { width: 40px; } .topbar .btn.more-btn:hover { background: none; }
   .more-menu { right: -6px; top: calc(100% + 8px); } .more-menu > button { padding: 0 12px; }
 
@@ -134,11 +136,12 @@ button.gl:hover { background: none; } button.gl:hover .gl-v { text-decoration: u
   @media (max-width: 374px) { .legend.monthly .lg-head h2 { font-size: 17px; white-space: nowrap; } }
   .legend.monthly .lg-side .lg-all { padding: 0; } .legend.monthly .lg-side .lg-all span { display: none; }   /* no room for the word next to the month picker */
   .legend h2 { cursor: default; } .lg-all2 { display: none; }
-  .legend .lg-sub { margin: 2px 0; max-width: 100%; } .legend:not(.open) .lg-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .legend .lg-sub { margin: 2px 0; max-width: 100%; text-wrap: pretty; }
   .legend .fav-star { display: none; } .legend.open .fav-star { display: grid; }
   .lg-key { display: block; overflow: hidden; touch-action: none; } .legend.open:not(.dragging) .lg-key { height: 0; }
   /* pushed down: only the line with the name */
   .legend.mini:not(.open) { padding-bottom: calc(6px + env(safe-area-inset-bottom)); } .legend.mini:not(.open) .lg-key { height: 0; } .legend.mini:not(.open) .lg-head { height: 40px; }
+  @media (max-width: 374px) { .legend.mini:not(.open) .lg-side .lg-all { padding: 0; } .legend.mini:not(.open) .lg-side .lg-all span { display: none; } }   /* one line: the name goes first */
   .legend:is(.dragging, .mini:not(.open)) .lg-head { overflow: hidden; }
   .lg-hide { display: none; }
   /* closed: the map's name at the left, "All maps" at the right; both above the timeline, the round map buttons above them */

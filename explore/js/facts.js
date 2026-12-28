@@ -139,7 +139,7 @@
     classify: c => { const b = buyer(c); return b && (shown(b[0]) ? b[0] : "other"); },
     value: c => {
       const r = of(c, "customer"), b = buyer(c); if (!b) return null;
-      const eu = asOne ? b[0] !== "EU" && `the EU ${r[3]}%` : r[3] != null && `the EU as a whole ${r[3]}%`;
+      const eu = asOne && b[0] !== "EU" && `the EU ${r[3]}%`;   // the EU only counts in the view "EU as one"
       const who = b[0] === "EU" ? (EU.has(c.id) ? "The other EU countries buy" : "The EU buys") : b[0] === "UAE" ? "The Emirates buy" : `${b[0]} buys`;
       return `${who} ${b[1]}% of the exports${eu ? `, ${eu}` : ""} (${r[1]})`;
     },

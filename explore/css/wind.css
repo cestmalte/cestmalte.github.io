@@ -16,3 +16,5 @@
 .wind-key.sea i { background: linear-gradient(90deg, #6b80ff, #4dbdff 20%, #5cedcc 40%, #fcdb75 60%, #ff9147 80%, #ff544d); }
 .wind-tip b { font-weight: 600; }
 @media (min-width: 761px) and (max-width: 1100px) { .wind-pick { bottom: auto; top: calc(100% + 8px); } }
+/* the small button of the closed legend (js/panel.js) sits right above the slider: one row higher */
+@media (max-width: 760px), (min-width: 1101px) { body:has(#legend.away) .wind-pick { bottom: calc(100% + 60px); } }

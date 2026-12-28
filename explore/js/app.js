@@ -359,10 +359,7 @@
         ev.stopPropagation();
         tooltip.innerHTML = `<strong>${Card.esc(d.name)}</strong> <span class="tt-value">(${Card.esc(COUNTRIES[d.country].name)})</span><br>` +
           `<span class="tt-value">${d.visited ? "✓ Been there" : "Still to explore"}</span>`;
-        const box = svg.node().getBoundingClientRect();
-        tooltip.style.left = (ev.clientX - box.left + 14) + "px";
-        tooltip.style.top = (ev.clientY - box.top + 14) + "px";
-        tooltip.hidden = false;
+        tooltip.hidden = false; byMouse(ev);
         setHover(null);
       })
       .on("mouseleave", () => { tooltip.hidden = true; })
@@ -538,6 +535,13 @@
     const top = y - h - 34;
     tooltip.style.left = Math.max(8, Math.min(W - w - 8, x - w / 2)) + "px";
     tooltip.style.top = (top >= 8 ? top : y + 40) + "px";
+  }
+  // v0.18.8: right below the mouse, or on its other side where the label would leave the map or go under the country card
+  function byMouse(ev) {
+    const box = svg.node().getBoundingClientRect(), x = ev.clientX - box.left, y = ev.clientY - box.top;
+    const w = tooltip.offsetWidth, h = tooltip.offsetHeight, W = openArea().width;
+    tooltip.style.left = (x + 14 + w <= W - 8 ? x + 14 : Math.max(8, x - 14 - w)) + "px";
+    tooltip.style.top = (y + 14 + h <= box.height - 8 ? y + 14 : Math.max(8, y - 14 - h)) + "px";
   }
   function endHover() {
     if (hoverEl) hoverEl.dispatchEvent(new MouseEvent("mouseleave"));
@@ -997,9 +1001,7 @@
         const free = state.mode.hover?.(evLonLat(ev), null), name = d?.properties?.disputed || (d && partOf(d) && `${TERR.nameOf(partOf(d))} · Belongs to no country`);
         if (free || name) {
           tooltip.innerHTML = free || `<strong>${Card.esc(name.split(" · ")[0])}</strong><br><span class="tt-value">${Card.esc(name.split(" · ")[1])}</span>`;
-          const box = svg.node().getBoundingClientRect();
-          tooltip.style.left = (ev.clientX - box.left + 14) + "px"; tooltip.style.top = (ev.clientY - box.top + 14) + "px";
-          tooltip.hidden = false;
+          tooltip.hidden = false; byMouse(ev);
         } else tooltip.hidden = true;
         setHover(null); return;
       }
@@ -1011,10 +1013,7 @@
       const mark = ownMark(d), own = state.mode.hover && !mark ? state.mode.hover(ll, c) : null;
       tooltip.innerHTML = (own ?? (`<strong>${Card.esc(c.name)}</strong>${part}<br><span class="tt-value">${Card.esc((mark ? (mark === "yes" ? "Visited" : "Still to explore") : state.mode.value(c)) ?? "No data")}</span>` +
         Card.trendTooltip(state.mode.trend, c) + zoneHere(id, ev) + (state.mode.tip?.(c) || ""))) + (window.TT_EXTRA ? TT_EXTRA(ll) : "");
-      const box = svg.node().getBoundingClientRect();
-      tooltip.style.left = (ev.clientX - box.left + 14) + "px";
-      tooltip.style.top = (ev.clientY - box.top + 14) + "px";
-      tooltip.hidden = false;
+      tooltip.hidden = false; byMouse(ev);
       setHover(id);
   }
   function evLonLat(ev) { const box = svg.node().getBoundingClientRect(); return window.APP ? APP.invert(ev.clientX - box.left, ev.clientY - box.top) : null; }

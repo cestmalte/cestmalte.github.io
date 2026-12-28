@@ -29,7 +29,7 @@
 @media (min-width: 761px) { .mode-panel { width: min(900px, calc(100vw - 16px)); gap: 14px 20px; padding-bottom: 10px; } }
 
 /* ---- info box: extras ---- */
-.tooltip { max-width: 300px; }
+.tooltip { max-width: min(300px, calc(100vw - 16px)); }
 .tt-note { display: block; max-width: 280px; margin-top: 4px; white-space: normal; color: var(--muted); font-size: 12.5px; line-height: 1.4; }
 .tt-weather, .tt-also { margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--rule); font-size: 12.5px; line-height: 1.45; }
 .tt-weather b { font-weight: 600; } .tt-also { color: var(--muted); }
@@ -152,6 +152,7 @@ dialog.st[open] { display: flex; flex-direction: column; }
   .st-body { padding: 0 16px calc(30px + env(safe-area-inset-bottom)); }
   .st-later { padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); }
   .st-seg { display: flex; } .st-seg button { flex: 1; min-width: 0; height: 38px; }
+  .st-field { grid-template-columns: minmax(0, 1fr); } .st-field small { grid-row: auto; } .st-field select { grid-column: 1; grid-row: auto; }   /* the field below its name: long names need the whole width */
 }
 @media (max-width: 760px) { .ts-bar { left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); width: auto; max-width: none; transform: none; flex-direction: column; align-items: stretch; gap: 10px; } .ts-bar div button { flex: 1; height: 40px; } body.ts-on .zoom, body.ts-on .locate { display: none; } }
 
