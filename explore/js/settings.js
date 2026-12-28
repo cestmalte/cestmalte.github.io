@@ -45,9 +45,10 @@ window.SETTINGS = (() => {
   const states = () => `<p class="small">The 193 UN members always count. For these places, you decide. It changes the map, the lists, the quiz and your visited count.</p>${TERR.settingsHtml()}`;
   const territories = () => `${sw("terr", "Tick territories separately", "Greenland, Réunion, Puerto Rico and others only count as visited when you tick them yourself. If off: they are visited as soon as their country is.", TERR.separate)}
     ${TERR.separate ? `<p><button type="button" class="btn" data-act="terrlist">Tick my territories</button></p>` : ""}`;
-  const data = () => `<p class="small">Everything is saved on this device only. No account, and nothing is sent anywhere. <button type="button" class="link" data-act="privacy">Privacy</button></p>
+  const data = () => `<p class="small">Everything is saved on this device only. No account. <button type="button" class="link" data-act="privacy">Privacy</button></p>
     <div class="st-btns"><button type="button" class="btn" data-act="share">Copy a link to my list</button><button type="button" class="btn" data-act="backup">Save a backup file</button><button type="button" class="btn" data-act="restore">Load a backup file</button>
     <button type="button" class="btn" data-act="clear" ${P().visited.length || P().parts.length ? "" : "disabled"}>Clear visited countries</button><button type="button" class="btn danger" data-act="wipe">Delete everything</button></div>
+    ${STATS.ready ? sw("count", "Count my visits", STATS.asked ? "Off, because your browser asks sites not to track." : "Anonymous: that the atlas was opened and which maps. Never your passports or countries.", STATS.on && !STATS.asked) : ""}
     <input type="file" accept="application/json,.json" data-file hidden><p class="small" data-msg role="status"></p>`;
   const SECTIONS = [["you", "Passport and home", you], ["look", "Map look", look], ["favs", "Your maps", favs], ["states", "What counts as a country", states],
     ["terr", "Territories", territories], ["regions", "States and regions", () => window.REGION_SETTINGS?.html() || ""], ["data", "Your data", data]];
@@ -69,7 +70,7 @@ window.SETTINGS = (() => {
     dlg.innerHTML = `<div class="st-head"><h2>Settings</h2><button type="button" class="card-close" data-close aria-label="Close">×</button>
         <nav class="st-nav">${SECTIONS.map(([k, t]) => `<button type="button" data-goto="${k}">${esc(t)}</button>`).join("")}</nav></div>
       <div class="st-body">${SECTIONS.map(([k]) => `<section data-part="${k}"></section>`).join("")}
-        <p class="small st-foot">Travel Atlas v0.19.3 · <button type="button" class="link" data-act="about">About</button> · <button type="button" class="link" data-act="sources">Sources</button></p></div>
+        <p class="small st-foot">Travel Atlas v0.19.4 · <button type="button" class="link" data-act="about">About</button> · <button type="button" class="link" data-act="sources">Sources</button></p></div>
       <p class="st-later" hidden>The map updates when you close this page. <button type="button" class="btn primary" data-close>Done</button></p>`;
     SECTIONS.forEach(([k]) => part(k));
     dlg.querySelector(".st-later").hidden = !reload;
@@ -100,6 +101,7 @@ window.SETTINGS = (() => {
     if (d.sw === "cvd") EXPLORE.cvd.set(t.checked);
     if (d.sw === "terr") { TERR.setSeparate(t.checked); part("terr"); dlg.querySelector('[data-sw="terr"]').focus(); }
     if (d.sw === "seen") LANDSCAPE.ticks = t.checked;
+    if (d.sw === "count") { STATS.set(t.checked); part("data"); dlg.querySelector('[data-sw="count"]').focus(); }
     if (d.sw === "globe") APP.setPhoneGlobe(t.checked);
     if (d.state) { TERR.setCounts(d.state, t.checked); t.checked = TERR.counts(d.state); later(); }
     if ("file" in d && t.files[0]) restore(t.files[0]);

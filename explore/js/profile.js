@@ -299,7 +299,7 @@ window.PROFILE = (() => {
     dlg.innerHTML = `
       <form method="dialog" class="settings">
         <h2>Welcome! Set up your map</h2>
-        <p class="small">Saved on this device only. No account, nothing is sent anywhere. <button type="button" class="link" data-act="privacy">Privacy</button></p>
+        <p class="small">Saved on this device only. No account. <button type="button" class="link" data-act="privacy">Privacy</button></p>
         <label>Your passport<select name="pp0" required>${options(p.passports[0] || guess())}</select></label>
         ${addSecond()}
         <label data-second ${p.passports[1] ? "" : "hidden"}>Second passport <span class="small">(optional)</span><select name="pp1">${options(p.passports[1], { blank: "None" })}</select></label>

@@ -757,9 +757,10 @@ window.X2 = (() => {
       <section data-pane="privacy" ${tab === "privacy" ? "" : "hidden"}>
         <h2>Your data stays with you</h2>
         <ul class="plain">
-          <li>No account, no cookies, no tracking, no analytics, no ads.</li>
+          <li>No account, no cookies, no ads.</li>
+          <li>Visits are counted anonymously with GoatCounter: that the atlas was opened, which site linked here, which maps were looked at, and the country, language, browser and system. There is no profile of you, and your passports, visited countries and searches are never part of it. You can switch it off under ⋯ → Settings → Your data.</li>
           <li>Your passports, home country, plug type, visited countries, favourite maps and settings are stored only in this browser (localStorage). They are never sent to us or anyone else.</li>
-          <li>All data, including exchange rates, is downloaded together with the page. While you use the map, no outside service is asked anything.</li>
+          <li>All data, including exchange rates, is downloaded together with the page. Apart from the visitor count, no outside service is asked anything.</li>
           <li>The site is hosted on GitHub Pages. Like any web host, GitHub receives your IP address when the page loads (see GitHub's privacy statement).</li>
           <li>A shared link contains only what you chose to share (a map view, a country or your visited list).</li>
           <li>Your location is only used if you tap the locate button and allow it. It puts a pin on the map, and the site opens there next time. For that, the place is saved on this device only, rounded to about 10 km, and never sent anywhere. Tap the button again to switch it off and delete it.</li>
