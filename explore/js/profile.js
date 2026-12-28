@@ -281,30 +281,33 @@ window.PROFILE = (() => {
       return c && VISA_ALL?.p[c.id] ? c.id : null;
     } catch { return null; }
   }
-  // v0.19.3: most people have one passport, so the second field only opens on a tap, and closes again when set to "None"
-  const addSecond = () => `<button type="button" class="link pp-add" data-addpp ${p.passports[1] ? "hidden" : ""}>+ Add a second passport</button>`;
-  function showSecond(box, on) {
-    const field = box.querySelector("[data-second]"), select = field.querySelector("select");
-    field.hidden = !on; box.querySelector("[data-addpp]").hidden = on;
+  // v0.19.3: fields most people don't need start as a small link. A tap opens the field, and choosing nothing closes it again
+  const opener = (key, text, filled) => `<button type="button" class="link pp-add" data-opens="${key}" ${filled ? "hidden" : ""}>${text}</button>`;
+  const addSecond = () => opener("second", "+ Add a second passport", p.passports[1]);
+  function showField(box, key, on) {
+    const field = box.querySelector(`[data-field="${key}"]`), select = field.querySelector("select");
+    field.hidden = !on; box.querySelector(`[data-opens="${key}"]`).hidden = on;
     if (!on) return;
     select.focus();
     try { select.showPicker(); } catch { /* older browsers: the field is open, one more tap opens the list */ }
   }
-  document.addEventListener("click", ev => { const b = ev.target.closest?.("[data-addpp]"); if (b) showSecond(b.parentNode, true); });
-  document.addEventListener("change", ev => { const f = ev.target.closest?.("[data-second]"); if (f && !ev.target.value) showSecond(f.parentNode, false); });
+  document.addEventListener("click", ev => { const b = ev.target.closest?.("[data-opens]"); if (b) showField(b.parentNode, b.dataset.opens, true); });
+  document.addEventListener("change", ev => { const f = ev.target.closest?.("[data-field]"); if (f && !ev.target.value) showField(f.parentNode, f.dataset.field, false); });
   function openSettings(first = false) {
     if (!first) return SETTINGS.open();   // v0.14: js/settings.js; what follows is the welcome form of the first visit
     let dlg = document.getElementById("settings");
     if (!dlg) { dlg = document.createElement("dialog"); dlg.id = "settings"; document.body.appendChild(dlg); }
+    const otherHome = p.home && p.home !== p.passports[0] ? p.home : "";
     dlg.innerHTML = `
       <form method="dialog" class="settings">
         <h2>Welcome! Set up your map</h2>
         <p class="small">Saved on this device only. No account. <button type="button" class="link" data-act="privacy">Privacy</button></p>
         <label>Your passport<select name="pp0" required>${options(p.passports[0] || guess())}</select></label>
         ${addSecond()}
-        <label data-second ${p.passports[1] ? "" : "hidden"}>Second passport <span class="small">(optional)</span><select name="pp1">${options(p.passports[1], { blank: "None" })}</select></label>
+        <label data-field="second" ${p.passports[1] ? "" : "hidden"}>Second passport <span class="small">(optional)</span><select name="pp1">${options(p.passports[1], { blank: "None" })}</select></label>
         <p class="small pp-warn" data-ppwarn hidden></p>
-        <label>Home country <span class="small">(for time difference, currency and plugs)</span><select name="home">${homeOptions(p.home && p.home !== p.passports[0] ? p.home : "")}</select></label>
+        ${opener("home", "I live in another country", otherHome)}
+        <label data-field="home" ${otherHome ? "" : "hidden"}>Home country <span class="small">(for time difference, currency and plugs)</span><select name="home">${homeOptions(otherHome)}</select></label>
         <div class="settings-actions">
           <button type="button" class="btn" data-act="skip">Just look around</button>
           <button type="submit" class="btn primary" value="save">Save</button>

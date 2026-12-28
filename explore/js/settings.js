@@ -20,7 +20,7 @@ window.SETTINGS = (() => {
   // ---- the sections ----------------------------------------------------------------------------------------------
   const you = () => `<label class="st-field">Your passport<select data-p="pp0">${PROFILE.options(P().passports[0])}</select></label>
     ${PROFILE.addSecond()}
-    <label class="st-field" data-second ${P().passports[1] ? "" : "hidden"}>Second passport <small>optional</small><select data-p="pp1">${PROFILE.options(P().passports[1], { blank: "None" })}</select></label>
+    <label class="st-field" data-field="second" ${P().passports[1] ? "" : "hidden"}>Second passport <small>optional</small><select data-p="pp1">${PROFILE.options(P().passports[1], { blank: "None" })}</select></label>
     <p class="small pp-warn" data-ppwarn hidden></p>
     <label class="st-field">Home country <small>for time difference, currency and plugs</small><select data-p="home">${PROFILE.homeOptions(P().home && P().home !== P().passports[0] ? P().home : "")}</select></label>
     <label class="st-field">Your plug type<select data-p="plug"><option value="">Same as my home country</option>${PROFILE.PLUG_TYPES.map(([k, l]) => `<option value="${k}" ${P().plug === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`;

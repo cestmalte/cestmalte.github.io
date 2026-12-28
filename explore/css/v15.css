@@ -286,7 +286,7 @@ body.surprise-on :is(#mig-note, .jr-story) { display: none; }
 @media (max-width: 760px) { .card-nav.stuck .cn-top { padding-left: 16px; } }
 
 /* v0.19.3: the second passport is a small link until someone wants it */
-button.link.pp-add { display: block; padding: 10px 0; font-size: 13.5px; } button.link.pp-add[hidden], [data-second][hidden] { display: none; }
+button.link.pp-add { display: block; padding: 10px 0; font-size: 13.5px; } button.link.pp-add[hidden], [data-field][hidden] { display: none; }
 
 /* v0.19.4 */
 .st-btns + .st-row { margin-top: 18px; }
