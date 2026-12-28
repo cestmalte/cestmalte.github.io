@@ -6,7 +6,7 @@
 window.X2 = (() => {
   const esc = s => String(s ?? "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
   const P = () => PROFILE.data;
-  let EXTRA = {}, META = {}, FXR = null, RISKS = null, DE_ADV = {}, REGIONS = {}, POL = {};
+  let EXTRA = {}, META = {}, FXR = null, RISKS = null, DE_ADV = {}, DE_LEVELS = {}, DE_DATE = null, REGIONS = {}, POL = {};
   const applyPol = c => { const v = POL[c.id]; c.lean = v?.lean || null; c.ruling = v?.party || null; c.ruling_src = v?.src || null; };
   const ready = Promise.all([
     fetch("data/extra.json").then(r => r.json()).catch(() => ({})),
@@ -18,6 +18,7 @@ window.X2 = (() => {
     fetch("data/advice-de.json").then(r => r.json()).catch(() => null),
   ]).then(([x, fx, rk, rg, pol, tz, adv]) => {
     DE_ADV = adv?.advice || {};
+    if (adv?.levels) { DE_LEVELS = adv.levels; DE_DATE = adv.meta.asOf; }
     TZS = tz;
     if (window.TZ_SUMMER) for (const k in TZS) TZS[k] = TZS[k].map(([j, jl, ...r]) => [jl, j, ...r]);   // v0.10: today's offsets
     setupTz();
@@ -367,7 +368,7 @@ window.X2 = (() => {
 
   // ---- travel advice by nationality ------------------------------------------------------
   // One 4-level scale for every government (data/risk.json, built by scripts/build_risk.py).
-  // Germany's Auswärtiges Amt: formal warnings from the shared map data, "advised against" from data/advice-de.json (v0.14.12).
+  // Germany's Auswärtiges Amt: formal warnings and "advised against" from data/advice-de.json, refreshed every day (scripts/update_advice_de.py).
   const LV = {
     1: { label: "Normal precautions", color: "var(--visa-free)" },
     2: { label: "Increased caution, or avoid some areas", color: "#f2c14e" },
@@ -397,14 +398,14 @@ window.X2 = (() => {
   }
   const niceDate = iso => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
   const topicDate = t => (window.DATA_META?.sources || []).find(x => x.topic === t)?.asOf;
-  const adviceDate = (c, s) => (s === "de" ? (adviceOf(c, s)?.[0] === 3 && DE_ADV[c.id]?.[1]) || topicDate("risk") : RISKS?.meta?.asOf);
+  const adviceDate = (c, s) => (s === "de" ? (adviceOf(c, s)?.[0] === 3 && DE_ADV[c.id]?.[1]) || DE_DATE || topicDate("risk") : RISKS?.meta?.asOf);
   const homeOf = s => Object.keys(SRC_OF).find(k => SRC_OF[k] === s);
   // v0.10: the strictest level any other government gives (for "no German warning, but ..." hints)
   const stricter = (c, s = curSrc()) => Math.max(0, ...sources().filter(x => x !== s && x !== "de").map(x => adviceOf(c, x)?.[0] || 0));
   function setupRisk() {
     const m = MODES.find(x => x.id === "risk");
     if (!m || !window.COUNTRIES) return;
-    for (const c of Object.values(COUNTRIES)) if (c.risk_de === undefined) c.risk_de = c.risk || null;
+    for (const c of Object.values(COUNTRIES)) c.risk_de = DE_LEVELS[c.id] ?? c.risk_de ?? c.risk ?? null;   // the daily file wins over countries.json
     const s = curSrc(), meta = srcMeta(s), home = homeOf(s);
     const fallback = !Object.values(SRC_OF).includes(SRC_OF[P().passports?.[0]]) && !P().riskSrc;
     m.title = `Travel advice · ${meta.flag} ${meta.name}`;
@@ -729,7 +730,7 @@ window.X2 = (() => {
   function about(tab = "about") {
     let dlg = document.getElementById("about");
     if (!dlg) { dlg = document.createElement("dialog"); dlg.id = "about"; dlg.className = "x2-dialog wide"; document.body.appendChild(dlg); }
-    const src = [...(window.DATA_META?.sources || []).map(s => `${esc(s.source)}${s.asOf ? ` (${esc(s.asOf)})` : ""}`),
+    const src = [...(window.DATA_META?.sources || []).map(s => (DE_DATE && s.topic === "risk" ? { ...s, asOf: DE_DATE } : s)).map(s => `${esc(s.source)}${s.asOf ? ` (${esc(s.asOf)})` : ""}`),
       ...Object.values(META.sources || {}).map(esc), FXR ? `Exchange rates: ${esc(FXR.source)}, ${esc(FXR.date)}` : ""].filter(Boolean);
     dlg.innerHTML = `<div class="settings about">
       <button type="button" class="card-close" data-close aria-label="Close">×</button>

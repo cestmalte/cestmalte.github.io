@@ -1,0 +1,33 @@
+name: German travel warnings
+# Refreshes explore/data/advice-de.json every day. The terms of the Auswärtiges Amt ask that its data is always kept up to date.
+on:
+  schedule:
+    - cron: "43 4 * * *"
+  workflow_dispatch:
+  pull_request:   # only shows what it would write
+    paths: [explore/scripts/update_advice_de.py, .github/workflows/advice-de.yml]
+permissions:
+  contents: write
+  pages: write
+concurrency: advice-de
+jobs:
+  advice:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - if: github.event_name == 'pull_request'
+        run: python3 explore/scripts/update_advice_de.py --dry
+      - if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 explore/scripts/update_advice_de.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add explore/data/advice-de.json
+          git diff --cached --quiet && exit 0
+          git commit -m "German travel warnings $(date -u +%F)"
+          git pull --rebase
+          git push
+          # a push made with this token doesn't publish the website by itself
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
