@@ -92,7 +92,7 @@ window.FAMILIES = (() => {
   // ---- the map list ---------------------------------------------------------------------------------------------------
   function menuHtml() {
     const f = favs();
-    return `<button type="button" class="mp-close" aria-label="Close the list of maps">×</button><section class="mp-fav"><h3>Your maps <button type="button" class="mp-edit" data-settings="favs">Edit</button></h3><div>${f.map(id => `<button type="button" data-id="${id}" class="${id === "visited" ? "mine" : ""}">${esc(shortName(id))}</button>`).join("")}</div></section><div class="mp-groups">` +
+    return `<button type="button" class="mp-close" aria-label="Close the list of maps">×</button><section class="mp-fav"><h3>Your maps <button type="button" class="mp-shelf">Show pictures</button><button type="button" class="mp-edit" data-settings="favs">Edit</button></h3><div>${f.map(id => `<button type="button" data-id="${id}" class="${id === "visited" ? "mine" : ""}">${esc(shortName(id))}</button>`).join("")}</div></section><div class="mp-groups">` +
       (menu || build()).filter(([g]) => g !== "Personal").map(([g, es]) => `<section><h3>${esc(g)}</h3>${es.map(e => `<button type="button" data-id="${viewOf(e)}" data-fam="${e.key}">${esc(e.label)}${e.maps.length > 1 ? `<small>${e.maps.map(([, t]) => esc(t)).join(", ")}</small>` : ""}</button>`).join("")}</section>`).join("") + "</div>";
   }
 
