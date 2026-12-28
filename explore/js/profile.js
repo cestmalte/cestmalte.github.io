@@ -298,21 +298,27 @@ window.PROFILE = (() => {
     let dlg = document.getElementById("settings");
     if (!dlg) { dlg = document.createElement("dialog"); dlg.id = "settings"; document.body.appendChild(dlg); }
     const otherHome = p.home && p.home !== p.passports[0] ? p.home : "";
+    // one field: the flag, a small name and the choice in words, which may wrap; the real select lies invisibly on top of the box
+    const field = (key, name, select, open = true) => `<label class="w-field" data-field="${key}" ${open ? "" : "hidden"}><span class="w-flag" aria-hidden="true"></span><span class="w-name">${name}<b aria-hidden="true"></b></span>${select}</label>`;
     dlg.innerHTML = `
-      <form method="dialog" class="settings">
-        <h2>Welcome! Set up your map</h2>
-        <p class="small">Saved on this device only. No account. <button type="button" class="link" data-act="privacy">Privacy</button></p>
-        <label>Your passport<select name="pp0" required>${options(p.passports[0] || guess())}</select></label>
-        ${addSecond()}
-        <label data-field="second" ${p.passports[1] ? "" : "hidden"}>Second passport <span class="small">(optional)</span><select name="pp1">${options(p.passports[1], { blank: "None" })}</select></label>
+      <form method="dialog" class="settings welcome">
+        <img class="w-logo" src="icon.svg" alt="" width="56" height="56">
+        <h2>Welcome to Travel Atlas</h2>
+        <p class="w-lead">Choose your passport to see where you can go without a visa.</p>
+        ${field("first", "Your passport", `<select name="pp0" required>${options(p.passports[0] || guess())}</select>`)}
+        ${field("second", "Second passport", `<select name="pp1">${options(p.passports[1], { blank: "None" })}</select>`, !!p.passports[1])}
         <p class="small pp-warn" data-ppwarn hidden></p>
-        ${opener("home", "I live in another country", otherHome)}
-        <label data-field="home" ${otherHome ? "" : "hidden"}>Home country <span class="small">(for time difference, currency and plugs)</span><select name="home">${homeOptions(otherHome)}</select></label>
-        <div class="settings-actions">
-          <button type="button" class="btn" data-act="skip">Just look around</button>
-          <button type="submit" class="btn primary" value="save">Save</button>
-        </div>
+        ${field("home", "I live in", `<select name="home">${homeOptions(otherHome)}</select>`, !!otherHome)}
+        ${opener("second", "+ Second passport", p.passports[1])}${opener("home", "I live elsewhere", otherHome)}
+        <button type="submit" class="btn primary w-go" value="save">Show my map</button>
+        <button type="button" class="w-skip" data-act="skip">Just look around</button>
+        <p class="small w-foot">Saved on this device only. No account. <button type="button" class="link" data-act="privacy">Privacy</button></p>
       </form>`;
+    const show = () => dlg.querySelectorAll(".w-field").forEach(l => {
+      const s = l.querySelector("select");
+      l.querySelector(".w-flag").textContent = flagOf(s.value) || ""; l.querySelector("b").textContent = s.selectedOptions[0]?.textContent || "";
+    });
+    dlg.querySelector("form").addEventListener("change", show); show();
     const f = dlg.querySelector("form");
     f.onsubmit = ev => {
       ev.preventDefault();
