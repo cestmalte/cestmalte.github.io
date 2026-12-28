@@ -1,4 +1,4 @@
-"""How far every clock runs from the sun, for js/sunclock.js (v0.18.7).
+"""How far every clock runs from the sun, for js/sunclock.js (v0.18.9).
 
 For every country, and every time zone inside it: where on average its people live (longitude, weighted by the size of
 the towns). The sun is highest at 12:00 by the clock when the UTC offset is longitude / 15.
