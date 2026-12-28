@@ -9,7 +9,7 @@ window.LIST = (() => {
     population: [c => c.population, 1], age: [c => c.median_age, 1], life: [c => c.life_expectancy, 1], fert: [c => c.fertility, 1], sex: [c => c.sex_ratio, 1], rain: [c => c.climate?.rain?.[MONTH], 1], urban: [c => c.urban_pct, 1], capital: [c => v07(c).capshare, 1],
     gdp: [(c, m) => (/PPP/.test(m.title) ? v07(c).gdpppp : c.gdp_pc_usd), 1], growth: [c => v09(c).growth10, 1], hdi: [c => c.hdi, 1], inflation: [c => c.inflation_pct, 1], gini: [c => c.gini, 1],
     democracy: [c => c.democracy, 1], corruption: [c => c.cpi, 1], lgbt: [c => c.lgbt, 1], "lgbt-att": [c => v09(c).att, 1], safety: [c => v07(c).homicide, 1], air: [c => c.pm25, 1],
-    budget: [c => c.budget_eur, -1], english: [c => c.en_pct, 1], friendly: [c => c.friendly, 1],
+    budget: [c => c.budget_eur, -1], friendly: [c => c.friendly, 1],
     weather: [c => CLIMATE.temp(c), 1], sun: [c => CLIMATE.sunDay(c), 1], season: [c => SEASON.score(c, MONTH), 1],
   };
   const numOf = m => { const n = NUM[view(m)] || (m.num && [m.num, m.dir]); return n && { get: c => (window.YEARS?.active(m) ? YEARS.valueOf(m, c) : n[0](c, m)), dir: n[1] }; };
@@ -84,7 +84,7 @@ window.LIST = (() => {
     if (k === "sex") return v.toFixed(1);
     if (k === "rain") return `${Math.round(v)} mm`;
     if (["weather", "sun"].includes(k)) return k === "sun" ? `${v.toFixed(1)} h` : `${v.toFixed(1)} °C`;
-    if (["english", "lgbt-att", "capital"].includes(k)) return Math.round(v) + "%";
+    if (["lgbt-att", "capital"].includes(k)) return Math.round(v) + "%";
     if (k === "growth") return `${v > 0 ? "+" : ""}${v.toFixed(1)}%`;
     if (k === "safety") return String(v);
     return String(m.value(c) ?? "").split(" · ")[0].replace(/ per day$/, "").replace(/ \(.*$/, "").replace(/ \/ 1(00)?$/, "").replace(/ years$/, "");
@@ -94,6 +94,7 @@ window.LIST = (() => {
     if (v === l.label || !v) return "";
     if (m.id.startsWith("visa-")) { const d = v.match(/(\d+) days/); return d ? d[1] + " days" : ""; }
     if (m.detail) return m.detail(c);
+    if (m.id === "english") return ENGLISH_SPOKEN.detail(c);
     if (m.id === "plugs") return c.plugs?.join(", ") || "";
     if (m.id === "politics") return c.ruling || "";
     if (m.id === "langfamily") return c.main_lang || "";
