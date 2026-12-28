@@ -97,7 +97,7 @@ body:not(.map-moved) #zoom-reset { display: none; }
 .c-ico:hover, .c-acts .visit-toggle:hover, .c-more[open] .c-ico { background: color-mix(in srgb, var(--paper) 88%, var(--ink)); }
 .c-more { position: relative; } .c-more > div { position: absolute; z-index: 5; right: 0; top: calc(100% + 6px); width: 170px; padding: 6px; border-radius: 14px; background: var(--panel); box-shadow: 0 8px 28px rgba(40, 30, 20, .26); }
 :root[data-theme="dark"] .c-more > div { box-shadow: 0 8px 28px rgba(0, 0, 0, .65); outline: 1px solid var(--rule); }
-.c-more > div button { display: flex; align-items: center; gap: 11px; width: 100%; height: 42px; padding: 0 10px; border: 0; border-radius: 9px; background: none; color: var(--ink); font: 400 14.5px var(--sans); cursor: pointer; } .c-more > div button:hover { background: var(--paper); } .c-more .ico { color: var(--muted); }
+.c-more > div :is(button, a) { display: flex; align-items: center; gap: 11px; width: 100%; height: 42px; padding: 0 10px; border: 0; border-radius: 9px; background: none; color: var(--ink); font: 400 14.5px var(--sans); cursor: pointer; } .c-more > div button:hover { background: var(--paper); } .c-more .ico { color: var(--muted); }
 .card .card-close { top: 23px; right: 16px; border-radius: 999px; }
 /* no boxes: thin lines between the rows, the map you're looking at has a red label */
 .glance { gap: 0; margin-top: 14px; border: 0; border-radius: 0; background: none; overflow: visible; }
@@ -271,3 +271,16 @@ body.surprise-on :is(#mig-note, .jr-story) { display: none; }
 .sunclock { stroke: none; }
 .hstory .sun-noon { margin-bottom: 8px; font-size: 14px; color: var(--muted); } .hstory .sun-noon b { color: var(--ink); }
 .tooltip .tt-also { white-space: normal; max-width: 300px; }
+
+/* v0.19.2: everyday helpers (js/handy.js, js/back.js) */
+.place-pin { pointer-events: none; } .place-pin .pp { transform: scale(calc(1 / var(--zk, 1))); }
+.place-pin path { fill: var(--red); stroke: #fff; stroke-width: 1.6px; } .place-pin circle { fill: #fff; }
+.place-pin text { font: 600 13px var(--sans); fill: #2b2622; stroke: rgba(255, 253, 248, .92); stroke-width: 3.4px; stroke-linejoin: round; paint-order: stroke; }
+.legend .lg-only { display: inline-flex; flex-wrap: wrap; gap: 2px 10px; margin: 0; padding: 0; border: 0; background: none; font: 400 13px/1.4 var(--sans); color: var(--ink); text-align: left; cursor: pointer; }
+.legend .lg-only b { font-weight: 600; color: var(--red); } .lg-only:hover b { text-decoration: underline; }
+.c-more > div a { box-sizing: border-box; text-decoration: none; }
+.kv a.tel { display: inline-block; margin: -6px -3px; padding: 6px 3px; color: inherit; text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 3px; }
+.card-nav :is(.cn-top, .cn-x) { display: none; } .card-nav.stuck { padding-left: 0; padding-right: 0; }
+.card-nav.stuck .cn-top { display: block; position: sticky; left: 0; z-index: 1; margin: -8px 0; padding: 0 10px 0 var(--s5); border-radius: 0; background: var(--panel); font-size: 18px; }
+.card-nav.stuck .cn-x { display: block; position: sticky; top: auto; right: 0; z-index: 1; width: 46px; height: auto; margin: -8px 0 -8px auto; padding: 0; border-radius: 0; background: var(--panel); color: var(--muted); font-size: 24px; }
+@media (max-width: 760px) { .card-nav.stuck .cn-top { padding-left: 16px; } }

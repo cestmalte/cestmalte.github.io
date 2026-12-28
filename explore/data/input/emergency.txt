@@ -1,10 +1,10 @@
-Algeria|1548|14||Gendarmerie 1055
+Algeria|1548|14|14|Gendarmerie 1055
 Angola|113|112/116|115|
 Benin|117|112|118|
 Burundi|117|112|118|
 Botswana|999|997|998|Mobile 112
 Burkina Faso|17|112|18|
-Cameroon|117|119|118|
+Cameroon|117|119|118|General 112
 Cape Verde|132|130|131|
 Central African Republic|117|1220|118|
 Chad|17|2251-4242|18|
@@ -13,14 +13,14 @@ Republic of Congo|117||118|
 Democratic Republic of Congo|112||118|
 Djibouti|17|19|18|
 Egypt|122|123|180|Tourist police 126; mobile 112
-Equatorial Guinea|114|115|112|
+Equatorial Guinea|114|112|115
 Eritrea|113|114|116|
 Eswatini|999|977|933|
-Ethiopia|991|907|939|
+Ethiopia|991|907|939|General 911
 Gabon|1730|1300|18|
 Gambia|117|116|118|
 Ghana|191|193|192|General 112
-Guinea|117|18|442-020|
+Guinea|117|442-020|18
 Guinea-Bissau|117|119|118|General 112
 Ivory Coast|110|185|180|
 Liberia|911|||
@@ -41,12 +41,12 @@ Rwanda|112|912|112|
 Sao Tome and Principe|112|||
 Senegal|17|1515|18|
 Seychelles|999|||Also 112
-Sierra Leone|019|999||
+Sierra Leone|019|999|999
 Somalia|888|999|555|
-South Africa|10111|10177||Mobile 112
+South Africa|10111|10177|10177|Mobile 112
 Sudan|999|||
 South Sudan|999|||
-Tanzania|112|114|115|
+Tanzania|112|115|114
 Togo|117|8200|118|
 Tunisia|197|190|198|
 Uganda|999|911|999|General 112
@@ -82,9 +82,9 @@ Chile|133|131|132|
 Colombia|123|125|119|General 123
 Ecuador|911|||
 Guyana|911|913|912|
-Paraguay|911|141|132|
+Paraguay|911|141|132|General 911
 Peru|105|106|116|General 911
-Suriname|115|113|110|
+Suriname|115|113|110|General 115
 Uruguay|911|||
 Venezuela|911|||
 Afghanistan|119|112|119|
@@ -110,7 +110,7 @@ Kyrgyzstan|112|||
 Laos|191|195|190|
 Lebanon|112|140|175|
 Malaysia|999|||Mobile 112
-Maldives|119|102|118|
+Maldives|119|102|118|General 911
 Mongolia|102|103|101|General 105
 Myanmar|199|192|191|General 999
 Nepal|100|102|101|
@@ -131,7 +131,7 @@ Turkmenistan|02|03|01|
 United Arab Emirates|999|998|997|
 Uzbekistan|102|103|101|
 Vietnam|113|115|114|
-Yemen|194|191||
+Yemen|194|191|191
 Albania|129|127|128|
 Andorra|110|116|118|
 Armenia|112|||
@@ -183,16 +183,16 @@ Ukraine|112|||Police 102; ambulance 103; fire 101
 United Kingdom|999|||Also 112
 Vatican City|112|||
 Australia|000|||Mobile also 112
-Fiji|917|911|910|
-Kiribati|192|194|193|
+Fiji|917|911|910|General 911
+Kiribati|192|194|193|General 100 or 999
 Marshall Islands|911|||
 Micronesia|911|||
 Nauru|110|111|112|
 New Zealand|111|||
 Palau|911|||
 Papua New Guinea|112|111|110|
-Samoa|995|996|994|
-Solomon Islands|999|111|988|
-Tonga|922|933|999|
-Tuvalu|911|999|000|
+Samoa|995|996|994|General 999
+Solomon Islands|999|111|988|General 911 or 999
+Tonga|922|933|999|General 911
+Tuvalu|911|999|000|General 911
 Vanuatu|111|112|113|

@@ -114,6 +114,7 @@ window.NAMES = (() => {
     for (const copy of v.worldW ? [-1, 0, 1] : [0]) for (const l of list) {
       const x = (l.p[0] + copy * v.worldW) * v.k + v.x, y = l.p[1] * v.k + v.y + (l.under ? 10 : 0);
       if (x < -90 || x > W + 90 || y < -10 || y > H + 10) continue;
+      if (l.city && window.HANDY?.at?.name === l.n) continue;   // it has a pin with its name (js/handy.js)
       const inv = flip[l.id], ink = inv ? "#fff" : "#2b2622";
       g.globalAlpha = faded[l.id] ? .45 : 1;
       g.fillStyle = ink; g.strokeStyle = inv ? "rgba(20,17,15,.62)" : "rgba(255,253,248,.65)"; g.lineWidth = 2.6;

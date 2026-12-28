@@ -347,7 +347,7 @@ window.PROFILE = (() => {
     if (!m) return;
     const ids = m[1].split(".").filter(id => C[id]);
     const parts = (hash.match(/&territories=([A-Z.]+)/)?.[1] || "").split(".").filter(x => x && window.TERR?.has(x));
-    if (hash === location.hash) history.replaceState(null, "", location.pathname);
+    if (hash === location.hash) BACK.write(location.pathname);
     if (!ids.length && !parts.length) return;
     const bar = document.createElement("div");
     bar.className = "import-bar";

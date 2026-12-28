@@ -21,7 +21,7 @@
     legend: [["0", "Under 5%", "#eef3e6"], ["1", "5–15%", "#c6dba6"], ["2", "15–25%", "#93bf6b"], ["3", "25–40%", "#5a9a3c"], ["4", "Over 40%", "#2d6a1f"]].map(([key, label, color]) => ({ key, label, color })),
     classify: c => (v(c).capshare == null ? null : band(v(c).capshare, [5, 15, 25, 40])),
     value: c => (v(c).capshare == null ? null : `${v(c).capshare}% live in ${v(c).capcity}`),
-    note: "City area (metro) population of the capital divided by the whole population. Natural Earth city estimates, so recent growth is missing: treat as rough." });
+    note: "City area (metro) population of the capital divided by the whole population. Every country counts its city limits differently: treat as rough." });
 
   // ---- Safety: homicides ----
   mode({ id: "safety", label: "Crime (homicides)", title: "Homicides per 100,000 people", filterable: true, greyNoData: true,

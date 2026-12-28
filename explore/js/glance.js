@@ -24,12 +24,16 @@ window.GLANCE = (() => {
     if (!t) return null;   // v0.14: the advice file is still loading (this used to stop the whole map when a link opened a country)
     return ["risk", "Safety", ...t];
   }
+  // the time in the capital right now; the browser knows on which day the clocks change
+  function clock(c) {
+    try { return new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: c.tz }); } catch { /* an old browser without that zone */ }
+    return new Date(Date.now() + c.utc_jan * 36e5).toISOString().slice(11, 16);
+  }
   function time(c) {
     if (c.utc_jan == null) return null;
     const ref = (window.TZ_REFS || [[1]])[0][0], d = c.utc_jan - ref, h = Math.abs(d);
-    const now = new Date(Date.now() + c.utc_jan * 36e5), hm = `${String(now.getUTCHours()).padStart(2, "0")}:${String(now.getUTCMinutes()).padStart(2, "0")}`;
     const n = Math.floor(h) + ({ .25: "¼", .5: "½", .75: "¾" }[h % 1] || "");
-    return ["timezone", "Time", hm, d === 0 ? "same as you" : `${n.replace(/^0(?=.)/, "")} h ${d > 0 ? "ahead" : "behind"}`];
+    return ["timezone", "Time", clock(c), d === 0 ? "same as you" : `${n.replace(/^0(?=.)/, "")} h ${d > 0 ? "ahead" : "behind"}`];
   }
   function facts(c) {
     const w = v07(c), k = c.climate, s = window.SEASON?.best(c), b = mode("budget")?.value(c);
@@ -57,11 +61,12 @@ window.GLANCE = (() => {
     }).join("")}</div>${rank}`;
   }
   const SHORT = { "Apps & getting around": "Getting around", "Festivals & events": "Festivals", "People & culture": "Culture", "Politics & society": "Politics", "Economy & population": "Numbers", "More figures": "More" };
-  const nav = c => `<nav class="card-nav" aria-label="Jump to a section">${Card.SECTIONS.filter(s => !s.optional || s.rows(c).filter(r => r && r[1]).length)
-    .map(s => `<button type="button" data-jump="${esc(s.title)}">${esc(SHORT[s.title] || s.title)}</button>`).join("")}</nav>`;
+  const nav = c => `<nav class="card-nav" aria-label="Jump to a section"><button type="button" class="cn-top" data-cardtop title="${esc(c.name)}: back to the top" aria-label="${esc(c.name)}: back to the top">${c.flag || "↑"}</button>${Card.SECTIONS.filter(s => !s.optional || s.rows(c).filter(r => r && r[1]).length)
+    .map(s => `<button type="button" data-jump="${esc(s.title)}">${esc(SHORT[s.title] || s.title)}</button>`).join("")}<button type="button" class="card-close cn-x" aria-label="Close card" title="Close (Esc)">×</button></nav>`;
 
   document.addEventListener("click", ev => {
     const t = ev.target.closest?.(".gl[data-map]"), j = ev.target.closest?.("[data-jump]");
+    if (ev.target.closest?.("[data-cardtop]")) document.getElementById("card").scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     if (t) { APP.setMode(t.dataset.map); if (window.SHEET?.state) SHEET.snap("peek"); }
     if (j) {
       const card = document.getElementById("card"), go = () => {
@@ -74,7 +79,10 @@ window.GLANCE = (() => {
   });
   // mark the section you're reading
   function follow(card) {
+    const nav = card.querySelector(".card-nav");
     const update = () => {
+      // v0.19.2: once the name has scrolled away, the flag and the × stand in the row that stays
+      nav?.classList.toggle("stuck", card.scrollTop > 60 && nav.getBoundingClientRect().top <= card.getBoundingClientRect().top + 2);
       const top = card.getBoundingClientRect().top + 90, hs = [...card.querySelectorAll("h3[data-sec]")];
       const cur = hs.filter(h => h.getBoundingClientRect().top < top).pop()?.dataset.sec;
       card.querySelectorAll("[data-jump]").forEach(b => {
@@ -83,7 +91,8 @@ window.GLANCE = (() => {
         b.classList.toggle("on", on);
       });
     };
+    if (card.scrollTop) update();
     card.onscroll = () => { if (!follow.t) follow.t = requestAnimationFrame(() => { follow.t = 0; update(); }); };
   }
-  return { tiles, nav, follow, facts, has };
+  return { clock, tiles, nav, follow, facts, has };
 })();

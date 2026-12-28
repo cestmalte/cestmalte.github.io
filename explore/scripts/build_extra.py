@@ -22,6 +22,11 @@ for line in open(INP / "emergency.txt"):
     i = ALIAS.get(n.lower()) or by_name[n.lower()]
     put(i, "sos", {k: v for k, v in {"police": pol, "ambulance": amb, "fire": fire, "note": note}.items() if v})
 
+# country calling codes: ITU E.164, taken from libphonenumber; the Caribbean ones with their area code
+for line in open(INP / "calling-codes.txt"):
+    i, code = line.strip().split("|")
+    put(i, "call", code)
+
 for line in list(open(INP / "dual-citizenship.csv"))[1:]:
     i, rule, note = line.rstrip("\n").split("|")
     put(i, "dual", {"rule": rule, "note": note})
