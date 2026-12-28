@@ -12,15 +12,11 @@ window.PROFILE = (() => {
 
   // Public version: only data whose licence allows public (and commercial) reuse.
   // Dropped: Global Peace Index. Swapped: Equaldex -> Wikipedia LGBTQ+ laws, IQAir -> World Bank PM2.5,
-  // EF English -> Wikipedia English-speaking population (fields from data/parts/open.json).
+  // EF English -> surveys, censuses and our own estimates (js/english.js).
   const DROP_MODES = ["peace"];
   const DROP_FIELDS = ["gpi", "gpi_rank", "english", "english_score", "english_official", "lgbt", "lgbt_legal", "lgbt_opinion", "lgbt_borrowed", "pm25"];
   for (let i = MODES.length - 1; i >= 0; i--) if (DROP_MODES.includes(MODES[i].id)) MODES.splice(i, 1);
   const RIGHTS = ["Same-sex relations legal", "Partnerships recognised", "Marriage", "Adoption", "Can serve in the military", "Anti-discrimination law", "Gender identity laws"];
-  const EN_KEY = c => c.en_pct >= 80 || (c.en_native && c.en_pct == null) ? "native" : c.en_pct == null ? null
-    : c.en_pct >= 50 ? "e50" : c.en_pct >= 25 ? "e25" : c.en_pct >= 10 ? "e10" : "e0";
-  const EN_LABEL = { native: "English-speaking country", e50: "Most people (50–80%)", e25: "A quarter to half (25–50%)", e10: "Some (10–25%)", e0: "Few (under 10%)" };
-  const enText = c => c.english == null ? null : EN_LABEL[c.english] + (c.en_pct != null ? ` · ${Math.round(c.en_pct)}% speak English` : " · official language");
   const swap = (id, patch) => { const m = MODES.find(x => x.id === id); if (m) Object.assign(m, patch); };
   swap("lgbt", {
     label: "LGBTQ+ laws", title: "LGBTQ+ rights in law · Wikipedia",
@@ -39,22 +35,10 @@ window.PROFILE = (() => {
     value: c => (c.pm25 == null ? null : `${c.pm25.toFixed(1)} µg/m³ · ${(c.pm25 / 5).toFixed(1)}× the WHO guideline`),
     note: "World Bank, PM2.5 mean annual exposure 2023 (Global Burden of Disease 2023, CC BY 4.0): average for the whole country, including desert dust. Cities and burning seasons can be much worse.",
   });
-  swap("english", {
-    title: "Share of people who speak English · Wikipedia",
-    legend: [
-      { key: "native", label: EN_LABEL.native, color: "var(--div-pos-3)" },
-      { key: "e50", label: EN_LABEL.e50, color: "var(--div-pos-1)" },
-      { key: "e25", label: EN_LABEL.e25, color: "var(--div-mid)" },
-      { key: "e10", label: EN_LABEL.e10, color: "var(--div-neg-1)" },
-      { key: "e0", label: EN_LABEL.e0, color: "var(--div-neg-3)" },
-    ],
-    value: enText,
-    note: "Wikipedia, List of countries by English-speaking population (CC BY-SA 4.0). Survey years differ a lot by country; treat as rough. English-speaking country = 80%+ speak it, or it's the main/official language.",
-  });
   window.CARD_FMT = {
     lgbt: c => `${c.lgbt}/100 <span class="small">${RIGHTS.filter((_, i) => c.lgbt_rights[i] === "Y").join(", ") || "none of the 7 rights"}</span>`,
     air: c => `${c.pm25.toFixed(1)} µg/m³ <span class="small">${(c.pm25 / 5).toFixed(1)}× WHO guideline, World Bank 2023</span>`,
-    english: c => (c.english ? enText(c) : null),
+    english: ENGLISH_SPOKEN.card,
   };
 
   let C = {}, VISA_ALL = null, WONDERS = [];
@@ -102,7 +86,7 @@ window.PROFILE = (() => {
       DROP_FIELDS.forEach(f => delete c[f]);
       if (c.lgbt_wiki != null) c.lgbt = c.lgbt_wiki;
       if (c.pm25_wb != null) c.pm25 = c.pm25_wb;
-      const k = EN_KEY(c); if (k) c.english = k;
+      ENGLISH_SPOKEN.apply(c);
     });
     const visitedW = new Set(p.wonders);
     WONDERS.forEach(w => { w.visited = visitedW.has(w.name); });
