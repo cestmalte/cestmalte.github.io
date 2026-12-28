@@ -472,6 +472,9 @@ window.X2 = (() => {
     quiz: ico('<circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.5a2.4 2.4 0 1 1 3.5 2.2c-.8.4-1.2.9-1.2 1.8"/><path d="M12 16.5v.1"/>'),
     dice: ico('<rect x="4.5" y="4.5" width="15" height="15" rx="3.5"/><path d="M9 9v.1M15 15v.1M15 9v.1M9 15v.1"/>'),
     sun: ico('<circle cx="12" cy="12" r="3.8"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>'),
+    edit: ico('<path d="M5 19l1-4L16 5l3 3L9 18z"/>'),
+    picture: ico('<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="8.7" cy="9.6" r="1.6"/><path d="M4 17l4.6-4 3.2 2.7 4.2-4.2 4.3 4"/>'),
+    download: ico('<path d="M12 4v11M7.5 10.8L12 15.3l4.5-4.5M4.5 19.8h15"/>'),
     gear: ico('<path d="M4 7.5h9M17 7.5h3M4 16.5h3M11 16.5h9"/><circle cx="15" cy="7.5" r="2"/><circle cx="9" cy="16.5" r="2"/>'),
     info: ico('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.7v.1"/>'),
   };
@@ -682,11 +685,11 @@ window.X2 = (() => {
         <div><h2>You've been to ${v.n} ${v.n === 1 ? "country" : "countries"}${t.length ? ` and ${terrCount(t.length)}` : ""}</h2>
           <p class="small">${pct}% of the world's ${v.total} countries. ${v.n ? "Tap a country to open it on the map." : "Tick the countries you know, or tap “Mark as visited” on any country's card."}</p>
           <div class="vp-actions">
-            <button type="button" class="btn ${v.n ? "" : "primary"}" data-vedit>${v.n ? "Add or remove" : "Tick my countries"}</button>
-            <button type="button" class="btn ${v.n ? "primary" : ""}" data-vpic ${any ? "" : "disabled"}>Make a picture</button>
-            <button type="button" class="btn" data-vshare ${any ? "" : "disabled"}>Share my list</button>
-            <button type="button" class="btn" data-vdown ${any ? "" : "disabled"}>Download as text</button>
-            <button type="button" class="btn" data-vmap>Show on the map</button>
+            <button type="button" class="btn ${v.n ? "" : "primary"}" data-vedit>${v.n ? `${ICO.edit}Add or remove` : `${ICO.check}Tick my countries`}</button>
+            <button type="button" class="btn ${v.n ? "primary" : ""}" data-vpic ${any ? "" : "disabled"}>${ICO.picture}Make a picture</button>
+            <button type="button" class="btn" data-vshare ${any ? "" : "disabled"}>${ICO.share}Share my list</button>
+            <button type="button" class="btn" data-vdown ${any ? "" : "disabled"}>${ICO.download}Download as text</button>
+            <button type="button" class="btn" data-vmap>${ICO.map}Show on the map</button>
             <span class="small" data-vmsg></span></div></div>
       </div>
       ${v.by.map(b => `<section class="vp-cont"><h3>${b.r} <span class="small">${b.seen.length} of ${b.total}</span></h3>
