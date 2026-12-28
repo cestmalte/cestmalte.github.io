@@ -142,6 +142,9 @@ window.Card = (() => {
 
   function render(el, c) {
     if (!c) return empty(el);
+    // v0.19.2: the same country again (another map or month, a tick): stay where the reader was, with the same parts open and the same sum
+    const same = el.dataset.id === c.id && !el.hidden, y = same ? el.scrollTop : 0;
+    const open = same ? [...el.querySelectorAll("details[open]:not(.c-more) > summary")].map(s => s.textContent) : [], sum = same && el.querySelector(".calc input")?.value;
     el.innerHTML = `
       <button type="button" class="card-close" aria-label="Close card" title="Close (Esc)">×</button>
       <div class="c-head"><h2>${c.flag ? c.flag + " " : ""}${esc(c.name)}</h2>${window.X2?.actions ? X2.actions(c) : ""}</div>
@@ -151,7 +154,11 @@ window.Card = (() => {
       ${SECTIONS.map(s => { const rows = s.rows(c); if (s.optional && !rows.filter(r => r && r[1] != null && r[1] !== "").length) return "";
         return `<h3 data-sec="${esc(s.title)}">${s.title}${fr(s.title)}</h3>${kv(rows)}`; }).join("")}
       <details class="sources"><summary>Sources</summary><p class="small">${sourcesHtml()}</p></details>`;
-    el.scrollTop = 0;
+    el.dataset.id = c.id;
+    if (open.length) el.querySelectorAll("details > summary").forEach(s => { if (open.includes(s.textContent)) s.parentNode.open = true; });
+    const calc = sum && el.querySelector(".calc input");
+    if (calc && calc.value !== sum) { calc.value = sum; calc.dispatchEvent(new Event("input", { bubbles: true })); }
+    el.scrollTop = y;
     window.GLANCE?.follow(el);
   }
 

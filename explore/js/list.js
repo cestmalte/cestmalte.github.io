@@ -27,6 +27,7 @@ window.LIST = (() => {
     return me ? `<button type="button" class="am-rank" data-list title="See the whole list"><b>#${me.r}</b> of ${all.length}${numOf(m).dir < 0 ? `, ${m.rankNote || (m.id === "budget" ? "cheapest" : "lowest") + " first"}` : ""} ›</button>` : "";
   }
 
+  let keepY = 0;   // v0.19.2: phones: Back on a country opened from the list returns to the same place in the list
   let el = null, region = "", up = false, query = "";
   const phone = () => innerWidth <= 760;
   function build() {
@@ -36,7 +37,7 @@ window.LIST = (() => {
     el.addEventListener("click", ev => {
       const b = ev.target.closest("[data-go], [data-close], [data-sort], [data-reg]");
       if (!b) return;
-      if (b.dataset.go) { if (phone()) close(); APP.select(b.dataset.go, { zoomIn: true }); }
+      if (b.dataset.go) { const small = phone(); if (small) { keepY = el.querySelector(".lp-rows").scrollTop; close(); } APP.select(b.dataset.go, { zoomIn: true }); if (small) BACK.fromList(); }
       else if ("close" in b.dataset) close();
       else if ("sort" in b.dataset) { up = !up; render(); }
       else { region = b.dataset.reg; render(); }
@@ -101,12 +102,12 @@ window.LIST = (() => {
     if (m.id === "timezone") return TZ.utc(c.utc_jan);
     return "";
   }
-  function open() {
+  function open(again) {
     if (!el) build();
     if (APP.state.mode.noRows || APP.state.mode.hidden) APP.setMode("population");
     if (phone() && APP.state.selected) APP.select(null);
-    query = ""; el.hidden = false; document.body.classList.add("list-open"); render();
-    el.querySelector(".lp-row.on")?.scrollIntoView({ block: "center" });
+    if (again !== true) query = ""; el.hidden = false; document.body.classList.add("list-open"); render();
+    if (again === true) el.querySelector(".lp-rows").scrollTop = keepY; else el.querySelector(".lp-row.on")?.scrollIntoView({ block: "center" });
     if (!phone()) el.querySelector("input").focus();
   }
   function close() { if (el) el.hidden = true; document.body.classList.remove("list-open"); }
@@ -114,5 +115,12 @@ window.LIST = (() => {
   document.addEventListener("keydown", ev => {
     if (ev.key === "Escape" && el && !el.hidden) { ev.stopImmediatePropagation(); close(); }
   }, true);
-  return { open, close, rows: () => { if (el && !el.hidden) rows(); }, rankHtml, ranking, numOf, short };
+  // one country's value on one map, short enough for a line in the search list
+  function answer(m, c) {
+    const n = numOf(m), v = n?.get(c), l = m.legend.find(l => l.key === m.classify(c)), label = l?.label || "";
+    if (n && v != null) return short(m, c, v);
+    const d = l ? detail(m, c, l) : "";
+    return [label, d && d !== label ? d : ""].filter(Boolean).join(" · ") || String(m.value(c) ?? "");
+  }
+  return { open, close, answer, rows: () => { if (el && !el.hidden) rows(); }, rankHtml, ranking, numOf, short };
 })();

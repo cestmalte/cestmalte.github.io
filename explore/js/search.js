@@ -16,7 +16,20 @@ window.SEARCH = (() => {
     DNK: ["Greenland", "Faroe Islands"], CHN: ["Hong Kong", "Macao", "Tibet"], MEX: ["Yucatán", "Cancún", "Tulum"], ECU: ["Galápagos Islands"], CHL: ["Easter Island", "Patagonia"], NLD: ["Aruba", "Curaçao", "Bonaire"],
     GBR: ["Bermuda", "Gibraltar", "Cayman Islands", "Falkland Islands", "Scotland", "Wales", "England", "Northern Ireland"], IND: ["Goa", "Kerala", "Rajasthan"], MYS: ["Borneo", "Langkawi", "Penang"], VNM: ["Phu Quoc", "Ha Long Bay"], PHL: ["Palawan", "Boracay", "Cebu"],
     AUS: ["Tasmania"], KHM: ["Angkor Wat", "Siem Reap"], JPN: ["Okinawa", "Hokkaido"], KOR: ["Jeju"], HRV: ["Istria", "Dalmatia"], NOR: ["Lofoten", "Svalbard"], SWE: ["Lapland"], NZL: ["Cook Islands"], TUR: ["Cappadocia"] };
+  // where they are, so the map can go there; territories (Greenland, Hong Kong ...) have a card of their own instead
+  const SPOT_AT = { Mallorca: [2.95, 39.6], Ibiza: [1.43, 38.98], Menorca: [4.08, 39.97], "Canary Islands": [-15.7, 28.4], Tenerife: [-16.6, 28.27], "Gran Canaria": [-15.6, 27.95], Lanzarote: [-13.63, 29.04], Fuerteventura: [-14.02, 28.4], Andalusia: [-4.6, 37.4], Catalonia: [1.6, 41.8], Madeira: [-16.96, 32.75], Azores: [-25.5, 37.78], Algarve: [-8.2, 37.15],
+    Sicily: [14.1, 37.6], Sardinia: [9.05, 40.1], Tuscany: [11.1, 43.45], Crete: [24.9, 35.23], Rhodes: [27.95, 36.18], Santorini: [25.43, 36.4], Mykonos: [25.37, 37.45], Corfu: [19.82, 39.6], Corsica: [9.1, 42.15], Tahiti: [-149.45, -17.65], Provence: [5.9, 43.9],
+    Bali: [115.15, -8.4], Lombok: [116.32, -8.57], Java: [110.0, -7.3], Sumatra: [101.8, -0.6], Phuket: [98.34, 7.95], "Koh Samui": [100.0, 9.5], Krabi: [98.9, 8.08], "Koh Phangan": [100.03, 9.74], Zanzibar: [39.35, -6.13], Serengeti: [34.8, -2.3], Hawaii: [-156.5, 20.4], Alaska: [-152.5, 64.4], Florida: [-81.6, 28.1], California: [-119.7, 37.2], Texas: [-99.3, 31.4],
+    Tibet: [88.8, 31.3], "Yucatán": [-89.0, 20.7], "Cancún": [-86.85, 21.16], Tulum: [-87.46, 20.21], "Galápagos Islands": [-90.6, -0.6], "Easter Island": [-109.35, -27.12], Patagonia: [-72.6, -49.5], Scotland: [-4.2, 56.8], Wales: [-3.75, 52.3], England: [-1.4, 52.7], "Northern Ireland": [-6.7, 54.6],
+    Goa: [74.05, 15.35], Kerala: [76.45, 10.3], Rajasthan: [73.8, 26.6], Borneo: [116.5, 5.3], Langkawi: [99.79, 6.36], Penang: [100.27, 5.37], "Phu Quoc": [103.98, 10.23], "Ha Long Bay": [107.12, 20.87], Palawan: [118.65, 9.75], Boracay: [121.93, 11.97], Cebu: [123.8, 10.4], Tasmania: [146.6, -42.1], "Angkor Wat": [103.87, 13.41], "Siem Reap": [103.86, 13.36],
+    Okinawa: [127.95, 26.5], Hokkaido: [142.9, 43.4], Jeju: [126.55, 33.38], Istria: [13.9, 45.2], Dalmatia: [16.4, 43.6], Lofoten: [14.0, 68.25], Lapland: [19.6, 67.4], Cappadocia: [34.85, 38.65] };
   const COMMON = new Set("bank west east north south united states of america great republic".split(" "));   // words that say nothing on their own
+  // v0.19.2: everyday words that mean a map (V10.ALIAS has the names of the topics themselves)
+  const WORDS = { cheap: "budget", cheapest: "budget", expensive: "budget", hotel: "budget", "where to go": "season", "when to go": "season", "best time": "season", "best month": "season", holiday: "season", vacation: "season", hot: "weather", cold: "weather", snow: "weather", warm: "weather",
+    safe: "risk", dangerous: "risk", "travel advice": "risk", advice: "risk", currency: "currency", "exchange rate": "fx", timezone: "timezone", "time zone": "timezone", "jet lag": "timezone", clock: "timezone", schengen: "unions", border: "unions", entry: "visa-p0", passport: "visa-p0",
+    adapter: "plugs", socket: "plugs", charger: "plugs", electricity: "plugs", voltage: "plugs", vaccination: "vaccines", vaccinations: "vaccines", mosquitoes: "malaria", drinking: "water", card: "pay", cash: "pay", atm: "pay", taxi: "rides", uber: "rides", grab: "rides", tip: "tipping", gay: "lgbt", language: "langfamily", volcanoes: "quakes", hurricane: "storms", typhoon: "storms" };
+  // parts of the country card, for "vietnam emergency" or "japan airport"
+  const PARTS = { emergency: "Safety", police: "Safety", ambulance: "Safety", money: "Money", converter: "Money", exchange: "Money", airport: "Apps & getting around", apps: "Apps & getting around", taxi: "Apps & getting around", festivals: "Festivals & events", events: "Festivals & events", health: "Health", "calling code": "Practical", "phone code": "Practical", prefix: "Practical" };
   let C = [], EXTRA = [], active = 0, rows = [];
 
   const whenApp = f => (window.APP && window.COUNTRIES ? f() : setTimeout(() => whenApp(f), 60));
@@ -29,16 +42,18 @@ window.SEARCH = (() => {
       for (const d of dn) { try { const n = d.of(c.iso2); if (n) keys.add(norm(n)); } catch { /* N. Cyprus has no code */ } }
       (NICK[c.id] || "").split(" ").filter(w => w && !COMMON.has(w)).forEach(w => keys.add(norm(w)));
       if (NICK[c.id]) keys.add(norm(NICK[c.id]));
-      return { type: "country", id: c.id, name: norm(c.name), keys: [...keys], cap: c.capital ? norm(c.capital) : "" };
+      return { type: "country", id: c.id, name: norm(c.name), keys: [...keys], cap: c.capital ? norm(c.capital) : "", pop: c.population || 0,
+        codes: [c.id, c.iso2].filter(Boolean).map(norm), money: (c.currencies || []).slice(0, 1).map(x => ({ n: x.name, keys: [norm(x.code), norm(x.name), ...norm(x.name).split(" ")] })), langs: [...new Set([...(c.main_lang || "").split(/, ?/), ...(c.languages || [])].filter(Boolean))].map(n => ({ n, k: norm(n) })) };
     });
+    fetch("data/core/demonyms.json").then(r => r.json()).then(d => C.forEach(c => { if (d[c.id]) c.people = norm(d[c.id]); })).catch(() => {});
     // v0.14: territories open their own card
     const own = TERR.all().map(part => ({ type: "place", id: TERR.ownerOf(part) || "", part, label: TERR.nameOf(part), name: norm(TERR.nameOf(part)), pop: 1500 })), known = new Set(own.map(p => p.name));
-    EXTRA = [...own, ...Object.entries(SPOTS).flatMap(([id, ns]) => ns.filter(n => !known.has(norm(n))).map(n => ({ type: "place", id, label: n, name: norm(n), pop: 1500 })))];
+    EXTRA = [...own, ...Object.entries(SPOTS).flatMap(([id, ns]) => ns.filter(n => !known.has(norm(n))).map(n => ({ type: "place", id, label: n, name: norm(n), pop: 1500, ll: SPOT_AT[n] })))];
     window.NAMES?.ready.then(P => {
       const seen = new Set(EXTRA.map(p => p.id + p.name));
       for (const [n, id, lon, lat, kind, pop, alt] of P?.cities || []) {
         const name = norm(n.split(",")[0]);
-        if (seen.has(id + name)) continue;
+        if (seen.has(id + name)) { const e = EXTRA.find(p => p.id === id && p.name === name && !p.part); if (e) e.ll ||= [lon, lat]; continue; }
         EXTRA.push({ type: "place", id, label: n.split(",")[0], name, keys: (alt || "").split("|").filter(Boolean).map(norm), ll: [lon, lat], pop: kind === 0 ? pop + 3000 : pop, cap: kind === 0 });
       }
     });
@@ -58,6 +73,9 @@ window.SEARCH = (() => {
     { label: "Settings: your favourite maps", keys: "favourites favorites favourite favorite star edit", run: () => SETTINGS.open("favs") },
     { label: "Settings: shape of the map (Mercator or Equal Earth)", keys: "projection mercator equal earth true size dark light appearance", run: () => SETTINGS.open("look") },
     { label: "Settings: what counts as a country", keys: "recognise recognize un members disputed", run: () => SETTINGS.open("states") },
+    { label: "Dark or light", keys: "dark light night mode theme appearance", typed: true, run: () => SETTINGS.open("look") },
+    { label: "Save or load a backup of your list", keys: "backup export import save restore delete data", typed: true, run: () => SETTINGS.open("data") },
+    { label: "About, contact and sources", keys: "about contact imprint impressum privacy sources help feedback", typed: true, run: () => X2.about("about") },
     { label: "Globe", keys: "globe", quiet: true, run: globe },
   ].map(a => ({ ...a, type: "action", words: a.keys.split(" ") }));
   function globe() {   // on phones this is the hidden switch from v0.10.1
@@ -84,6 +102,21 @@ window.SEARCH = (() => {
   }
   const hit = (q, s) => (!s ? 0 : s === q ? 100 : s.startsWith(q) ? 80 - Math.min(20, s.length - q.length) * .5 : (" " + s).includes(" " + q) ? 55 : q.length > 3 && s.includes(q) ? 30 : 0);
 
+  // "vietnam visa", "plug japan": a country and a topic together, answered right in the list
+  function both(q) {
+    const w = q.split(" "), out = []; if (w.length < 2) return out;
+    for (let i = 1; i < w.length; i++) for (const [a, b] of [[w.slice(0, i).join(" "), w.slice(i).join(" ")], [w.slice(i).join(" "), w.slice(0, i).join(" ")]]) {
+      if (a.length < 2 || b.length < 3) continue;
+      const c = C.map(c => ({ c, s: Math.max(hit(a, c.name), c.codes.includes(a) ? 90 : 0, ...c.keys.map(k => hit(a, k) * .95)) })).filter(x => x.s >= 60).sort((x, y) => y.s - x.s)[0]?.c;
+      if (!c) continue;
+      const part = Object.keys(PARTS).find(k => k === b || (b.length > 3 && k.startsWith(b)));
+      const m = maps().map(m => ({ m, s: Math.max(hit(b, m.name), ...m.keys.map(k => hit(b, k)), m.id === (V10.ALIAS[b] || WORDS[b]) ? 120 : 0) })).filter(x => x.s >= 60 && !APP.modeById(x.m.id).noRows).sort((x, y) => y.s - x.s)[0];
+      if (m) out.push({ type: "answer", id: c.id, map: m.m.id, label: m.m.label, s: 130 });
+      if (part) out.push({ type: "answer", id: c.id, part: PARTS[part], label: PARTS[part], s: 125 + (part === b && !m ? 10 : 0) });
+    }
+    return out;
+  }
+
   function find(raw) {
     const q = norm(raw);
     if (!q) return [];
@@ -91,11 +124,18 @@ window.SEARCH = (() => {
     const add = (o, s, why) => { if (s > 0) out.push({ ...o, s, why }); };
     for (const c of C) {
       const n = hit(q, c.name) * 1.1, k = Math.max(0, ...c.keys.map(x => hit(q, x) * .95));
-      add(c, Math.max(n, k), null);
+      add(c, Math.max(n, k, q.length > 1 && c.codes.includes(q) ? 90 : 0, q.length > 3 ? hit(q, c.people) * .9 : 0), null);
+      // "baht", "yen", "arabic": the biggest countries that use it (many share a word like dollar)
+      if (q.length > 2) {
+        const big = Math.min(6, Math.log10(c.pop + 1) * .7), m = c.money.find(x => x.keys.some(w => w === q || (q.length > 3 && !w.includes(" ") && w.startsWith(q)))), l = c.langs.find(x => x.k === q || (q.length > 3 && x.k.startsWith(q)));
+        if (m) add(c, 66 + big, `Pays in ${m.n}`); else if (l) add(c, 58 + big + (l === c.langs[0] ? 6 : 0), `Speaks ${l.n}`);
+      }
     }
-    const alias = V10.ALIAS[q] || V10.ALIAS[raw.trim().toLowerCase()];
+    if (![...C, ...EXTRA].some(o => o.name.startsWith(q))) out.push(...both(q));   // not for "Mexico City"
+    const word = WORDS[q] || (q.length > 3 && WORDS[Object.keys(WORDS).find(w => w.startsWith(q))]);
+    const alias = V10.ALIAS[q] || V10.ALIAS[raw.trim().toLowerCase()] || word;
     for (const m of maps()) add(m, Math.max(hit(q, m.name), hit(q, m.keys[0]) * .5, hit(q, m.keys[1]) * .55, hit(q, m.keys[2]) * .7, hit(q, m.keys[3]), m.id === alias ? 97 : 0));
-    for (const a of ACTIONS) add(a, a.quiet ? (a.words.includes(q) ? 90 : 0) : Math.max(...a.words.map(w => hit(q, w))) * .85);
+    for (const a of ACTIONS) add(a, a.quiet ? (a.words.includes(q) ? 90 : 0) : Math.min(...q.split(" ").map(t => Math.max(...a.words.map(w => hit(t, w))))) * .85);
     if (q.length > 1) for (const p of EXTRA) add(p, Math.max(hit(q, p.name), ...(p.keys || []).map(k => hit(q, k) * .9)) * .8 + Math.min(8, Math.log10(p.pop + 1) * 2) * (hit(q, p.name) ? 1 : 0));
     if (!out.some(o => o.s >= 45) && q.length >= 4) {   // nothing fits: allow for typing mistakes
       const max = q.length > 7 ? 2 : 1;
@@ -105,10 +145,10 @@ window.SEARCH = (() => {
       }
     }
     out.sort((a, b) => b.s - a.s);
-    const seen = new Set(), n = { place: 0, map: 0 };
+    const seen = new Set(), n = { place: 0, map: 0, why: 0, answer: 0 };
     return out.filter(o => {
-      const key = o.type + (o.id || o.label) + (o.type === "place" ? o.name : "");
-      if (seen.has(key) || (o.type in n && ++n[o.type] > 4)) return false;
+      const key = (o.type === "answer" ? o.id + (o.map || o.part) : o.type + (o.id || o.label)) + (o.type === "place" ? o.name : ""), kind = o.why ? "why" : o.type;
+      if (seen.has(key) || (kind in n && ++n[kind] > (kind === "answer" ? 3 : 4))) return false;
       return seen.add(key);
     }).slice(0, 9);
   }
@@ -117,7 +157,11 @@ window.SEARCH = (() => {
   const RECENT = "atlas.recent";
   const recent = () => { try { return JSON.parse(localStorage.getItem(RECENT) || "[]").filter(id => COUNTRIES[id]); } catch { return []; } };
   function remember(id) { try { localStorage.setItem(RECENT, JSON.stringify([id, ...recent().filter(x => x !== id)].slice(0, 4))); } catch { /* private mode */ } }
-  const start = () => [...recent().map(id => C.find(c => c.id === id)).filter(Boolean), ...ACTIONS.filter(a => !a.quiet).slice(0, 4)];
+  // v0.19.2: also the maps you looked at last, without the one on the screen
+  const RMAPS = "atlas.recentmaps";
+  const recentMaps = () => { try { return JSON.parse(localStorage.getItem(RMAPS) || "[]"); } catch { return []; } };
+  document.addEventListener("atlas:mode", ev => { const m = window.APP?.modeById(ev.detail); if (m && !m.hidden) try { localStorage.setItem(RMAPS, JSON.stringify([m.id, ...recentMaps().filter(x => x !== m.id)].slice(0, 5))); } catch { /* private mode */ } });
+  const start = () => { const all = maps(); return [...recent().slice(0, 3).map(id => C.find(c => c.id === id)), ...recentMaps().filter(id => id !== APP.state.mode.id).slice(0, 3).map(id => all.find(m => m.id === id)), ...ACTIONS.filter(a => !a.quiet && !a.typed).slice(0, 3)].filter(Boolean); };
 
   const ICON = { map: `<path d="M3 6.5l6-2 6 2 6-2v13l-6 2-6-2-6 2z"/><path d="M9 4.5v13M15 6.5v13"/>`, place: `<path d="M12 21c-.6-1.9-6-6.4-6-11a6 6 0 0 1 12 0c0 4.6-5.4 9.1-6 11z"/><circle cx="12" cy="10" r="2"/>`, action: `<path d="M12 3l2.2 6.3L21 12l-6.8 2.7L12 21l-2.2-6.3L3 12l6.8-2.7z"/>` };
   const icon = t => `<svg class="s-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">${ICON[t]}</svg>`;
@@ -125,9 +169,12 @@ window.SEARCH = (() => {
     const m = APP.state.mode, c = o.id && COUNTRIES[o.id];
     let lead, title, sub = "", right = "";
     if (o.type === "country") {
-      lead = c.flag || icon("place"); title = c.name; sub = c.capital || "";
+      lead = c.flag || icon("place"); title = c.name; sub = o.why || c.capital || "";
       const col = !m.noRows && APP.colorOf(m, c), v = !m.noRows && m.legend.find(l => l.key === m.classify(c))?.label;
       if (col && v) right = `<span class="s-val"><span class="sw" style="background:${col}"></span>${esc(v)}</span>`;
+    } else if (o.type === "answer") {
+      const am = o.map && APP.modeById(o.map); lead = c.flag || icon("place"); title = c.name; sub = o.label.replace(/: Your passport$/, "");
+      if (am) { const col = APP.colorOf(am, c), v = am.classify(c) == null ? "No data" : LIST.answer(am, c); right = `<span class="s-val">${col ? `<span class="sw" style="background:${col}"></span>` : ""}${esc(v)}</span>`; }
     } else if (o.type === "place") { lead = icon("place"); title = o.label; sub = !c ? "Belongs to no country" : `${o.cap ? "Capital of" : o.part ? "Part of" : "in"} ${c.name}`; }
     else if (o.type === "map") { lead = icon("map"); title = o.label; sub = "Map"; }
     else { lead = icon("action"); title = o.label; }
@@ -154,7 +201,7 @@ window.SEARCH = (() => {
       const q = input.value.trim();
       rows = q ? find(q) : start();
       active = q ? 0 : -1;
-      paintRows(!q && recent().length ? "Recent and more" : q ? "" : "Try this");
+      paintRows(!q && (recent().length || recentMaps().length > 1) ? "Recent and more" : q ? "" : "Try this");
     }
     function paintRows(head) {
       box.innerHTML = (head ? `<li class="s-head" role="presentation">${head}</li>` : "") + (rows.map(rowHtml).join("") || `<li class="s-none" role="presentation">Nothing found. Try a country, a big city or a topic like “visa” or “rain”.</li>`);
@@ -170,6 +217,13 @@ window.SEARCH = (() => {
       input.value = ""; close(); input.blur();
       if (o.type === "map") return APP.setMode(o.id);
       if (o.type === "action") return o.run();
+      if (o.type === "answer") {
+        if (o.map) APP.setMode(o.map);
+        APP.select(o.id, { zoomIn: true });
+        if (o.part) requestAnimationFrame(() => document.querySelector(`#card [data-jump="${CSS.escape(o.part)}"]`)?.click());
+        return;
+      }
+      if (o.type === "place" && o.ll && window.HANDY) { APP.select(o.id || null); return HANDY.pin(o); }   // v0.19.2: the city itself, with a pin
       APP.select(o.id || null, { zoomIn: true, part: o.part || null });
     }
     input.addEventListener("focus", show);

@@ -27,6 +27,11 @@ pse["fx"] = dict(isr["fx"])
 if pse.get("budget_eur") is not None:
     pse["budget_local"] = {"amount": round(pse["budget_eur"] * isr["fx"]["rate"]), "code": "ILS"}
 
+# v0.19.2: Micronesia pays in US dollars; in Zimbabwe the dollar comes first, then the ZiG (the list was in alphabetical order)
+c["countries"]["FSM"]["currencies"] = [{"code": "USD", "name": "United States dollar", "symbol": "$"}]
+zwe = c["countries"]["ZWE"]
+zwe["currencies"] = [{"code": "USD", "name": "United States dollar", "symbol": "$"}, {"code": "ZWG", "name": "Zimbabwe Gold", "symbol": "ZiG"}]
+
 for s in c["meta"]["sources"]:
     if s["topic"] == "indices":
         s["source"] = ("CIA World Factbook 2024 median age; UNDP HDR 2026 (HDI 2025); World Bank Gini; "

@@ -256,12 +256,22 @@ window.X2 = (() => {
     if (d && rows.length) rows.push(["Checked", `<span class="small">Visa rules as of ${esc(niceDate(d))}, from Wikipedia. Ask the embassy before you book.</span>`]);
     return rows;
   });
+  // v0.19.2: the code to call a number in the country from abroad
+  wrapRows("Practical", (c, rows) => {
+    const code = X(c.id).call; if (!code) return rows;
+    const i = rows.findIndex(r => r && /^Time zone/.test(r[0])), row = ["Calling code", `+${esc(code)}`];
+    if (i < 0) rows.push(row); else rows.splice(i, 0, row);
+    return rows;
+  });
   // Safety: emergency numbers
   wrapRows("Safety", (c, rows) => {
     const s = X(c.id).sos;
     if (s) {
-      const big = [s.police && `Police <strong>${esc(s.police)}</strong>`, s.ambulance && `Ambulance <strong>${esc(s.ambulance)}</strong>`, s.fire && `Fire <strong>${esc(s.fire)}</strong>`].filter(Boolean).join(" · ");
-      rows.unshift(["Emergency numbers", `${big || esc(s.note)}${big && s.note ? `<br><span class="small">${esc(s.note)}</span>` : ""}${c.region === "Europe" ? `<br><span class="small">112 works from any phone across Europe.</span>` : ""}`]);
+      // v0.19.2: one number for everything says so, and phones can call a number with a tap
+      const one = s.police && !s.ambulance && !s.fire && !/depend/.test(s.note || "");
+      const tel = t => (matchMedia("(pointer: coarse)").matches ? esc(t).replace(/\d[\d-]+/g, n => `<a class="tel" href="tel:${n.replace(/-/g, "")}">${n}</a>`) : esc(t));
+      const big = [s.police && `${one ? "All emergencies" : "Police"} <strong>${tel(s.police)}</strong>`, s.ambulance && `Ambulance <strong>${tel(s.ambulance)}</strong>`, s.fire && `Fire <strong>${tel(s.fire)}</strong>`].filter(Boolean).join(" · ");
+      rows.unshift(["Emergency numbers", `${big || esc(s.note)}${big && s.note ? `<br><span class="small">${tel(s.note)}</span>` : ""}${c.region === "Europe" ? `<br><span class="small">112 works from any phone across Europe.</span>` : ""}`]);
     }
     return rows;
   });
@@ -481,7 +491,7 @@ window.X2 = (() => {
   };
   // the card's … menu closes when you tap elsewhere or pick something
   document.addEventListener("click", ev => document.querySelectorAll(".c-more[open]").forEach(d => { if (!ev.target.closest?.(".c-more > summary")) d.open = false; }));
-  document.addEventListener("toggle", ev => { if (ev.target.matches?.(".c-more[open]") && window.SHEET?.state === "mini") SHEET.snap("peek"); }, true);
+  document.addEventListener("toggle", ev => { if (ev.target.matches?.(".c-more[open]") && ["mini", "peek"].includes(window.SHEET?.state)) SHEET.snap("half"); }, true);
 
   // ---- card actions: plan a trip, share this country -----------------------------------
   // v0.9: the "Next visits" feature is hidden for now (Malte); the code stays for a later version
@@ -497,7 +507,8 @@ window.X2 = (() => {
       <button type="button" class="c-ico" data-x2="share" data-id="${c.id}" title="Share this country" aria-label="Share this country">${ICO.share}</button>
       <details class="c-more"><summary class="c-ico" title="More" aria-label="More">${ICO.more}</summary><div>
         ${window.COMPARE ? `<button type="button" data-compare="${c.id}">${ICO.compare}Compare</button>` : ""}
-        <button type="button" data-truesize="${c.id}" title="Drag it over the map and compare">${ICO.size}True size</button></div></details></div>`;
+        <button type="button" data-truesize="${c.id}" title="Drag it over the map and compare">${ICO.size}True size</button>
+        <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.name)}" target="_blank" rel="noopener">${ICO.map}Google Maps ↗</a></div></details></div>`;
   }
   document.addEventListener("click", async ev => {
     const b = ev.target.closest("[data-x2]");

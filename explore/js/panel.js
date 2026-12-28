@@ -45,10 +45,10 @@ window.PANEL = (() => {
     if (s.scrollWidth > s.clientWidth) s.innerHTML = away[1];
     if (s.scrollWidth > s.clientWidth) b.classList.add("two");
   }
-  function head(m, star) {
+  function head(m, star, only) {
     const n = nameOf(m), sub = subOf(m, n), h = $("h2");
     if (h.textContent !== n) h.textContent = n;
-    $(".lg-sub").innerHTML = esc(sub);
+    $(".lg-sub").innerHTML = only ? `<button type="button" class="lg-only">Only: ${esc(only)}<b>Show all</b></button>` : esc(sub);
     $(".lg-star").innerHTML = star;
     away = [awayText(n, sub), esc(n)]; fitAway(); $(".lg-show").setAttribute("aria-label", `Show the map info: ${n}`);
     el.classList.toggle("monthly", !!m.monthly);

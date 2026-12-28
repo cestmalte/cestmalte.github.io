@@ -96,6 +96,7 @@
 
   // v0.14: a territory (state.part, e.g. Greenland) has its own small card; its country is state.selected
   function renderCard() {
+    if (state.part) delete cardEl.dataset.id;
     if (state.part === NULLISLAND.PART) NULLISLAND.card(cardEl);   // v0.16: easter egg (js/nullisland.js)
     else if (state.part) TERR.card(cardEl, state.part);
     else if (state.selected) Card.render(cardEl, COUNTRIES[state.selected]);
@@ -920,7 +921,8 @@
     // v0.15: a fixed frame (js/panel.js), so the month picker and the open panel survive a redraw
     const F = window.FAMILIES, list = `${items}
       ${nodata ? `<li><span class="sw" style="background:${m.noDataFill || (m.greyNoData ? "var(--nodata-grey)" : null) || "repeating-linear-gradient(45deg,var(--hatch) 0 1.1px,var(--panel) 1.1px 4px)"}"></span>${Card.esc(m.noDataLabel || "No data")}<span class="count">${m.within ? "" : nodata}</span></li>` : ""}`.trim();
-    PANEL.head(m, F && !m.hidden ? F.starHtml(m.id) : "");
+    const only = state.highlight == null ? null : m.legend.find(l => l.key === state.highlight)?.label || (m.children && m.legend.flatMap(l => m.children(l.key)).find(k => k.key === state.highlight)?.label) || state.highlight;
+    PANEL.head(m, F && !m.hidden ? F.starHtml(m.id) : "", only);
     PANEL.key(m, m.noRows ? m.keyRows || [] : m.legend.filter(l => m.keepEmpty || l.keep || counts.get(l.key)).map(l => ({ ...l, n: counts.get(l.key) || 0 })));
     PANEL.body.innerHTML = `${F ? F.tabsHtml(m.id) : ""}${m.header || ""}${list ? `<ul>${list}</ul>` : ""}${m.footer || ""}
       <div class="lg-foot">${m.noRows || m.hidden || m.within ? "" : `<button type="button" class="see-list" data-list>${PANEL.ICON.list}See the list</button>`}${window.REGIONS?.linkHtml(m) || ""}${aboutMap(m)}</div>`;
@@ -936,6 +938,10 @@
       writeHash();
     });
   }
+
+  // v0.19.2: one colour picked in the legend: a button under the map's name says so and brings the others back
+  function showAll() { state.highlight = null; paint(); writeHash(); }
+  legendEl.addEventListener("click", ev => { if (ev.target.closest(".lg-only")) { ev.stopPropagation(); showAll(); } }, true);
 
   // ---- interaction ------------------------------------------------------
   function idOf(d) { return d.properties ? d.properties.id : d.id; }
@@ -1188,7 +1194,7 @@
 
   // Search lives in js/search.js (v0.13)
   document.addEventListener("keydown", ev => {
-    if (ev.key === "Escape") select(null);
+    if (ev.key === "Escape") { if (cardEl.hidden && state.highlight != null && !document.querySelector("dialog[open]")) showAll(); else select(null); }
     if (ev.key === "7" && document.activeElement !== search) toggleWonders();
     if (ev.key === "/" && document.activeElement !== search) { ev.preventDefault(); search.focus(); }
   });
@@ -1203,7 +1209,7 @@
     if (state.part) p.set("p", state.part);
     if (state.highlight != null) p.set("hl", state.highlight);
     state.mode.hash?.(p);   // v0.14.5: the year on the old borders map
-    history.replaceState(null, "", "#" + p.toString());
+    BACK.write("#" + p.toString());
   }
   function readHash() {
     const p = new URLSearchParams(location.hash.slice(1));
@@ -1252,6 +1258,13 @@
     // below = under the countries, so their borders and the pointer still work (js/sunclock.js)
     addLayer(draw, below) { const lg = below ? g.insert("g", () => countryLayer.node()).style("pointer-events", "none") : extraAnchor.append("g"); const l = { g: lg, draw: (p, m) => draw(lg, p, m) }; extraLayers.push(l); l.draw(path, false); return lg; },
     zoomTo: (id, part) => zoomTo(id, part),
+    zoomBy: f => zoomBy(f),
+    panBy(dx, dy) {
+      stopSpin(); stopFling();
+      if (GLOBE) { const r = globeProj.rotate(), s = 57 / globeProj.scale(); turnGlobe([r[0] + dx * s, Math.max(-80, Math.min(80, r[1] - dy * s))], state.gk, globeMid); return; }
+      const t = d3.zoomTransform(svg.node());
+      svg.transition().duration(REDUCED ? 0 : 160).call(zoom.transform, wrapT(d3.zoomIdentity.translate(t.x + dx, t.y + dy).scale(t.k)));
+    },
     renderCard,
     // v0.14: "auto", "mercator" or "equal"; keeps the middle of the screen where it is
     get projectionKind() { return projKind(); },
