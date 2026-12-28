@@ -758,7 +758,7 @@ window.X2 = (() => {
         <h2>Your data stays with you</h2>
         <ul class="plain">
           <li>No account, no cookies, no tracking, no analytics, no ads.</li>
-          <li>Your passports, home country, plug type, visited countries, favourite maps and settings are stored only in this browser (localStorage). They are never sent to us or anyone else.</li>
+          <li>Your passports, home country, visited countries, favourite maps and settings are stored only in this browser (localStorage). They are never sent to us or anyone else.</li>
           <li>All data, including exchange rates, is downloaded together with the page. While you use the map, no outside service is asked anything.</li>
           <li>The site is hosted on GitHub Pages. Like any web host, GitHub receives your IP address when the page loads (see GitHub's privacy statement).</li>
           <li>A shared link contains only what you chose to share (a map view, a country or your visited list).</li>

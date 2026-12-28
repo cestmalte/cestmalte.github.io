@@ -22,8 +22,7 @@ window.SETTINGS = (() => {
     ${PROFILE.addSecond()}
     <label class="st-field" data-second ${P().passports[1] ? "" : "hidden"}>Second passport <small>optional</small><select data-p="pp1">${PROFILE.options(P().passports[1], { blank: "None" })}</select></label>
     <p class="small pp-warn" data-ppwarn hidden></p>
-    <label class="st-field">Home country <small>for time difference and currency</small><select data-p="home">${PROFILE.homeOptions(P().home && P().home !== P().passports[0] ? P().home : "")}</select></label>
-    <label class="st-field">Your plug type<select data-p="plug"><option value="">Same as my home country</option>${PROFILE.PLUG_TYPES.map(([k, l]) => `<option value="${k}" ${P().plug === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`;
+    <label class="st-field">Home country <small>for time difference, currency and plugs</small><select data-p="home">${PROFILE.homeOptions(P().home && P().home !== P().passports[0] ? P().home : "")}</select></label>`;
   const look = () => {
     const cur = APP.projectionKind, def = APP.projectionDefault;
     const card = (k, name, text) => `<button type="button" class="st-proj${cur === k ? " on" : ""}" data-proj="${k}" aria-pressed="${cur === k}">${mini(k)}<b>${name}</b><small>${text}${def === k ? " Standard on this device." : ""}</small></button>`;
@@ -93,7 +92,7 @@ window.SETTINGS = (() => {
       const v = k => dlg.querySelector(`[data-p="${k}"]`).value, pp = [v("pp0"), v("pp1") !== v("pp0") && v("pp1")].filter(Boolean);
       if (!pp[0]) return;
       if (JSON.stringify(pp) !== JSON.stringify(P().passports)) delete P().riskSrc;   // advice follows the new passport
-      Object.assign(P(), { passports: pp, home: v("home") || (COUNTRIES[pp[0]] ? pp[0] : "CHN"), plug: v("plug") || null });
+      Object.assign(P(), { passports: pp, home: v("home") || (COUNTRIES[pp[0]] ? pp[0] : "CHN") });
       PROFILE.save(); warn(); later();
     }
     if (d.sw === "names") NAMES.set(t.checked);

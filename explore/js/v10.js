@@ -235,11 +235,11 @@
   // To add countries for someone later, add them here and raise v: devices that already have the map then get them too.
   const KEY = "worldmap.profile.v1", SAVED = "worldmap.profile.v1.visitor";
   const TRAVELLERS = {
-    malte: { name: "Malte", v: 1, profile: { passports: ["DEU"], home: "DEU", plug: null, malte: true,
+    malte: { name: "Malte", v: 1, profile: { passports: ["DEU"], home: "DEU", malte: true,
       visited: ["ALB", "ARE", "ARG", "AUT", "BEL", "BGR", "BIH", "BOL", "BRA", "CAN", "CHE", "CHL", "CHN", "COL", "CYN", "CYP", "CZE", "DEU", "DNK", "DOM", "ESP", "EST", "FIN", "FRA", "GBR", "GRC", "HRV", "HUN", "IDN", "IND", "IRL", "ISR", "ITA", "JAM", "JOR", "JPN", "KAZ", "KGZ", "LAO", "LTU", "LUX", "LVA", "MAR", "MDA", "MLT", "MMR", "MNE", "MYS", "NLD", "OMN", "PAN", "PER", "POL", "PRT", "PSE", "ROU", "SMR", "SRB", "SVK", "SVN", "SWE", "THA", "TUR", "TWN", "URY", "USA", "VAT", "VEN", "VNM"],
       wonders: ["Colosseum", "Machu Picchu", "Great Wall of China", "Taj Mahal", "Christ the Redeemer"] } },
     // Hong Kong and Macao have no entry of their own (they belong to CHN here)
-    bianka: { name: "Bianka", v: 1, profile: { passports: ["POL"], home: "NLD", plug: null, bianka: true,
+    bianka: { name: "Bianka", v: 1, profile: { passports: ["POL"], home: "NLD", bianka: true,
       visited: ["ALB", "AUT", "BEL", "CHE", "CHN", "CZE", "DEU", "DNK", "ESP", "FRA", "GBR", "GRC", "HRV", "HUN", "IDN", "IND", "ISL", "ITA", "JOR", "JPN", "KHM", "LAO", "LKA", "LTU", "LUX", "LVA", "MAR", "MCO", "MNE", "MYS", "NLD", "NZL", "POL", "PRT", "ROU", "SRB", "SVK", "SVN", "THA", "TUR", "TWN", "USA", "VAT", "VNM"],
       wonders: [] } },
   };
