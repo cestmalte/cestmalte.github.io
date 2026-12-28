@@ -1,0 +1,15 @@
+/* v0.17: Breathing Earth (js/earth.js) */
+#map[data-mode="earth"] { background: none; }
+body.living-under .map-wrap:has(#earth-view:not([hidden])) { background: radial-gradient(120% 95% at 50% 42%, #0b1a30, #03070f 74%); }
+#world[data-mode="earth"] .country { stroke-opacity: .22; }
+#map:is(.z2, .z4, .z8) #world[data-mode="earth"] .country { stroke-opacity: .4; }
+.earth-bar .yb-year { min-width: 5.3em; font-size: 20px; text-align: left; }
+.earth-now { margin: 12px 0 10px; font-size: 13.5px; line-height: 1.45; min-height: 6.6em; } .earth-now b { display: block; font: 400 19px/1.3 var(--serif); }
+.earth-now button { padding: 2px 0; border: 0; background: none; color: var(--red); font: 500 13.5px var(--sans); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.earth-year { display: block; width: 100%; } .earth-year text { font: 9.5px var(--sans); fill: var(--muted); text-anchor: middle; }
+path.e-snow { fill: #dfe9f2; } path.e-ice { fill: #58a6cf; } i.e-snow { background: #dfe9f2; } i.e-ice { background: #58a6cf; }
+.earth-dot path { stroke: var(--red); stroke-width: 1.5; } .earth-dot circle { fill: var(--red); }
+.legend .earth-key { display: flex; gap: 4px 14px; flex-wrap: wrap; margin: 6px 0 8px; padding: 0; list-style: none; } .legend .earth-key li { display: flex; align-items: center; gap: 6px; padding: 0; margin: 0; font-size: 12px; } .earth-key i { width: 11px; height: 11px; border-radius: 3px; }
+@media (max-width: 760px) { .earth-bar .yb-year { min-width: 5.2em; font-size: 17px; } }
+/* the rings of the smallest countries stay in the background until you come closer */
+#map:not(.z2) #world[data-mode="earth"] .dot:not(.hover, .selected) { stroke-opacity: .2; }
