@@ -71,6 +71,10 @@ expect phone-dark dark
 try "$P" phone-history 'THEME.set("auto"); location.hash = "mode=history"; await new Promise(r => setTimeout(r, 5000)); return APP.state.mode.id'
 try "$P" phone-night 'location.hash = "mode=night"; await new Promise(r => setTimeout(r, 6000)); return APP.state.mode.id'
 try "$P" phone-mountains 'location.hash = "mode=physical"; await new Promise(r => setTimeout(r, 6000)); return APP.state.mode.id'
+for m in earth wind quakes storms drift migrations; do
+  try "$P" "phone-$m" "location.hash = 'mode=$m'; await new Promise(r => setTimeout(r, 6000)); return APP.state.mode.id"
+  expect "phone-$m" "$m"
+done
 try "$P" phone-landscape 'location.hash = "mode=visa&c=JPN"; await new Promise(r => setTimeout(r, 3000)); return innerWidth + "x" + innerHeight' -landscape
 try "$P" phone-landscape-map 'APP.select(null); location.hash = "mode=budget"; await new Promise(r => setTimeout(r, 3000)); return "ok"' -landscape
 xcrun simctl shutdown "$P"

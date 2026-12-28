@@ -159,7 +159,7 @@ window.Card = (() => {
   const QUIET = new Set(["plain", "physical", "night", "visited", "history"]);   // maps without a value of their own
   function modeBox(c) {
     const m = window.ACTIVE_MODE;
-    if (!m || QUIET.has(m.id) || window.GLANCE?.has(m.id, c)) return "";
+    if (!m || QUIET.has(m.id) || m.quiet || window.GLANCE?.has(m.id, c)) return "";
     const key = m.classify(c), item = m.legend.find(l => l.key === key);
     const color = key == null ? "var(--land-empty)" : (m.shade && m.shade(c)) || (item ? item.color : "var(--cat-other)");
     const v = m.value(c);
