@@ -925,7 +925,7 @@
     PANEL.head(m, F && !m.hidden ? F.starHtml(m.id) : "", only);
     PANEL.key(m, m.noRows ? m.keyRows || [] : m.legend.filter(l => m.keepEmpty || l.keep || counts.get(l.key)).map(l => ({ ...l, n: counts.get(l.key) || 0 })));
     PANEL.body.innerHTML = `${F ? F.tabsHtml(m.id) : ""}${m.header || ""}${list ? `<ul>${list}</ul>` : ""}${m.footer || ""}
-      <div class="lg-foot">${m.noRows || m.hidden || m.within ? "" : `<button type="button" class="see-list" data-list>${PANEL.ICON.list}See the list</button>`}${window.REGIONS?.linkHtml(m) || ""}${aboutMap(m)}</div>`;
+      <div class="lg-foot">${m.noRows || m.hidden || m.within ? "" : `<button type="button" class="see-list" data-list>${PANEL.ICON.list}See the list</button>`}${window.REGIONS?.linkHtml(m) || ""}${m.hidden ? "" : `<button type="button" class="see-list" data-share-view>${SHARE.ICON}Share</button>`}${aboutMap(m)}</div>`;
     legendEl.querySelectorAll("button.expand").forEach(b => b.onclick = ev => {
       ev.stopPropagation();
       const k = b.dataset.parent;
@@ -1209,30 +1209,23 @@
     if (state.part) p.set("p", state.part);
     if (state.highlight != null) p.set("hl", state.highlight);
     state.mode.hash?.(p);   // v0.14.5: the year on the old borders map
+    if (SURPRISE.current) p.set("fact", SHARE.slug(SURPRISE.current.t));   // v0.20: the story that is open
     BACK.write("#" + p.toString());
   }
   function readHash() {
     const p = new URLSearchParams(location.hash.slice(1));
+    const fact = SURPRISE.find(p.get("fact"));
     const m = Number(p.get("m"));
     if (m >= 1 && m <= 12) { window.MONTH = m - 1; monthSelect.value = MONTH; }
     // v0.10: no map in the link: the map you used last, or a start map on your first visit
     let last = null; try { last = localStorage.getItem("atlas.mode"); } catch { /* private mode */ }
-    setMode(p.get("mode") || (last && byId.has(last) ? last : window.START_MODE || MODES[0].id));
+    setMode(fact?.m || p.get("mode") || (last && byId.has(last) ? last : window.START_MODE || MODES[0].id));
+    if (fact) { select(null); SURPRISE.open(fact); return; }
     if (p.has("hl")) { state.highlight = p.get("hl"); paint(); }
     if (p.get("p") === NULLISLAND.PART) { select(null, { part: NULLISLAND.PART, zoomIn: true }); return; }
     const c = p.get("c"), part = window.TERR?.has(p.get("p")) && TERR.ownerOf(p.get("p")) !== p.get("p") ? p.get("p") : null;
     const own = part ? TERR.ownerOf(part) : COUNTRIES[c] ? c : null;
     select(own || null, { part, zoomIn: !!(own || part) });
-  }
-
-  // Share: the URL already holds the whole view; copy it
-  async function share() {
-    writeHash();
-    if (navigator.share && matchMedia("(pointer: coarse)").matches) {
-      try { await navigator.share({ title: document.title, url: location.href }); return; } catch (e) { if (e.name === "AbortError") return; }
-    }
-    try { await navigator.clipboard.writeText(location.href); window.V10?.toast("Link copied"); }
-    catch { prompt("Copy this link:", location.href); }
   }
 
   // the public version changes visited countries from the card
@@ -1245,7 +1238,7 @@
     },
     select,
     setMode,
-    share,
+    share: () => SHARE.view(),
     legend: renderLegend,
     get state() { return state; },
     groups: () => GROUPS,

@@ -173,7 +173,7 @@ window.TERR = (() => {
       <button type="button" class="card-close" aria-label="Close card" title="Close (Esc)">×</button>
       <h2>${flag ? flag + " " : ""}${esc(name)}</h2>
       <p class="sub">${esc(t ? status : s && !counts(pk) ? "Not counted as a country in your settings" : status)}</p>
-      <div class="badges">${own ? `<button type="button" class="badge terr-own" data-own="${own.id}">${own.flag || ""} Part of ${esc(own.name)} ›</button>${separate ? PROFILE.badge({ id: part, visited: been(part) }, true) : ""}` : ""}</div>
+      <div class="badges">${own ? `<button type="button" class="badge terr-own" data-own="${own.id}">${own.flag || ""} Part of ${esc(own.name)} ›</button>${separate ? PROFILE.badge({ id: part, visited: been(part) }, true) : ""}` : ""}<button type="button" class="c-ico" data-share-view title="Share this place" aria-label="Share this place">${SHARE.ICON}</button></div>
       ${v != null ? `<div class="active-mode" style="--mc:${(mine ? m.legend.find(l => l.key === (been(part) ? "yes" : "no")).color : APP.colorOf(m, own)) || "var(--land-empty)"}"><span class="am-title">${esc(m.title)}</span><span class="am-value">${esc(v)}</span>${mine ? "" : `<span class="small">Value for ${esc(own.name)}</span>`}</div>` : ""}
       <div class="glance">
         ${tile("People", pop === 0 ? "Nobody" : pop ? FMT.pop(pop) : null, pop === 0 ? "no permanent residents" : "")}

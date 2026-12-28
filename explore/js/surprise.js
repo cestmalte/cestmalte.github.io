@@ -75,6 +75,23 @@ window.SURPRISE = (() => {
     ...Object.entries(TRAVELLERS).map(([id, t]) => { const j = EXPLORERS.J.find(q => q.id === id); return { t, sub: `${j.who}, ${j.when}`, d: j.text, m: "explorers", route: j.geo, run: () => EXPLORERS.choose(id) }; }),
   ].filter(s => MODES.some(m => m.id === s.m));
 
+  // v0.20: everything with a link of its own (js/share.js): also the animals, journeys and history stories that never come up by themselves
+  let extra = null;
+  const others = () => extra ||= [
+    ...MIGRATIONS.KINDS.filter(k => !ANIMALS[k.id]).map(k => ({ t: k.n, sub: k.d || "Migrations", d: k.t, m: "migrations", ll: k.at || [10, 25], w: 100 / (k.zoom || 1), run: () => pickAnimal(k.id) })),
+    ...EXPLORERS.J.filter(j => !TRAVELLERS[j.id]).map(j => ({ t: j.who, sub: j.when, d: j.text, m: "explorers", route: j.geo, run: () => EXPLORERS.choose(j.id) })),
+    ...HIST.STORIES.flatMap(q => q.steps.map((s, i) => ({ t: `${q.title}: ${s.t}`, sub: HIST.ylab(s.y), d: s.d, m: "history", tell: () => HIST.tell(q.id, i) }))),
+  ];
+  const find = id => (id ? [...all(), ...others()].find(s => SHARE.slug(s.t) === id) : null);
+  const titleOf = id => ANIMALS[id] || TRAVELLERS[id] || MIGRATIONS.KINDS.find(k => k.id === id)?.n || EXPLORERS.J.find(j => j.id === id)?.who;
+  // from a link; the history stories have a box of their own and need the borders first
+  function open(s) {
+    if (!s.tell) return show(s);
+    end(); if (window.ACTIVE_MODE?.id !== s.m) APP.setMode(s.m);
+    const go = n => { if (HIST.ready) s.tell(); else if (n && window.ACTIVE_MODE?.id === s.m) setTimeout(() => go(n - 1), 100); };
+    go(200);
+  }
+
   // ---- which one is next: a shuffled pile, and never the same map twice in a row --------------------------------------------------
   const KEY = "atlas.surprise";
   let pile = null, lastMap = null;
@@ -112,10 +129,10 @@ window.SURPRISE = (() => {
     busy = false;
     const c = COUNTRIES[s.id];
     box.innerHTML = `<button type="button" class="card-close" data-surprise="end" aria-label="Close">×</button><h2><small>${esc(s.sub)}</small>${esc(s.t)}</h2><p>${esc(s.d)}</p>
-      <div class="hs-nav">${c ? `<button type="button" class="sp-more" data-surprise="country">${esc(c.name)}</button>` : ""}<button type="button" class="next" data-surprise="next">${DICE}Another one</button></div>`;
+      <div class="hs-nav">${c ? `<button type="button" class="sp-more" data-surprise="country">${esc(c.name)}</button>` : ""}<button type="button" class="next" data-surprise="next">${DICE}Another one</button>${SHARE.button(s.t)}</div>`;
     box.hidden = false; box.scrollTop = 0; document.body.classList.add("hstory-open", "surprise-on"); document.getElementById("legend").classList.remove("open");
     s.run?.();
-    APP.redrawLayers();
+    APP.redrawLayers(); APP.writeHash();
     // a moment later: some maps move to their own start first
     const at = s.route ? around(s.route) : s;
     timer = setTimeout(() => { if (cur === s) NIGHTSIGHTS.fly(box, at.ll, at.w); }, 120);
@@ -123,13 +140,13 @@ window.SURPRISE = (() => {
   function end() {
     if (!cur) return;
     clearTimeout(timer); cur = null; box.hidden = true; document.body.classList.remove("hstory-open", "surprise-on");
-    APP.redrawLayers(); APP.flyInto(null);
+    APP.redrawLayers(); APP.flyInto(null); APP.writeHash();
   }
 
   document.addEventListener("click", ev => {
     const a = ev.target.closest?.("[data-surprise]")?.dataset.surprise;
     if (a === "next") show();
-    else if (a === "end") end();
+    else if (a === "end") { end(); document.dispatchEvent(new Event("atlas:story-closed")); }
     else if (a === "country") { const id = cur.id; end(); APP.select(id, { zoomIn: true }); }
   });
   // the stories of the other maps take the same place
@@ -152,5 +169,5 @@ window.SURPRISE = (() => {
       ring.style("display", q ? null : "none"); if (q) ring.attr("transform", `translate(${q})`);
     });
   })();
-  return { show, end, get list() { return all(); }, get current() { return cur; } };
+  return { show, end, open, find, titleOf, get every() { return [...all(), ...others()]; }, get list() { return all(); }, get current() { return cur; } };
 })();

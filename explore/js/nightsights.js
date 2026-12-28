@@ -41,7 +41,7 @@ window.NIGHTSIGHTS = (() => {
     const s = LIST[i], n = LIST.length; at = i;
     box.className = "hstory night-sight";
     box.innerHTML = `${X}<p class="hs-of">Things to see<span>${i + 1} of ${n}</span></p><div class="hs-dots">${LIST.map((q, j) => `<button type="button" data-sight="${j}" class="${j === i ? "on" : j < i ? "done" : ""}" aria-label="${esc(q.t)}"></button>`).join("")}</div>
-      <h2><small>${esc(s.sub)}</small>${esc(s.t)}</h2><p>${esc(s.d)}</p>      <div class="hs-nav"><button type="button" data-sight="${i - 1}" ${i ? "" : "disabled"}>Back</button>${s.from ? `<button type="button" class="ns-again" data-sight="again" title="Play ${s.from} to ${s.y} again" aria-label="Play ${s.from} to ${s.y} again">${AGAIN}</button>` : ""}<button type="button" class="next" data-sight="${i < n - 1 ? i + 1 : "list"}">${i < n - 1 ? "Next" : "All places"}</button></div>`;
+      <h2><small>${esc(s.sub)}</small>${esc(s.t)}</h2><p>${esc(s.d)}</p>      <div class="hs-nav"><button type="button" data-sight="${i - 1}" ${i ? "" : "disabled"}>Back</button>${SHARE.button(s.t)}${s.from ? `<button type="button" class="ns-again" data-sight="again" title="Play ${s.from} to ${s.y} again" aria-label="Play ${s.from} to ${s.y} again">${AGAIN}</button>` : ""}<button type="button" class="next" data-sight="${i < n - 1 ? i + 1 : "list"}">${i < n - 1 ? "Next" : "All places"}</button></div>`;
     open();
     fly(box, s.ll, s.w);
     NIGHT.run(s.from, s.y);

@@ -521,10 +521,7 @@ window.X2 = (() => {
     }
     if (act === "trips") openTrips(id);
     if (act === "share") {
-      const c = C(id), url = location.origin + location.pathname + `#mode=${APP.state.mode.id}&c=${id}`;
-      const text = `${c.flag || ""} ${c.name} on Travel Atlas`;
-      if (navigator.share) { try { await navigator.share({ title: text, url }); return; } catch (e) { if (e.name === "AbortError") return; } }
-      try { await navigator.clipboard.writeText(url); window.V10?.toast("Link copied"); } catch { prompt("Copy this link:", url); }
+      SHARE.country(id, APP.state.part);
     }
   });
 

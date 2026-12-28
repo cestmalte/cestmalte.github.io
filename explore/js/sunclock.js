@@ -213,7 +213,7 @@ window.SUNCLOCK = (() => {
     box.classList.remove("list");
     box.innerHTML = `${X}<p class="hs-of">Strange clocks<span>${i + 1} of ${n}</span></p><div class="hs-dots">${LIST.map((q, j) => `<button type="button" data-clock="${j}" class="${j === i ? "on" : j < i ? "done" : ""}" aria-label="${esc(q.t)}"></button>`).join("")}</div>
       <h2><small>${esc(s.sub)}</small>${esc(s.t)}</h2><p class="sun-noon">Sun highest in ${esc(s.at)}: <b>${clock(late)}</b>${s.dst ? `, in summer <b>${clock(late + 1)}</b>` : ""}</p><p>${esc(s.d)}</p>
-      <div class="hs-nav"><button type="button" data-clock="${i - 1}" ${i ? "" : "disabled"}>Back</button><button type="button" class="next" data-clock="${i < n - 1 ? i + 1 : "list"}">${i < n - 1 ? "Next" : "All places"}</button></div>`;
+      <div class="hs-nav"><button type="button" data-clock="${i - 1}" ${i ? "" : "disabled"}>Back</button>${SHARE.button(s.t)}<button type="button" class="next" data-clock="${i < n - 1 ? i + 1 : "list"}">${i < n - 1 ? "Next" : "All places"}</button></div>`;
     open();
     // the place lands in the middle of what the boxes leave free
     const m = document.getElementById("map").getBoundingClientRect(), b = box.getBoundingClientRect(), top = Math.max(0, document.querySelector(".topbar").getBoundingClientRect().bottom - m.top);

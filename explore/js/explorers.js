@@ -194,7 +194,7 @@ window.EXPLORERS = (() => {
       const eu = J.filter(j => !NOT_EUROPE.includes(j.id)).length;
       return `<p class="jr-note"><b>A very Eurocentric list:</b> ${eu} of the ${J.length} journeys are by Europeans. Most places they “discovered” already had people living there.</p><div class="jr-list">${ERAS.map(([, name, color], i) => { const l = J.filter(j => eraOf(j) === ERAS[i]); return `<p class="jr-era"><span class="sw" style="background:${color}"></span>${name}</p>` +
         l.map(j => `<button type="button" class="jr-item${c === j ? " on" : ""}" data-journey="${j.id}"><span>${esc(j.who)}</span><small>${ylab(j.y)}</small></button>`).join(""); }).join("")}</div>` +
-        (c ? `<div class="jr-story"><strong>${esc(c.who)}</strong><span class="small">${esc(c.when)}, from ${esc(c.from)}</span><p>${esc(c.text)}</p>${pick ? `<button type="button" class="link" data-journey="">Show all journeys</button>` : ""}</div>` : "");
+        (c ? `<div class="jr-story"><strong>${esc(c.who)}</strong><span class="small">${esc(c.when)}, from ${esc(c.from)}</span><p>${esc(c.text)}</p>${SHARE.button(SURPRISE.titleOf(c.id))}${pick ? `<button type="button" class="link" data-journey="">Show all journeys</button>` : ""}</div>` : "");
     },
     note: "Routes are simplified and drawn by us through the main stops. The choice is very Eurocentric, like most books about explorers: great travellers from Asia, Africa and the Americas are missing because far less was written down or passed on about them in Europe.",
   });
