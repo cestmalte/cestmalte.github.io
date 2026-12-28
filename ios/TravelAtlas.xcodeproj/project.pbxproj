@@ -1,0 +1,355 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+		A70000000000000000000001 = {isa = PBXBuildFile; fileRef = A70000000000000000000002; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A70000000000000000000003 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A70000000000000000000004;
+			proxyType = 1;
+			remoteGlobalIDString = A70000000000000000000005;
+			remoteInfo = CountryWidget;
+		};
+		A70000000000000000000006 = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A70000000000000000000001,
+			);
+			name = "Embed Widget";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A70000000000000000000007 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TravelAtlas.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A70000000000000000000002 = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CountryWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A70000000000000000000008 = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = A70000000000000000000009;
+		};
+		A7000000000000000000000A = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = A70000000000000000000005;
+		};
+		A7000000000000000000000B /* TravelAtlas */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				A70000000000000000000008,
+			);
+			path = TravelAtlas;
+			sourceTree = "<group>";
+		};
+		A7000000000000000000000C /* CountryWidget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				A7000000000000000000000A,
+			);
+			path = CountryWidget;
+			sourceTree = "<group>";
+		};
+		A7000000000000000000000D /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		A7000000000000000000000E = {
+			isa = PBXGroup;
+			children = (
+				A7000000000000000000000B,
+				A7000000000000000000000C,
+				A7000000000000000000000D,
+				A7000000000000000000000F,
+			);
+			sourceTree = "<group>";
+		};
+		A7000000000000000000000F = {
+			isa = PBXGroup;
+			children = (
+				A70000000000000000000007,
+				A70000000000000000000002,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		A70000000000000000000010 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A70000000000000000000011 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A70000000000000000000012 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A70000000000000000000013 /* Copy the map */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Copy the map";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/bin/sh \"$SRCROOT/copy-web.sh\"\n";
+		};
+		A70000000000000000000014 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A70000000000000000000015 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A70000000000000000000016 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A70000000000000000000017 /* Copy the map */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Copy the map";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/bin/sh \"$SRCROOT/copy-web.sh\" widget\n";
+		};
+		A70000000000000000000009 /* TravelAtlas */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A70000000000000000000018;
+			buildPhases = (
+				A70000000000000000000010,
+				A70000000000000000000011,
+				A70000000000000000000012,
+				A70000000000000000000013,
+				A70000000000000000000006,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A70000000000000000000019,
+			);
+			fileSystemSynchronizedGroups = (
+				A7000000000000000000000B,
+				A7000000000000000000000D,
+			);
+			name = TravelAtlas;
+			productName = TravelAtlas;
+			productReference = A70000000000000000000007;
+			productType = "com.apple.product-type.application";
+		};
+		A70000000000000000000005 /* CountryWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A7000000000000000000001A;
+			buildPhases = (
+				A70000000000000000000014,
+				A70000000000000000000015,
+				A70000000000000000000016,
+				A70000000000000000000017,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A7000000000000000000000C,
+				A7000000000000000000000D,
+			);
+			name = CountryWidget;
+			productName = CountryWidget;
+			productReference = A70000000000000000000002;
+			productType = "com.apple.product-type.app-extension";
+		};
+		A70000000000000000000019 = {
+			isa = PBXTargetDependency;
+			target = A70000000000000000000005;
+			targetProxy = A70000000000000000000003;
+		};
+		A70000000000000000000004 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 2700;
+			};
+			buildConfigurationList = A7000000000000000000001B;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = A7000000000000000000000E;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = A7000000000000000000000F;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A70000000000000000000009,
+				A70000000000000000000005,
+			);
+		};
+		A7000000000000000000001C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				MARKETING_VERSION = 1.0.0;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A7000000000000000000001D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		A7000000000000000000001B = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A7000000000000000000001C,
+				A7000000000000000000001D,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A7000000000000000000001E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				INFOPLIST_FILE = TravelAtlas/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Travel Atlas";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.travel";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Shows where you are on the map. Your location stays on this device.";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = eu.cestmalte.travelatlas.test;
+			};
+			name = Debug;
+		};
+		A7000000000000000000001F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				INFOPLIST_FILE = TravelAtlas/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Travel Atlas";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.travel";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Shows where you are on the map. Your location stays on this device.";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = eu.cestmalte.travelatlas;
+			};
+			name = Release;
+		};
+		A70000000000000000000018 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A7000000000000000000001E,
+				A7000000000000000000001F,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A70000000000000000000020 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = CountryWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Travel Atlas";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = eu.cestmalte.travelatlas.test.CountryWidget;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		A70000000000000000000021 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = CountryWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Travel Atlas";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = eu.cestmalte.travelatlas.CountryWidget;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		A7000000000000000000001A = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A70000000000000000000020,
+				A70000000000000000000021,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+	};
+	rootObject = A70000000000000000000004;
+}

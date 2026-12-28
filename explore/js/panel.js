@@ -188,7 +188,7 @@ window.PANEL = (() => {
     if (mq.matches && (isOpen() || el.classList.contains("dragging"))) return;
     document.documentElement.style.setProperty("--panel-h", (mq.matches && !isAway() ? el.offsetHeight : 0) + "px");
   }
-  new ResizeObserver(measure).observe(el);
+  new ResizeObserver(measure).observe(el, { box: "border-box" });   // with its padding: iPhones add the room for the home bar a moment later
   // --tl: how much of the bottom edge a timeline or year slider takes; the small button of the closed legend sits above it
   const wrap = document.querySelector(".map-wrap"), seen = new Set();
   const bars = new ResizeObserver(() => {

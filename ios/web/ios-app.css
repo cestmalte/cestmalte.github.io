@@ -1,0 +1,24 @@
+/* Only in the iPhone and iPad app, after all other styles: things that look different on Apple devices than in a browser window. */
+
+/* the legend panel already keeps clear of the home bar; the page's own margin left an empty strip below it */
+body { padding-bottom: 0; }
+/* buttons without a colour of their own are blue on iPhones */
+:where(button, select) { color: inherit; }
+
+@media (min-width: 761px) {
+  /* iPad: below the clock. iPhone on its side: clear of the camera and the rounded corners */
+  :root { --side-l: max(20px, env(safe-area-inset-left)); --side-r: max(20px, env(safe-area-inset-right)); }
+  .topbar { padding: max(12px, calc(env(safe-area-inset-top) + 8px)) var(--side-r) 0 var(--side-l); }
+  .legend, .wonder-note, body .legend.legend.away { left: var(--side-l); }
+  body:not(.list-open):has(#legend.away) :is(.year-bar, .hbar) { left: var(--side-l); }
+  .hbar { max-width: calc(100% - var(--side-l) - var(--side-r)); }
+  .card, .zoom { right: var(--side-r); }
+  body:has(#card:not([hidden])) .zoom { right: calc(var(--side-r) + 414px); }
+}
+/* the year slider across the top: the same edges */
+@media (min-width: 761px) and (max-width: 1100px) {
+  .year-bar { left: var(--side-l); right: var(--side-r); }
+  body:has(#card:not([hidden])) .year-bar { right: calc(var(--side-r) + 414px); }
+}
+@media (min-width: 761px) and (max-width: 1100px) and (max-height: 560px) { body:not(.list-open):has(#legend:not(.away)) .year-bar { left: calc(var(--side-l) + 298px); } }
+.topbar #month-wrap::after, #month-wrap::after { content: ""; width: 6px; height: 6px; margin-top: -2px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: translateY(-50%) rotate(45deg); }
