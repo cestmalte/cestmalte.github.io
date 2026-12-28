@@ -45,7 +45,7 @@ const page = s => `<!DOCTYPE html>
   const url = `http://127.0.0.1:${server.address().port}/explore/#mode=plain`;
   const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] });
   const start = async () => {
-    const c = await browser.newContext({ viewport: { width: 1700, height: 750 }, deviceScaleFactor: 1, colorScheme: "light", serviceWorkers: "block" }), p = await c.newPage();
+    const c = await browser.newContext({ viewport: { width: 1700, height: 750 }, deviceScaleFactor: 1, colorScheme: "light", reducedMotion: "reduce", serviceWorkers: "block" }), p = await c.newPage();
     await p.goto(url); await p.waitForFunction(() => window.APP && window.HIST && document.documentElement.classList.contains("atlas-ready")); await p.waitForTimeout(1500);
     await p.evaluate(() => { document.querySelectorAll("dialog[open]").forEach(d => d.close()); APP.stopSpin(); });
     return p;
@@ -62,7 +62,7 @@ const page = s => `<!DOCTYPE html>
     for (let s; (s = todo.shift());) {
       try {
         await p.evaluate(id => SURPRISE.open(SURPRISE.find(id)), s.id);
-        await p.waitForTimeout(["night", "history", "migrations", "storms", "physical", "drift"].includes(s.m) ? 9000 : 2500);
+        await p.waitForTimeout(["night", "history", "migrations", "storms", "physical", "drift"].includes(s.m) ? 5000 : 2500);
         const b64 = await p.evaluate(async t => {
           const cv = await SHARE.snap(1200, 630), g = cv.getContext("2d"), serif = getComputedStyle(document.documentElement).getPropertyValue("--serif");
           // the title on a dark edge at the bottom, so the picture also works alone
