@@ -32,13 +32,17 @@ c["countries"]["FSM"]["currencies"] = [{"code": "USD", "name": "United States do
 zwe = c["countries"]["ZWE"]
 zwe["currencies"] = [{"code": "USD", "name": "United States dollar", "symbol": "$"}, {"code": "ZWG", "name": "Zimbabwe Gold", "symbol": "ZiG"}]
 
+c["countries"]["MNG"]["capital"] = "Ulaanbaatar"
 for s in c["meta"]["sources"]:
+    if s["topic"] == "visa": s["asOf"] = json.loads((dst / "data/core/visa-all.json").read_text())["asOf"]
     if s["topic"] == "indices":
         s["source"] = ("CIA World Factbook 2024 median age; UNDP HDR 2026 (HDI 2025); World Bank Gini; "
                        "TI CPI 2025; V-Dem Liberal Democracy Index v16 (2025, CC BY-SA 4.0)")
 (dst / "data/core/countries.json").write_text(json.dumps(c, ensure_ascii=False, separators=(",", ":")))
 
-for name in ["entities.json", "visa-all.json", "demonyms.json", "wonders.json", "history.json"]:
+# Since v0.19.2 the copies here are newer than cestmalte/map: visa-all.json comes from build_visa.py, history.json from
+# update_worldbank.py. Run update_worldbank.py after this script, because it also corrects countries.json.
+for name in ["entities.json", "demonyms.json", "wonders.json"]:
     shutil.copy(src / "data" / name, dst / "data/core" / name)
 for name in ["d3.min.js", "topojson-client.min.js"]:
     shutil.copy(src / "vendor" / name, dst / "vendor" / name)

@@ -157,7 +157,7 @@ SERVICE = groups({
 })
 SERVICE |= {"KNA": "none", "VAT": "none"}   # both have a small volunteer force
 # "Voting age": everything that isn't 18 (national elections)
-VOTE = {i: a for a, s in {16: "ARG AUT BRA CUB ECU MLT NIC", 17: "CYP GRC IDN PRK TLS SDN", 20: "BHR CMR NRU TWN", 21: "KWT LBN OMN SGP SLB TON WSM"}.items() for i in s.split()}
+VOTE = {i: a for a, s in {16: "ARG AUT BRA CUB ECU MLT NIC", 17: "CYP GRC IDN PRK TLS SDN", 20: "BHR CMR NRU TWN", 21: "KWT LBN OMN SGP TON WSM"}.items() for i in s.split()}
 NO_VOTE = "AFG ARE BRN SAU VAT".split()   # no national election for all citizens
 COMPULSORY = "ARG AUS BEL BOL BRA CRI DOM ECU EGY GRC HND LIE LUX MEX NRU PER PRK PRY SGP THA URY".split()
 # our own grouping of the Factbook's "Government type", brought up to December 2026
