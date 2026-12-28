@@ -2,7 +2,7 @@
    Nothing here names the folder it is in: the newest version lives at /explore/ and moves to its own address (/v0.16/ ...)
    when a newer one takes its place (release.py). Every folder has its own saved copy, named after the folder.
    VERSION: raise it with every release, so visitors get the new files. */
-const VERSION = "0.18.1";
+const VERSION = "0.18.5";
 const BASE = new URL("./", location).pathname, NAME = BASE.split("/").at(-2);
 const CACHE = `${NAME}-v${VERSION}`;
 // what may be deleted: this folder's older copies, and at /explore/ also those of versions up to 0.16.8 and of the first app there

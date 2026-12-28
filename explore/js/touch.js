@@ -40,7 +40,11 @@
     const b = document.createElement("button"), legend = document.getElementById("legend");
     b.type = "button"; b.className = "hold-tip";
     b.innerHTML = `<span>Hold a finger on the map and slide: every country shows its value.</span><i aria-hidden="true">×</i>`;
-    const place = () => { b.style.bottom = Math.max(24, innerHeight - legend.getBoundingClientRect().top + 10) + "px"; };
+    const place = () => {
+      const r = legend.getBoundingClientRect(), beside = innerWidth > 760 && !legend.classList.contains("away");   // on its side: next to the open legend, not above it
+      b.style.bottom = (beside ? 24 : Math.max(24, innerHeight - r.top + 10)) + "px";
+      b.style.left = beside ? (r.right + innerWidth - 70) / 2 + "px" : ""; b.style.maxWidth = beside ? innerWidth - r.right - 94 + "px" : "";   // the zoom buttons are at the right
+    };
     const ro = new ResizeObserver(place);
     const done = () => {
       b.remove(); ro.disconnect(); removeEventListener("resize", place); document.removeEventListener("atlas:hold", done);

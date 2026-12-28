@@ -56,7 +56,7 @@ window.GLANCE = (() => {
       return `<button type="button" class="gl${on ? " cur" : ""}" data-map="${id}"${on ? ' aria-current="true"' : ""} title="Show on the map: ${esc(m?.label || label)}"><span class="gl-l">${esc(label)}</span><span class="gl-v${big.length > 13 ? " long" : ""}">${col ? `<i style="background:${col}"></i>` : ""}${esc(big)}</span>${sub ? `<span class="gl-s">${esc(sub)}</span>` : ""}</button>`;
     }).join("")}</div>${rank}`;
   }
-  const SHORT = { "Apps & getting around": "Getting around", "Festivals & events": "Festivals", "People & culture": "Culture", "Politics & society": "Politics", "Economy & population": "Numbers" };
+  const SHORT = { "Apps & getting around": "Getting around", "Festivals & events": "Festivals", "People & culture": "Culture", "Politics & society": "Politics", "Economy & population": "Numbers", "More figures": "More" };
   const nav = c => `<nav class="card-nav" aria-label="Jump to a section">${Card.SECTIONS.filter(s => !s.optional || s.rows(c).filter(r => r && r[1]).length)
     .map(s => `<button type="button" data-jump="${esc(s.title)}">${esc(SHORT[s.title] || s.title)}</button>`).join("")}</nav>`;
 
