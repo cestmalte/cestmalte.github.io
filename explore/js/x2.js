@@ -683,15 +683,16 @@ window.X2 = (() => {
           <text x="60" y="58" text-anchor="middle" font-size="26" font-weight="700">${v.n}</text>
           <text x="60" y="80" text-anchor="middle" font-size="12">of ${v.total}</text></svg>
         <div><h2>You've been to ${v.n} ${v.n === 1 ? "country" : "countries"}${t.length ? ` and ${terrCount(t.length)}` : ""}</h2>
-          <p class="small">${pct}% of the world's ${v.total} countries. ${v.n ? "Tap a country to open it on the map." : "Tick the countries you know, or tap “Mark as visited” on any country's card."}</p>
-          <div class="vp-actions">
-            <button type="button" class="btn ${v.n ? "" : "primary"}" data-vedit>${v.n ? `${ICO.edit}Add or remove` : `${ICO.check}Tick my countries`}</button>
-            <button type="button" class="btn ${v.n ? "primary" : ""}" data-vpic ${any ? "" : "disabled"}>${ICO.picture}Make a picture</button>
-            <button type="button" class="btn" data-vshare ${any ? "" : "disabled"}>${ICO.share}Share my list</button>
-            <button type="button" class="btn" data-vdown ${any ? "" : "disabled"}>${ICO.download}Download as text</button>
-            <button type="button" class="btn" data-vmap>${ICO.map}Show on the map</button>
-            <span class="small" data-vmsg></span></div></div>
+          <p class="small">${pct}% of the world's ${v.total} countries. ${v.n ? "Tap a country to open it on the map." : "Tick the countries you know, or tap “Mark as visited” on any country's card."}</p></div>
       </div>
+      <div class="vp-actions">
+        <button type="button" class="${v.n ? "" : "main"}" data-vedit>${v.n ? `${ICO.edit}<span>Add or remove</span>` : `${ICO.check}<span>Tick my countries</span>`}</button>
+        <button type="button" class="${v.n ? "main" : ""}" data-vpic ${any ? "" : "disabled"}>${ICO.picture}<span>Make a picture</span></button>
+        <button type="button" data-vshare ${any ? "" : "disabled"}>${ICO.share}<span>Share my list</span></button>
+        <button type="button" data-vdown ${any ? "" : "disabled"}>${ICO.download}<span>Download as text</span></button>
+        <button type="button" data-vmap>${ICO.map}<span>Show on the map</span></button>
+      </div>
+      <p class="small vp-msg" data-vmsg role="status"></p>
       ${v.by.map(b => `<section class="vp-cont"><h3>${b.r} <span class="small">${b.seen.length} of ${b.total}</span></h3>
         <div class="vp-bar"><span style="width:${(b.seen.length / b.total * 100).toFixed(1)}%"></span></div>
         <div class="vp-chips">${b.seen.map(c => `<button type="button" class="chip" data-go="${c.id}">${c.flag || ""} ${esc(c.name)}</button>`).join("") || `<span class="small">None yet</span>`}</div></section>`).join("")}

@@ -176,8 +176,8 @@ body.quiz-on .topbar, body.quiz-on .legend, body.quiz-on .credit, body.quiz-on .
   .cmp-foot { bottom: -14px; margin: 14px -12px -14px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); } .cmp-foot .small { flex-basis: 100%; }
   .qz-kinds { grid-template-columns: 1fr; } .qz-opts { grid-template-columns: 1fr; } .qz-opts kbd { display: none; }
   .qz-bar { top: calc(10px + env(safe-area-inset-top)); }
-  /* ring next to the headline, buttons across the full width below */
-  .visited-page .vp-head { display: grid; grid-template-columns: 84px 1fr; gap: 6px 14px; } .visited-page .vp-head > div { display: contents; } .visited-page .vp-ring { width: 84px; height: 84px; grid-row: span 2; } .visited-page .vp-head h2 { margin: 0; padding-right: 30px; align-self: end; } .visited-page .vp-head p { margin: 0; } .vp-actions { grid-column: 1 / -1; }
+  /* ring next to the headline */
+  .visited-page .vp-head { display: grid; grid-template-columns: 84px 1fr; gap: 6px 14px; } .visited-page .vp-head > div { display: contents; } .visited-page .vp-ring { width: 84px; height: 84px; grid-row: span 2; } .visited-page .vp-head h2 { margin: 0; padding-right: 30px; align-self: end; } .visited-page .vp-head p { margin: 0; }
   dialog.x2-dialog { padding: 18px 16px; } .vt-bar { top: -18px; }
 }
 .atlas-toast { width: max-content; }
