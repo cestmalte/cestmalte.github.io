@@ -42,6 +42,12 @@ for row in c["countries"].values():
     if top[0] != "Other / folk" and top[0] != row.get("religion"):
         row["religion"], row["religion_pct"] = top[0], round(top[1])
 
+# Malte, 2026-12-28: Estonia follows its own census (2021, people from 15; stat.ee) for the colour and the pie: Pew counts 53% Christians there
+est = c["countries"]["EST"]
+est["religion"], est["religion_pct"] = "Unaffiliated", 58
+est["religion_mix"] = [["Unaffiliated", 58], ["Christianity", 27], ["No answer", 13], ["Other / folk", 1.5], ["Islam", 0.5]]
+est["religion_note"] = "Estonia's 2021 census, people aged 15 and over. Pew Research, our source for other countries, estimates 53% Christian and 44% without religion."
+
 for s in c["meta"]["sources"]:
     if s["topic"] == "visa": s["asOf"] = json.loads((dst / "data/core/visa-all.json").read_text())["asOf"]
     if s["topic"] == "indices":

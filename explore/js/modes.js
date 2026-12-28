@@ -350,7 +350,7 @@ window.mainBranch = c => {
   const m = categoricalMode({
     id: "religion", label: "Religion", title: "Largest religious group",
     field: "religion", hues: { Christianity: "blue", Islam: "green", Buddhism: "saffron", Hinduism: "magenta", Judaism: "violet", "Folk religion": "aqua", Unaffiliated: "slate" },
-    note: "Pew Research Center 2020. Click ▸ to split a religion into its branches.",
+    note: "Pew Research Center 2020, Estonia: census 2021. Click ▸ to split a religion into its branches.",
   });
   m.expandable = true;
   m.children = parent => {
