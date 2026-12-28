@@ -237,7 +237,7 @@ MODES.push({
   classify: c => c.plug_fit_de ?? null,
   value: c => (c.plugs ? `Types ${c.plugs.join(", ")} · ${c.voltage ?? "?"} V` : null),
   filterable: true,
-  note: "Based on which sockets dominate, not just which exist (IEC list + traveller experience). Low voltage (100–127 V) is flagged on the card.",
+  note: "Based on which sockets dominate, not just which exist (Wikipedia + traveller experience). Low voltage (100–127 V) is flagged on the card.",
 });
 MODES.push({
   id: "drive",

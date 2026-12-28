@@ -5,10 +5,6 @@
   "note": "[level, date of the ministry's text, extra]. strong = 'wird dringend abgeraten', all = 'wird abgeraten', some = 'von nicht notwendigen Reisen wird abgeraten'. Where the open data has a partial warning, this is the advice for the rest of the country. PRK and LBN come from isitsafetotravel.org because the ministry's page could not be read; check them first."
  },
  "advice": {
-  "CUB": [
-   "strong",
-   "2026-12-21"
-  ],
   "KWT": [
    "strong",
    "2026-12-17"
