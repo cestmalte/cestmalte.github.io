@@ -62,7 +62,7 @@ window.PROFILE = (() => {
   // ---- plugs: does the visitor's own plug fit? ----------------------------
   // Euro homes keep the researched rating (with traveller corrections); others get a socket-type rule.
   const ACCEPTS = { A: ["A", "B"], G: ["G"], I: ["I"], D: ["D"], M: ["M"], J: ["J"], L: ["L"], N: ["N"], H: ["H"], O: ["O"], K: ["K"], B: ["B"] };
-  // Explore 2: the visitor can name their plug type in Settings; otherwise it comes from the home country
+  // Explore 2: the visitor can name their plug type in Settings (since v0.19.3 not in the welcome form); otherwise it comes from the home country
   const PLUG_TYPES = [["C/F", "C / F · Europe (two round pins)"], ["A", "A · USA, Canada, Japan (two flat pins)"], ["B", "B · USA, Canada (two flat + round pin)"],
     ["G", "G · UK, Ireland, Singapore, Malaysia"], ["I", "I · Australia, New Zealand, China"], ["D", "D · India (three large round pins)"],
     ["M", "M · South Africa"], ["H", "H · Israel"], ["J", "J · Switzerland"], ["K", "K · Denmark"], ["L", "L · Italy"], ["N", "N · Brazil"], ["O", "O · Thailand"]];
@@ -147,7 +147,7 @@ window.PROFILE = (() => {
       plugs.note = `Your plug: type ${plug} (${plugSrc}). Change it in ⋯ → Settings. Estimate from the socket types each country uses (Wikipedia). Low voltage (100–127 V) is flagged on the card.`;
     }
     plugs.label = "Plugs";
-    plugs.title = p.plug ? `Does your plug (type ${plug === "C/F" ? "C/F" : plug}) fit?` : home ? `Do plugs from ${nameOf(home.id)} fit?` : "Do your plugs fit?";
+    plugs.title = p.plug ? `Does your plug (type ${plug}) fit?` : home ? `Do plugs from ${nameOf(home.id)} fit?` : "Do your plugs fit?";
     window.PLUG_LABEL = plug ? `Your plug (${plug})` : "Your plug";
 
     // Time zone vs. home
@@ -281,19 +281,33 @@ window.PROFILE = (() => {
       return c && VISA_ALL?.p[c.id] ? c.id : null;
     } catch { return null; }
   }
+  // v0.19.3: fields most people don't need start as a small link. A tap opens the field, and choosing nothing closes it again
+  const opener = (key, text, filled) => `<button type="button" class="link pp-add" data-opens="${key}" ${filled ? "hidden" : ""}>${text}</button>`;
+  const addSecond = () => opener("second", "+ Add a second passport", p.passports[1]);
+  function showField(box, key, on) {
+    const field = box.querySelector(`[data-field="${key}"]`), select = field.querySelector("select");
+    field.hidden = !on; box.querySelector(`[data-opens="${key}"]`).hidden = on;
+    if (!on) return;
+    select.focus();
+    try { select.showPicker(); } catch { /* older browsers: the field is open, one more tap opens the list */ }
+  }
+  document.addEventListener("click", ev => { const b = ev.target.closest?.("[data-opens]"); if (b) showField(b.parentNode, b.dataset.opens, true); });
+  document.addEventListener("change", ev => { const f = ev.target.closest?.("[data-field]"); if (f && !ev.target.value) showField(f.parentNode, f.dataset.field, false); });
   function openSettings(first = false) {
     if (!first) return SETTINGS.open();   // v0.14: js/settings.js; what follows is the welcome form of the first visit
     let dlg = document.getElementById("settings");
     if (!dlg) { dlg = document.createElement("dialog"); dlg.id = "settings"; document.body.appendChild(dlg); }
+    const otherHome = p.home && p.home !== p.passports[0] ? p.home : "";
     dlg.innerHTML = `
       <form method="dialog" class="settings">
         <h2>Welcome! Set up your map</h2>
-        <p class="small">Saved on this device only. No account, nothing is sent anywhere. <button type="button" class="link" data-act="privacy">Privacy</button></p>
+        <p class="small">Saved on this device only. No account. <button type="button" class="link" data-act="privacy">Privacy</button></p>
         <label>Your passport<select name="pp0" required>${options(p.passports[0] || guess())}</select></label>
-        <label>Second passport <span class="small">(optional)</span><select name="pp1">${options(p.passports[1], { blank: "None" })}</select></label>
+        ${addSecond()}
+        <label data-field="second" ${p.passports[1] ? "" : "hidden"}>Second passport <span class="small">(optional)</span><select name="pp1">${options(p.passports[1], { blank: "None" })}</select></label>
         <p class="small pp-warn" data-ppwarn hidden></p>
-        <label>Home country <span class="small">(for time difference and currency)</span><select name="home">${homeOptions(p.home && p.home !== p.passports[0] ? p.home : "")}</select></label>
-        <label>Your plug type <select name="plug"><option value="">Same as my home country</option>${PLUG_TYPES.map(([k, l]) => `<option value="${k}" ${p.plug === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
+        ${opener("home", "I live in another country", otherHome)}
+        <label data-field="home" ${otherHome ? "" : "hidden"}>Home country <span class="small">(for time difference, currency and plugs)</span><select name="home">${homeOptions(otherHome)}</select></label>
         <div class="settings-actions">
           <button type="button" class="btn" data-act="skip">Just look around</button>
           <button type="submit" class="btn primary" value="save">Save</button>
@@ -304,8 +318,8 @@ window.PROFILE = (() => {
       ev.preventDefault();
       const pp0 = f.pp0.value, pp1 = f.pp1.value;
       if (!pp0) { f.pp0.focus(); return; }
-      const next = { passports: [pp0, pp1 && pp1 !== pp0 ? pp1 : null].filter(Boolean), home: f.home.value || (C[pp0] ? pp0 : "CHN"), plug: f.plug.value || null };
-      const changed = JSON.stringify(next) !== JSON.stringify({ passports: p.passports, home: p.home, plug: p.plug || null });
+      const next = { passports: [pp0, pp1 && pp1 !== pp0 ? pp1 : null].filter(Boolean), home: f.home.value || (C[pp0] ? pp0 : "CHN") };
+      const changed = JSON.stringify(next) !== JSON.stringify({ passports: p.passports, home: p.home });
       if (JSON.stringify(next.passports) !== JSON.stringify(p.passports)) delete p.riskSrc; // advice follows the new passport
       Object.assign(p, next);
       save();
@@ -410,6 +424,6 @@ window.PROFILE = (() => {
   return {
     visited: () => p.visited.slice(),
     get data() { return p; }, save, nameOf, ppName, flagOf, visaFor, plugFit, PLUG_TYPES,
-    apply, groups, badge, toggleWonder, ready, openSettings, setVisited, setParts, options, homeOptions,
+    apply, groups, badge, toggleWonder, ready, openSettings, setVisited, setParts, options, addSecond, homeOptions,
   };
 })();

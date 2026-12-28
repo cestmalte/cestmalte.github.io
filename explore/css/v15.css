@@ -284,3 +284,9 @@ body.surprise-on :is(#mig-note, .jr-story) { display: none; }
 .card-nav.stuck .cn-top { display: block; position: sticky; left: 0; z-index: 1; margin: -8px 0; padding: 0 10px 0 var(--s5); border-radius: 0; background: var(--panel); font-size: 18px; }
 .card-nav.stuck .cn-x { display: block; position: sticky; top: auto; right: 0; z-index: 1; width: 46px; height: auto; margin: -8px 0 -8px auto; padding: 0; border-radius: 0; background: var(--panel); color: var(--muted); font-size: 24px; }
 @media (max-width: 760px) { .card-nav.stuck .cn-top { padding-left: 16px; } }
+
+/* v0.19.3: the second passport is a small link until someone wants it */
+button.link.pp-add { display: block; padding: 10px 0; font-size: 13.5px; } button.link.pp-add[hidden], [data-field][hidden] { display: none; }
+
+/* v0.19.4 */
+.st-btns + .st-row { margin-top: 18px; }
