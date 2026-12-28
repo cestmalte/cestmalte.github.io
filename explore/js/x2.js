@@ -427,7 +427,7 @@ window.X2 = (() => {
     m.note = `Advice for travellers from ${meta.flag} ${esc(meta.name.replace(/ \(.*/, ""))}${fallback ? " (your passport's government publishes no open data, so this is shown instead)" : ""}. ` +
       `Hatched areas: regions where the UK Foreign Office advises against all (red) or all but essential (orange) travel. Change the government below. Other governments: ${sources().filter(x => x !== s).map(x => srcMeta(x).flag).join(" ")}. ` +
       `${s === "de" ? "" : `Source: ${esc(meta.name)}, ${esc(RISKS.meta.licence || meta.licence || "")} ${esc(RISKS.meta.asOf)}.`}`.trim();
-    m.footer = `<label class="risk-src small">Advice from <select data-risksrc>${sources().map(x => `<option value="${x}" ${x === s ? "selected" : ""}>${srcMeta(x).flag} ${esc(srcMeta(x).name)}</option>`).join("")}</select></label>`;
+    m.footer = `<label class="risk-src small">Advice from <select data-risksrc>${sources().map(x => `<option value="${x}" ${x === s ? "selected" : ""}>${srcMeta(x).flag} ${esc(srcMeta(x).name.replace(/ \(.*/, ""))}</option>`).join("")}</select></label>`;
     m.short = s === "de" ? c => adviceOf(c)?.[0] === 3 && [DE_ADV[c.id][0] === "some" ? "Only if needed" : "Advised against", adviceOf(c)[1] ? "warning for some regions" : ""] : () => null;
     // badges and trip checklist use c.risk (none / partial / essential / advised / warning)
     for (const c of Object.values(COUNTRIES)) {

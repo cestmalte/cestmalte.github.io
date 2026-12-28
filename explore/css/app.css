@@ -62,7 +62,7 @@ input[type="search"] { width: 220px; }
 .tooltip {
   position: absolute; pointer-events: none;
   background: var(--panel); border: 1px solid var(--rule); border-radius: var(--radius-sm);
-  padding: var(--s1) var(--s2); font-size: 12px; white-space: nowrap;
+  padding: var(--s1) var(--s2); font-size: 12px; box-sizing: border-box; width: max-content; overflow-wrap: break-word; text-wrap: pretty;
   box-shadow: 0 1px 0 rgba(0,0,0,.04);
 }
 .tooltip strong { font-weight: 600; }
@@ -210,7 +210,8 @@ button.link { font: inherit; background: none; border: 0; padding: 0; color: inh
   .card::before { content: ""; position: absolute; top: 7px; left: 50%; width: 40px; height: 4px; margin-left: -20px;
     border-radius: 2px; background: var(--rule); }
   .card h2 { font-size: 22px; padding-right: 36px; }
-  .kv { grid-template-columns: 118px 1fr; font-size: 14px; }
+  .kv { grid-template-columns: 118px minmax(0, 1fr); font-size: 14px; }
+  @media (max-width: 374px) { .kv { grid-template-columns: 96px minmax(0, 1fr); gap: var(--s1) 10px; } }
   .trend svg { max-width: none; }
 
   /* legend folds to its title, tap to open */

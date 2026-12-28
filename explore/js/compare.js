@@ -65,7 +65,7 @@ window.COMPARE = (() => {
     dlg.innerHTML = `<div class="settings cmp" style="--n:${cs.length}">
       <button type="button" class="card-close" data-close aria-label="Close">×</button>
       <h2>Compare countries</h2>
-      <table><thead><tr><td></td>${cs.map((c, i) => `<th scope="col"><div class="cmp-head">${shapes[i]}<div class="cmp-pick"><span>${c.flag || ""}</span><select data-i="${i}" aria-label="Country ${i + 1}">${opts(c.id)}</select>${cs.length > 2 ? `<button type="button" class="cmp-x" data-drop="${i}" aria-label="Remove ${esc(c.name)}">×</button>` : ""}</div></div></th>`).join("")}</tr></thead>
+      <table><thead><tr><td></td>${cs.map((c, i) => `<th scope="col"><div class="cmp-head">${shapes[i]}<div class="cmp-pick"><span>${c.flag || ""}</span><label class="cmp-sel"><b aria-hidden="true">${esc(c.name)}</b><select data-i="${i}" aria-label="Country ${i + 1}">${opts(c.id)}</select></label>${cs.length > 2 ? `<button type="button" class="cmp-x" data-drop="${i}" aria-label="Remove ${esc(c.name)}">×</button>` : ""}</div></div></th>`).join("")}</tr></thead>
       <tbody><tr class="cmp-size"><td colspan="${cs.length + 1}">${esc(sizeText(cs))}</td></tr></tbody>
       ${body.map(([g, r]) => `<tbody><tr class="cmp-g"><th colspan="${cs.length + 1}" scope="colgroup">${esc(g)}</th></tr>${r}</tbody>`).join("")}</table>
       <div class="cmp-foot">${cs.length < 3 ? `<button type="button" class="btn" data-add>＋ Add a country</button>` : ""}<button type="button" class="btn primary" data-copy>Share this comparison</button><span class="small">✓ marks the better value where one is clearly better.</span></div></div>`;

@@ -37,12 +37,20 @@ window.PANEL = (() => {
     if (s.toLowerCase().includes(n.toLowerCase())) return esc(s.length <= 35 ? s : n);
     return n.length + s.length <= 32 ? `${esc(n)}<i> · ${esc(s)}</i>` : esc(n);
   }
+  // v0.18.8: where the second part does not fit next to "All maps", the name alone is enough; a long name takes two lines
+  let away = ["", ""];
+  function fitAway() {
+    const b = $(".lg-show"), s = b.firstElementChild;
+    b.classList.remove("two"); s.innerHTML = away[0];
+    if (s.scrollWidth > s.clientWidth) s.innerHTML = away[1];
+    if (s.scrollWidth > s.clientWidth) b.classList.add("two");
+  }
   function head(m, star) {
     const n = nameOf(m), sub = subOf(m, n), h = $("h2");
     if (h.textContent !== n) h.textContent = n;
     $(".lg-sub").innerHTML = esc(sub);
     $(".lg-star").innerHTML = star;
-    $(".lg-show span").innerHTML = awayText(n, sub); $(".lg-show").setAttribute("aria-label", `Show the map info: ${n}`);
+    away = [awayText(n, sub), esc(n)]; fitAway(); $(".lg-show").setAttribute("aria-label", `Show the map info: ${n}`);
     el.classList.toggle("monthly", !!m.monthly);
   }
 
@@ -132,6 +140,7 @@ window.PANEL = (() => {
       try { if (to !== "key") localStorage.setItem(KEEP, to); else localStorage.removeItem(KEEP); } catch { /* private mode */ }
     }
     parts.forEach(p => { p.style.height = ""; });
+    if (to === "away") fitAway();
     grip.setAttribute("aria-expanded", to === "open"); grip.setAttribute("aria-label", { open: "Fold the legend", key: "Show the whole legend", mini: "Show the colours" }[to] || "");
     const end = sizes();
     if (REDUCED || !mq.matches || to === "away" || end.every((h, i) => h === from[i])) { measure(); return; }

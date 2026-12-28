@@ -124,7 +124,11 @@ dialog.x2-dialog#compare { width: min(880px, 96vw); padding: 20px 24px; }
 .cmp thead td { width: 150px; }
 .cmp thead th { padding: 4px 8px; font-weight: 400; vertical-align: bottom; }
 .cmp-shape { display: block; width: 100%; max-height: 130px; } .cmp-shape path, .cmp-shape circle { fill: var(--red); }
-.cmp-pick { display: flex; align-items: center; gap: 6px; font-size: 18px; } .cmp .cmp-pick select { flex: 1; min-width: 0; height: 36px; margin: 0; font: 600 15px var(--sans); line-height: normal; background: var(--panel); }
+.cmp-pick { display: flex; align-items: center; gap: 6px; font-size: 18px; } 
+/* v0.18.8: a drop-down cuts off long names, so the name is written in a box that grows, with the invisible drop-down over it */
+.cmp .cmp-sel { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; box-sizing: border-box; min-height: 36px; padding: 5px 9px; border: 1px solid var(--rule); border-radius: var(--radius-sm); background: var(--panel); text-align: left; font: 600 15px/1.2 var(--sans); }
+.cmp-sel b { font-weight: 600; min-width: 0; overflow-wrap: break-word; hyphens: auto; } .cmp-sel::after { content: "▾"; flex: none; font-size: 11px; color: var(--muted); } .cmp-sel:focus-within { outline: 2px solid var(--ink); outline-offset: 1px; }
+.cmp .cmp-sel select { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .cmp-x { border: 0; background: none; font-size: 20px; color: var(--muted); cursor: pointer; }
 .cmp tbody th { padding: 7px 8px 7px 0; font-weight: 400; color: var(--muted); text-align: left; vertical-align: top; } .cmp tbody td { padding: 7px 8px; vertical-align: top; }
 .cmp tbody tr + tr:not(.cmp-g) > * { border-top: 1px solid var(--rule); }
@@ -172,7 +176,7 @@ body.quiz-on .topbar, body.quiz-on .legend, body.quiz-on .credit, body.quiz-on .
   /* no room for a label column: the label sits above its values */
   .cmp thead tr, .cmp tbody tr { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); } .cmp tbody tr > th { display: block; grid-column: 1 / -1; padding: 8px 4px 0; font-size: 12px; } .cmp tbody td { padding: 2px 4px 8px; border-top: 0 !important; } .cmp .cmp-size td { grid-column: 1 / -1; }
   .cmp table, .cmp thead, .cmp tbody { display: block; } .cmp thead th { padding: 4px; }
-  .cmp-pick > span { display: none; } .cmp-head { position: relative; } .cmp-x { position: absolute; top: -4px; right: 0; width: 36px; height: 36px; } .cmp .cmp-pick select { font-size: 16px; padding: 0 4px; }
+  .cmp-pick > span { display: none; } .cmp-head { position: relative; } .cmp-x { position: absolute; top: -4px; right: 0; width: 36px; height: 36px; } .cmp .cmp-sel { padding: 5px 6px; gap: 3px; font-size: 14px; } @media (max-width: 374px) { .cmp .cmp-sel { padding: 5px 3px; gap: 1px; font-size: 11.5px; } }
   .cmp-foot { bottom: -14px; margin: 14px -12px -14px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); } .cmp-foot .small { flex-basis: 100%; }
   .qz-kinds { grid-template-columns: 1fr; } .qz-opts { grid-template-columns: 1fr; } .qz-opts kbd { display: none; }
   .qz-bar { top: calc(10px + env(safe-area-inset-top)); }

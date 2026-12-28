@@ -159,7 +159,7 @@ window.HIST = (() => {
   const chips = () => `<div class="hp-chips">${SW.map(([k, t]) => `<button type="button" data-h="opt" data-k="${k}" aria-pressed="${DR.opt[k]}">${t}</button>`).join("")}</div>`;
   const header = () => `<div class="hp"><div class="hp-live">${top()}</div>${chips()}
       <button type="button" class="hp-stories" data-h="stories"><span>Stories</span><small>${STORIES.length} journeys through time</small></button>
-      <label class="hp-find"><span class="visually-hidden">Find a state of the past</span><input type="search" placeholder="Find a state, e.g. Inca Empire" autocomplete="off" data-h-find></label><div class="hp-hits"></div></div>`;
+      <label class="hp-find"><span class="visually-hidden">Find a state of the past</span><input type="search" placeholder="Find a state, e.g. Rome" autocomplete="off" data-h-find></label><div class="hp-hits"></div></div>`;
   let panelKey = "";
   function panel() {   // only the part that changes with the year, so typing in the search field isn't interrupted
     const lg = document.getElementById("legend"); if (!active() || !lg) return;
