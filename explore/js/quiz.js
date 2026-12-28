@@ -25,7 +25,7 @@ window.QUIZ = (() => {
   for (const k of ["legend", "shade", "greyNoData", "noDataFill"]) Object.defineProperty(guess, k, { get: () => shown?.[k] ?? (k === "legend" ? [] : undefined) });
   MODES.push(guess);
   // left out: maps that are more than coloured countries, and maps that look different for everybody (your visits, passport, plugs, money)
-  const NOT_ENTRY = new Set(["visited", "world", "living", "history", "explorers", "climate", "timezone"]), NOT_MAP = /^(visa-|plugs$|fx$)/;
+  const NOT_ENTRY = new Set(["visited", "world", "living", "history", "explorers", "climate", "time"]), NOT_MAP = /^(visa-|plugs$|fx$)/;
   const KNOWN = new Set(["risk", "malaria", "water", "air", "lgbt", "weather", "rain", "sun", "budget", "drive", "langfamily", "english", "religion", "population", "density", "age", "life", "fert", "democracy", "gdp", "forest", "peak", "internet", "alcohol", "drink", "currency", "nuclear", "coffee", "safety", "exports", "gov"]);
   // these all show rich and poor countries, so on the easy level only one of them is among the four answers
   const RICH = new Set(["water", "air", "budget", "age", "life", "fert", "democracy", "corruption", "gdp", "internet", "coffee", "safety", "lgbt", "alcohol"]);
