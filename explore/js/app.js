@@ -763,7 +763,7 @@
   function openArea() {
     const m = svg.node().getBoundingClientRect(), card = !cardEl.hidden;
     const top = Math.max(0, document.querySelector(".topbar").getBoundingClientRect().bottom - m.top);
-    if (!isMobile()) return { top, bottom: m.height, width: card ? Math.max(200, cardEl.getBoundingClientRect().left - m.left) : m.width };
+    if (!isMobile()) return { top, bottom: window.SHELF?.isOpen ? Math.max(top + 120, SHELF.top - m.top) : m.height, width: card ? Math.max(200, cardEl.getBoundingClientRect().left - m.left) : m.width };
     const panel = parseFloat(document.documentElement.style.getPropertyValue("--panel-h")) || 0;
     const bottom = !card ? m.height - panel : window.SHEET ? SHEET.top() - m.top : m.height * 0.42;
     return { top, bottom: Math.max(top + 120, bottom), width: m.width };
@@ -1079,7 +1079,7 @@
   }
   cardEl.addEventListener("click", ev => { if (ev.target.closest(".card-close")) select(null); });
   // v0.15: phones open the map list from the bottom panel ("All maps")
-  legendEl.addEventListener("click", ev => { if (ev.target.closest(".lg-all")) { ev.stopPropagation(); openPanel(true); } });
+  legendEl.addEventListener("click", ev => { if (ev.target.closest(".lg-all")) { ev.stopPropagation(); openMaps(true); } });
   svg.on("click", ev => { if (state.mode.click && !ev.target.closest?.(".country, .dot, .wonder, use")) { state.mode.click(evLonLat(ev), ev); return; } if (atSea(ev) && touched() && pinInfo(ev, null)) return; if (ev.target === svg.node() || ev.target.classList.contains("sphere")) select(null); });
 
   // Mode picker
@@ -1119,8 +1119,15 @@
   // v0.17.2: on phones "All maps" is written out until someone has opened the list once, then the symbol alone is enough
   const KNOWN = "atlas.allmaps", known = () => document.documentElement.classList.add("maps-known");
   try { if (localStorage.getItem(KNOWN)) known(); } catch { /* private mode */ }
+  const seen = () => { known(); try { localStorage.setItem(KNOWN, "1"); } catch { /* private mode */ } };
+  // v0.18.1: "All maps" opens the shelf with pictures (js/shelf.js) or the full list, whichever was used last
+  function openMaps(open, focus) {
+    if (open && SHELF.wanted) { if (cardEl.hidden || !isMobile()) SHELF.open(true, focus); else { select(null); SHELF.open(true, focus); } }
+    else { SHELF.open(false); openPanel(open); }
+  }
+  document.addEventListener("atlas:shelf", ev => { pickBtn.setAttribute("aria-expanded", ev.detail); if (!ev.detail) seen(); });
   function openPanel(open) {
-    if (!open && !panel.hidden) { known(); try { localStorage.setItem(KNOWN, "1"); } catch { /* private mode */ } }
+    if (!open && !panel.hidden) seen();
     if (open) { fillPanel(); updatePicker(); panel.scrollTop = 0; }
     panel.hidden = !open;
     pickBtn.setAttribute("aria-expanded", open);
@@ -1135,10 +1142,11 @@
     ev.stopPropagation();
     // v0.10: only one menu at a time: opening the map list closes the ⋯ menu
     const mm = document.querySelector(".more-menu"); if (mm && !mm.hidden) { mm.hidden = true; document.querySelector(".more-btn")?.setAttribute("aria-expanded", false); }
-    openPanel(panel.hidden);
+    openMaps(panel.hidden && !SHELF.isOpen, ev.detail === 0);
   };
   panel.onclick = ev => {
     if (ev.target.closest(".mp-close")) return openPanel(false);
+    if (ev.target.closest(".mp-shelf")) { ev.stopPropagation(); SHELF.want(); openPanel(false); openMaps(true); return; }
     const b = ev.target.closest("button[data-id]");
     if (b) { setMode(b.dataset.id); openPanel(false); }
   };
@@ -1222,7 +1230,7 @@
   }
 
   // the public version changes visited countries from the card
-  window.APP = {
+  window.APP = { openMaps,
     refresh() {
       drawHatch();
       paint();

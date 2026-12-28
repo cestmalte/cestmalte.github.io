@@ -187,6 +187,7 @@ window.PANEL = (() => {
 
   // everything else at the bottom of the map (locate button, year sliders, short messages) stays above the folded panel
   function measure() {
+    if (mq.matches && window.SHELF?.isOpen) { document.documentElement.style.setProperty("--panel-h", SHELF.height + "px"); return; }   // the shelf lies over the legend
     if (mq.matches && (isOpen() || el.classList.contains("dragging"))) return;
     document.documentElement.style.setProperty("--panel-h", (mq.matches && !isAway() ? el.offsetHeight : 0) + "px");
   }
@@ -204,5 +205,5 @@ window.PANEL = (() => {
   mq.addEventListener("change", place);
   addEventListener("resize", () => { clearTimeout(place.t); place.t = setTimeout(() => window.APP?.legend(), 200); });
   place();
-  return { head, key, body, chips, ICON, get open() { return mq.matches && isOpen(); }, set: settle };
+  return { head, key, body, chips, ICON, measure, get open() { return mq.matches && isOpen(); }, set: settle };
 })();
