@@ -282,6 +282,12 @@ def FIX(out):
         out[i].pop("debt")
     # BACI puts Mexico first; the US statistics office itself has Canada at 353.2 of 2,019.5 billion dollars (Census Bureau, December 2023)
     out["USA"]["customer"][:3] = ["Canada", 2023, 17]
+    # Belarus and Russia both stopped reporting in 2022, so BACI has no trade between them: two thirds of the exports go to Russia
+    # (Austrian Economic Chambers, Minsk office, February 2026), about 5% to the EU (OSW Warsaw, August 2023). 1 = estimate
+    out["BLR"]["customer"] = ["Russia", 2024, 67, 5, "Russia", 67, 1]
+    out["BLR"]["exports"].append(1)                              # the list of goods lacks what goes to Russia
+    # BACI misses half of Georgia's exports: figures of its statistics office (Geostat, external trade 2023)
+    out["GEO"]["customer"] = ["Azerbaijan", 2023, 14, 12, "Azerbaijan", 14]
     out["ISR"]["peak"] = [1208, None, "Mount Meron"]             # the Factbook's peak is on the Golan Heights
     for i in ("PLW", "FSM", "MHL", "NRU", "TUV"):                # ship fuel or missing reports, not what people there cause
         out[i].pop("co2", None)

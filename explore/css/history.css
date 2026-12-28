@@ -96,7 +96,7 @@ body.hist-on #map .dot, body.hist-on #map .rapa-nui { display: none !important; 
 @media (min-width: 761px) and (max-width: 1100px) { .hbar { left: 16px; right: 16px; } body.hist-on .legend { bottom: 150px; max-height: calc(100% - 270px); } body.hist-on .zoom { bottom: 150px; } body:is(.hcard-open, .hstory-open) .hcard, body.hstory-open .hstory { max-height: calc(100% - 250px); } body:is(.hcard-open, .hstory-open) .hbar { right: 16px; } }
 @media (max-width: 760px) {
   .hbar { left: 8px; right: 8px; bottom: 8px; padding: 8px 10px 2px; border-radius: 16px; background: var(--panel); }
-  .hb-top { gap: 6px; } .hb-top .hb-year { min-width: 92px; font-size: 23px; } .hb-form input { width: 120px; } .hb-now { font-size: 13px; } .hb-now small { display: none; } .hb-top .hb-prev { display: none; } .hb-top .hb-next { display: none; }
+  .hb-top { gap: 6px; } .hb-top .hb-year { min-width: 92px; font-size: 23px; } .hb-form input { width: 120px; } .hb-now { font-size: 13px; line-height: 1.2; white-space: normal; text-wrap: balance; } .hb-now small { display: none; } .hb-top .hb-prev { display: none; } .hb-top .hb-next { display: none; }
   .hb-labels .wide { display: none; }
   body.hist-on .legend { bottom: 124px; } body.hist-on .zoom { bottom: 124px; }
   body.hist-on .legend:not(.open) .hp { display: none; } body.hist-on .legend.open { max-height: 58dvh; overflow-y: auto; }

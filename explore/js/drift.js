@@ -611,5 +611,5 @@ window.DRIFT = (() => {
   });
   if (window.MAP_INFO) MAP_INFO.drift = { what: "How the continents moved from Pangaea to where they are now.", src: "Plate model by Merdith et al. 2021 (CC BY 4.0), smoothed and drawn by us; ground: NASA Blue Marble", url: "https://zenodo.org/records/13635864", ed: "Version 1.2.4, last 300 of its 1,000 million years", taken: "2026-12-27" };
   if (window.V10?.ALIAS) for (const w of ["pangaea", "pangea", "continents", "continental drift", "drift", "plate tectonics", "plates", "gondwana", "dinosaurs"]) V10.ALIAS[w] ||= "drift";
-  return { set, play: () => run("on"), stop, open, close, under, get t() { return t; }, get ready() { return !!gl; }, get playing() { return going; } };
+  return { set, show: x => (layer.on ? set(x) : (link = { t: x, id: null })), play: () => run("on"), stop, open, close, under, get t() { return t; }, get ready() { return !!gl; }, get playing() { return going; } };
 })();
