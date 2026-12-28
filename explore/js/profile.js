@@ -8,7 +8,6 @@ window.PROFILE = (() => {
   let p;
   try { p = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { p = {}; }
   p = { passports: [], home: null, visited: [], parts: [], wonders: [], ...p };   // parts = territories ticked on their own (js/territories.js)
-  delete p.plug;   // v0.19.3: the plug type always comes from the home country
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* private mode */ } };
 
   // Public version: only data whose licence allows public (and commercial) reuse.
@@ -63,8 +62,12 @@ window.PROFILE = (() => {
   // ---- plugs: does the visitor's own plug fit? ----------------------------
   // Euro homes keep the researched rating (with traveller corrections); others get a socket-type rule.
   const ACCEPTS = { A: ["A", "B"], G: ["G"], I: ["I"], D: ["D"], M: ["M"], J: ["J"], L: ["L"], N: ["N"], H: ["H"], O: ["O"], K: ["K"], B: ["B"] };
-  // v0.19.3: always the plug of the home country (Settings used to ask for the type)
+  // Explore 2: the visitor can name their plug type in Settings (since v0.19.3 not in the welcome form); otherwise it comes from the home country
+  const PLUG_TYPES = [["C/F", "C / F · Europe (two round pins)"], ["A", "A · USA, Canada, Japan (two flat pins)"], ["B", "B · USA, Canada (two flat + round pin)"],
+    ["G", "G · UK, Ireland, Singapore, Malaysia"], ["I", "I · Australia, New Zealand, China"], ["D", "D · India (three large round pins)"],
+    ["M", "M · South Africa"], ["H", "H · Israel"], ["J", "J · Switzerland"], ["K", "K · Denmark"], ["L", "L · Italy"], ["N", "N · Brazil"], ["O", "O · Thailand"]];
   function homePlug(h) {
+    if (p.plug) return p.plug;
     if (!h?.plugs) return null;
     if (h.plug_fit_de === "yes") return "C/F";
     return ["G", "I", "A", "B", "D", "M", "J", "L", "N", "H", "O", "K"].find(t => h.plugs.includes(t)) || null;
@@ -132,6 +135,7 @@ window.PROFILE = (() => {
     // Plugs
     const plug = homePlug(home);
     const plugs = MODES.find(m => m.id === "plugs");
+    const plugSrc = p.plug ? "your setting" : home ? "from " + nameOf(home.id) : "";
     if (plug && plug !== "C/F") {
       for (const c of Object.values(C)) { c.plug_fit_de = plugFit(plug, c); delete c.plug_note; }
       PLUG.text = {
@@ -140,10 +144,10 @@ window.PROFILE = (() => {
         adapter: "Adapter needed",
       };
       plugs.legend = plugs.legend.filter(l => l.key !== "mostly");
-      plugs.note = `Your plug: type ${plug}, as in ${nameOf(home.id)}. Your home country is in ⋯ → Settings. Estimate from the socket types each country uses (Wikipedia). Low voltage (100–127 V) is flagged on the card.`;
+      plugs.note = `Your plug: type ${plug} (${plugSrc}). Change it in ⋯ → Settings. Estimate from the socket types each country uses (Wikipedia). Low voltage (100–127 V) is flagged on the card.`;
     }
     plugs.label = "Plugs";
-    plugs.title = home ? `Do plugs from ${nameOf(home.id)} fit?` : "Do your plugs fit?";
+    plugs.title = p.plug ? `Does your plug (type ${plug}) fit?` : home ? `Do plugs from ${nameOf(home.id)} fit?` : "Do your plugs fit?";
     window.PLUG_LABEL = plug ? `Your plug (${plug})` : "Your plug";
 
     // Time zone vs. home
@@ -416,7 +420,7 @@ window.PROFILE = (() => {
 
   return {
     visited: () => p.visited.slice(),
-    get data() { return p; }, save, nameOf, ppName, flagOf, visaFor, plugFit,
+    get data() { return p; }, save, nameOf, ppName, flagOf, visaFor, plugFit, PLUG_TYPES,
     apply, groups, badge, toggleWonder, ready, openSettings, setVisited, setParts, options, addSecond, homeOptions,
   };
 })();
