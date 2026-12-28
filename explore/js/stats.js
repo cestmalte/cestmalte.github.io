@@ -3,7 +3,7 @@
    visited countries, searches, places, the screen or anything else from the device. Off in Settings → Your data,
    and off by itself when the browser asks sites not to track. */
 window.STATS = (() => {
-  const CODE = "";   // the name of the account, as in https://CODE.goatcounter.com; empty = nothing is counted
+  const CODE = "cestmalte";   // the account: https://cestmalte.goatcounter.com (empty = nothing is counted)
   const HOST = "cestmalte.eu", KEY = "atlas.count";
   const asked = navigator.doNotTrack === "1" || navigator.globalPrivacyControl === true;
   const read = () => { try { return localStorage.getItem(KEY) !== "off"; } catch { return true; } };
