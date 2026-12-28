@@ -56,7 +56,7 @@ window.PANEL = (() => {
     "US dollars widely accepted": "USD", "US dollars in tourist areas": "USD, some places", "Euros widely accepted": "EUR", "Euros in tourist areas": "EUR, some places", "Both widely accepted": "Both", "Official currency is USD or EUR": "Official",
     "9 h or more behind": "−9 h", "4–8 h behind": "−4 to 8", "1–3 h behind": "−1 to 3", "Same time": "Same", "1–4 h ahead": "+1 to 4", "4.5–7 h ahead": "+4.5 to 7", "7.5 h or more ahead": "+7.5 h",
     "English-speaking country": "Native", "A quarter to half": "Quarter to half", "Cold or wary of visitors": "Cold", "Very high, top": "Top",
-    "Republic, the president governs": "President", "Republic, president and prime minister share power": "Shared power", "Republic, parliament picks the government": "Parliament", "Monarchy, parliament governs": "Monarchy", "Monarchy, the monarch has real power": "Strong monarch", "Absolute monarchy": "Absolute", "One-party state": "One party", "Military or transitional rule": "Military",
+    "Presidential republic": "Presidential", "Semi-presidential republic": "Semi-presidential", "Parliamentary republic": "Parliamentary", "Semi-constitutional monarchy": "Semi-const. monarchy", "One-party state": "One party", "Military junta or provisional government": "Junta",
     "Oil, gas and coal": "Oil and gas", "Gold and gems": "Gold", "Metals and ores": "Metals", "Food, farming and wood": "Food", "Clothes and textiles": "Clothes", "Cars, planes and ships": "Vehicles", "Electronics and machines": "Electronics", "Medicine and chemicals": "Medicine", "Something else": "Other", "Only some, or only on paper": "Only some", "Nobody, volunteers only": "Nobody", "Hardly any alcohol": "No alcohol", "Banned or hard to get": "Banned", "Only a figure from before 2020": "Old figure", "Same-sex relations are a crime, at least in part": "A crime",
   };
   function short(label) {
@@ -196,6 +196,7 @@ window.PANEL = (() => {
 
   // everything else at the bottom of the map (locate button, year sliders, short messages) stays above the folded panel
   function measure() {
+    if (mq.matches && window.SHELF?.isOpen) { document.documentElement.style.setProperty("--panel-h", SHELF.height + "px"); return; }   // the shelf lies over the legend
     if (mq.matches && (isOpen() || el.classList.contains("dragging"))) return;
     document.documentElement.style.setProperty("--panel-h", (mq.matches && !isAway() ? el.offsetHeight : 0) + "px");
   }
@@ -213,5 +214,5 @@ window.PANEL = (() => {
   mq.addEventListener("change", place);
   addEventListener("resize", () => { clearTimeout(place.t); place.t = setTimeout(() => window.APP?.legend(), 200); });
   place();
-  return { head, key, body, chips, ICON, get open() { return mq.matches && isOpen(); }, set: settle };
+  return { head, key, body, chips, ICON, measure, get open() { return mq.matches && isOpen(); }, set: settle };
 })();
