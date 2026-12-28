@@ -9,7 +9,9 @@
   const WB = (code, ed, key = "World Bank") => ({ src: `${key}, ${code} (CC BY 4.0)`, url: `https://data.worldbank.org/indicator/${code}`, ed });
   const CIA = (page, ed) => ({ src: "CIA World Factbook (public domain)", url: `https://github.com/factbook/factbook.json`, ed: `${page}. ${ed}` });
   const WIKI = (page, ed) => ({ src: `Wikipedia, “${page}” (CC BY-SA 4.0)`, url: `https://en.wikipedia.org/wiki/${page.replace(/ /g, "_")}`, ed });
+  const FACT_IDS = new Set();
   const add = (id, m, info) => {
+    FACT_IDS.add(id);
     MODES.push({ id, filterable: true, greyNoData: true, ...m });
     MAP_INFO[id] = { taken: "2026-12-28", ...info };
   };
@@ -18,12 +20,13 @@
   // id, name in the list, title, colours, the limits between them, [before, unit] in the legend, sentence for one country
   function figure(id, label, title, colors, cuts, [pre, unit], say, info, more = {}) {
     const f = x => pre + num(x) + unit;
+    const old = c => more.since && of(c, id)?.[1] < more.since;   // figures too old to be compared get one colour of their own
     const names = cuts.map((x, i) => (i ? `${pre}${num(cuts[i - 1])}–${num(x)}${unit}` : `Under ${f(x)}`)).concat(`Over ${f(cuts.at(-1))}`);
     add(id, {
-      label, title, legend: (more.names || names).map((l, i) => ({ key: String(i), label: l, color: (typeof colors === "string" ? ramp(colors, cuts.length + 1) : colors)[i] })),
-      classify: c => { const r = of(c, id); return r ? String(cuts.filter(x => r[0] >= x).length) : null; },
+      label, title, legend: (more.names || names).map((l, i) => ({ key: String(i), label: l, color: (typeof colors === "string" ? ramp(colors, cuts.length + 1) : colors)[i] })).concat(more.since ? [{ key: "old", label: `Only a figure from before ${more.since}`, color: "#aab4be" }] : []),
+      classify: c => { const r = of(c, id); return old(c) ? "old" : r ? String(cuts.filter(x => r[0] >= x).length) : null; },
       value: c => { const r = of(c, id); return r ? say(r, c) + year(r) : null; },
-      num: c => of(c, id)?.[0], dir: more.dir || 1, listText: more.list || ((c, v) => pre + num(v) + unit),
+      num: c => (old(c) ? null : of(c, id)?.[0]), dir: more.dir || 1, listText: more.list || ((c, v) => pre + num(v) + unit),
       note: more.note,
     }, info);
   }
@@ -46,8 +49,8 @@
 
   // money of the state, and work
   figure("debt", "Government debt", "Government debt as a share of the economy", "cost", [30, 50, 70, 100], pct, r => `${num(r[0], 0)}% of a year’s economic output`,
-    { what: "What the state owes, compared with everything the country makes in a year.", src: "World Bank, Quarterly Public Sector Debt and GC.DOD.TOTL.GD.ZS (CC BY 4.0); gaps filled from the CIA World Factbook (public domain)", url: "https://www.worldbank.org/en/programs/debt-statistics/qpsd", ed: "Latest year, shown for each country; a third of them are from 2016 to 2019" },
-    { list: (c, v) => num(v, 0) + "%", note: "Some countries only report the debt of the central government, without states and towns, so small differences say little." });
+    { what: "What the state owes, compared with everything the country makes in a year.", src: "World Bank, Quarterly Public Sector Debt and GC.DOD.TOTL.GD.ZS (CC BY 4.0); gaps filled from the CIA World Factbook (public domain)", url: "https://www.worldbank.org/en/programs/debt-statistics/qpsd", ed: "Latest year, shown for each country. Figures from 2016 to 2019 have their own colour" },
+    { list: (c, v) => num(v, 0) + "%", since: 2020, note: "Some countries only report the debt of the central government, without states and towns, so small differences say little." });
   figure("unemp", "Unemployment", "People looking for work and not finding any", "cost", [3, 5, 8, 12], pct, r => `${num(r[0])}% unemployed`,
     { what: "The share of people who want to work, look for a job and don’t have one.", ...WB("SL.UEM.TOTL.ZS", "2025, modelled by the International Labour Organization") },
     { note: "In poor countries the figure is often low because nobody can afford to be without any work, not because there are many good jobs." });
@@ -141,7 +144,7 @@
       return `${who} ${b[1]}% of the exports${eu ? `, ${eu}` : ""} (${r[1]})`;
     },
     detail: c => { const b = buyer(c); return shown(b[0]) ? `${b[1]}%` : `${b[0]} ${b[1]}%`; },
-    note: "Goods only, no services. For EU countries the EU means the other 26 members. The Emirates and Switzerland are on top in many countries because they buy the gold.",
+    note: "Goods only, no services. For EU countries the EU means the other 26 members. The Emirates and Switzerland are on top in many countries because they buy the gold. For the United States the figure comes from its own statistics office (Census Bureau).",
   }, { what: "Who buys most of what this country sells abroad.", src: "CEPII, BACI (Etalab Open Licence 2.0), based on UN Comtrade", url: "https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37", ed: "2023, the newest year in which all big buyers have reported" });
   function applyCustomer() {
     const m = MODES.find(x => x.id === "customer");
@@ -168,6 +171,13 @@
     (r, l) => l, { what: "Whether people are drafted into the armed forces.", ...WIKI("Conscription", "December 2026, checked against the CIA World Factbook") }, { note: "“Only some” means a draft by lottery, a draft that is hardly used, or a law that allows it." });
   kinds("vote", "Voting age", "Age from which people can vote", [["16", "16", "var(--ppl-1)"], ["17", "17", "var(--ppl-2)"], ["18", "18", "var(--seq-2)"], ["20", "20", "var(--cost-2)"], ["21", "21", "var(--cost-4)"], ["no", "No national elections", "var(--cat-other)"]],
     r => (r[0] === "no" ? "No national elections" : `From ${r[0]}${r[2] ? " · voting is compulsory" : ""}`), { what: "How old you have to be to vote in national elections, and where voting is compulsory.", ...WIKI("Voting age", "December 2026, checked against the CIA World Factbook") });
+
+  // the country card: all these figures in one section at the end, except the one that is there already
+  const mine = MODES.filter(m => FACT_IDS.has(m.id) && m.id !== "unemp");
+  Card.SECTIONS.push({ title: "More figures", optional: true, rows: c => mine.map(m => { const v = m.value(c); return v && [window.FAMILIES?.shortName(m.id) || m.label, Card.esc(v)]; }).filter(Boolean) });
+
+  // plain grey for "no data" on every map; hatching is only for disputed areas
+  for (const m of MODES) if (!m.noDataFill) m.greyNoData = true;
 
   window.FACTS = { of };
   fetch("data/facts.json").then(r => r.json()).then(x => { D = x; window.APP?.refresh?.(); }).catch(() => { /* offline without a copy: the maps say "no data" */ });

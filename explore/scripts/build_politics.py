@@ -10,7 +10,7 @@ FIRST = {"far-left": "far-left", "left-wing": "left", "centre-left": "centre-lef
 OWN = {  # id: (party shown, leaning)
  "MMR": ("Military-led government", "none"), "AFG": ("Taliban (Islamic Emirate)", "none"), "FRA": ("Renaissance", "centre"),
  "TWN": ("Democratic Progressive Party", "centre-left"), "KAZ": ("Amanat", "centre"), "KEN": ("United Democratic Alliance", "centre-right"),
- "NPL": ("Communist Party of Nepal (Maoist Centre)", "left"), "BIH": ("HDZ BiH (coalition)", "centre-right"), "PHL": ("Partido Federal ng Pilipinas", "centre-right"),
+ "NPL": ("Rastriya Swatantra Party", "centre"), "BIH": ("HDZ BiH (coalition)", "centre-right"), "PHL": ("Partido Federal ng Pilipinas", "centre-right"),
  "PAK": ("Pakistan Muslim League (N)", "centre-right"), "LBR": ("Unity Party", "centre-right"), "NER": ("Military-led government", "none"),
  "MUS": ("Labour Party", "centre-left"), "IRQ": ("Coordination Framework (Shia Islamist parties)", "right"), "CHN": ("Chinese Communist Party (one-party state)", "left"),
  "TON": ("Non-partisan government", "none"), "IRN": ("Islamic Republic (theocracy)", "none"), "CHL": ("Republican Party", "right"),
@@ -39,7 +39,12 @@ OWN = {  # id: (party shown, leaning)
  "BRN": ("Absolute monarchy", "none"), "ARE": ("Federal monarchy", "none"), "GAB": ("Union of Democrats for Building (president-led)", "none"),
  "BHR": ("Monarchy", "none"), "BWA": ("Umbrella for Democratic Change", "centre-left"), "CYN": ("National Unity Party", "right"),
  "DNK": ("Social Democrats", "centre-left"), "SMR": ("Coalition government", "centre"), "SYR": ("Transitional government", "none"),
- "TCD": ("Patriotic Salvation Movement (president-led)", "none"), "COL": ("Change of president in August 2026", None), "VNM": ("Communist Party of Vietnam (one-party state)", "left"),
+ "TCD": ("Patriotic Salvation Movement (president-led)", "none"), "VNM": ("Communist Party of Vietnam (one-party state)", "left"),
+ # governments that changed while Wikidata still had the old party (checked on Wikipedia and in the news, 28 Dec 2026)
+ "BGR": ("Progressive Bulgaria", "centre-left"), "FJI": ("People's Alliance", "centre-right"), "GHA": ("National Democratic Congress", "centre-left"),
+ "MWI": ("Democratic Progressive Party", "centre"), "WSM": ("FAST", "centre-right"), "THA": ("Bhumjaithai Party", "centre-right"),
+ "TGO": ("Union for the Republic", "right"), "ZMB": ("United Party for National Development", "centre-right"),
+ "COL": ("Defenders of the Homeland", "right"), "PER": ("Popular Force", "right"), "VEN": ("United Socialist Party (acting president)", "left"),
  "CUB": ("Communist Party of Cuba (one-party state)", "left"), "PRK": ("Workers' Party of Korea (one-party state)", "far-left"),
 }
 ents = json.load(open(os.environ.get("MAP_DATA", str(ROOT.parents[1] / "map" / "data")) + "/entities.json"))
