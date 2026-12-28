@@ -124,7 +124,11 @@ dialog.x2-dialog#compare { width: min(880px, 96vw); padding: 20px 24px; }
 .cmp thead td { width: 150px; }
 .cmp thead th { padding: 4px 8px; font-weight: 400; vertical-align: bottom; }
 .cmp-shape { display: block; width: 100%; max-height: 130px; } .cmp-shape path, .cmp-shape circle { fill: var(--red); }
-.cmp-pick { display: flex; align-items: center; gap: 6px; font-size: 18px; } .cmp .cmp-pick select { flex: 1; min-width: 0; height: 36px; margin: 0; font: 600 15px var(--sans); line-height: normal; background: var(--panel); }
+.cmp-pick { display: flex; align-items: center; gap: 6px; font-size: 18px; } 
+/* v0.18.8: a drop-down cuts off long names, so the name is written in a box that grows, with the invisible drop-down over it */
+.cmp .cmp-sel { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; box-sizing: border-box; min-height: 36px; padding: 5px 9px; border: 1px solid var(--rule); border-radius: var(--radius-sm); background: var(--panel); text-align: left; font: 600 15px/1.2 var(--sans); }
+.cmp-sel b { font-weight: 600; min-width: 0; overflow-wrap: break-word; hyphens: auto; } .cmp-sel::after { content: "▾"; flex: none; font-size: 11px; color: var(--muted); } .cmp-sel:focus-within { outline: 2px solid var(--ink); outline-offset: 1px; }
+.cmp .cmp-sel select { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .cmp-x { border: 0; background: none; font-size: 20px; color: var(--muted); cursor: pointer; }
 .cmp tbody th { padding: 7px 8px 7px 0; font-weight: 400; color: var(--muted); text-align: left; vertical-align: top; } .cmp tbody td { padding: 7px 8px; vertical-align: top; }
 .cmp tbody tr + tr:not(.cmp-g) > * { border-top: 1px solid var(--rule); }
@@ -135,7 +139,7 @@ dialog.x2-dialog#compare { width: min(880px, 96vw); padding: 20px 24px; }
 .cmp-foot { position: sticky; bottom: -20px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px -24px -20px; padding: 12px 24px; background: var(--panel); border-top: 1px solid var(--rule); }
 
 /* ---- quiz ---- */
-.qz-kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; }
+.qz-kinds { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 14px 0; }
 .qz-kinds button { padding: 12px; border: 1px solid var(--rule); border-radius: 12px; background: none; font: 14px/1.3 var(--sans); color: var(--ink); text-align: left; cursor: pointer; } .qz-kinds button.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 .qz-kinds small { display: block; margin-top: 4px; font-size: 12px; color: var(--muted); }
 .quiz .lp-regs { margin-top: 10px; } .qz-go { align-items: center; } .qz-go .small { margin-right: auto; }
@@ -147,6 +151,16 @@ dialog.x2-dialog#compare { width: min(880px, 96vw); padding: 20px 24px; }
 .qz-score { margin: 0; font-size: 18px; color: var(--muted); } .qz-score b { font: 400 64px/1 var(--serif); color: var(--red); }
 .qz-bar { position: absolute; left: 50%; top: 16px; z-index: 30; width: min(480px, calc(100% - 20px)); transform: translateX(-50%); padding: 10px 14px; background: var(--panel); border: 1px solid var(--rule); border-radius: 14px; box-shadow: 0 6px 24px rgba(0, 0, 0, .14); font: 17px/1.35 var(--sans); }
 .qz-bar[hidden] { display: none; } .qz-top { position: relative; } .qz-top .card-close { top: -4px; right: -6px; } .qz-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; }
+/* guess the map: the box sits at the bottom, over Antarctica, and holds the four answers */
+.qz-bar.guess { top: auto; bottom: calc(16px + env(safe-area-inset-bottom)); width: min(780px, calc(100% - 20px)); } .guess .qz-line { min-height: 34px; } .guess .qz-opts { grid-template-columns: repeat(4, 1fr); margin: 6px 0 4px; } .guess .qz-opts button { font-size: 14px; }
+.qz-world { display: none; } .qz-what { margin: 2px 0 8px; font-size: 14px; color: var(--muted); }
+.qz-key { display: flex; flex-wrap: wrap; gap: 4px 14px; max-height: 92px; overflow-y: auto; font-size: 13px; } .qz-key i { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 3px; }
+@media (max-width: 760px), (orientation: portrait), (max-height: 500px) {
+  .qz-world { display: block; width: 100%; max-width: 460px; aspect-ratio: 720 / 336; margin: 4px auto; }
+  body.quiz-on:has(.qz-bar.guess:not([hidden])) .zoom { display: none; }
+}
+@media (max-width: 760px) { .guess .qz-opts { grid-template-columns: 1fr 1fr; } .guess .qz-line { min-height: 46px; } }
+@media (min-width: 761px) and (max-height: 500px) { .qz-world { float: left; width: 250px; margin: 0 14px 0 0; } .guess .qz-opts { grid-template-columns: 1fr 1fr; } .guess .qz-opts button { min-height: 40px; padding: 4px 10px; } .qz-key { max-height: 58px; } }
 body.quiz-on .topbar, body.quiz-on .legend, body.quiz-on .credit, body.quiz-on .view-toggle, body.quiz-on .locate { display: none; }
 
 /* ---- my travels: tick list and picture ---- */
@@ -172,12 +186,12 @@ body.quiz-on .topbar, body.quiz-on .legend, body.quiz-on .credit, body.quiz-on .
   /* no room for a label column: the label sits above its values */
   .cmp thead tr, .cmp tbody tr { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); } .cmp tbody tr > th { display: block; grid-column: 1 / -1; padding: 8px 4px 0; font-size: 12px; } .cmp tbody td { padding: 2px 4px 8px; border-top: 0 !important; } .cmp .cmp-size td { grid-column: 1 / -1; }
   .cmp table, .cmp thead, .cmp tbody { display: block; } .cmp thead th { padding: 4px; }
-  .cmp-pick > span { display: none; } .cmp-head { position: relative; } .cmp-x { position: absolute; top: -4px; right: 0; width: 36px; height: 36px; } .cmp .cmp-pick select { font-size: 16px; padding: 0 4px; }
+  .cmp-pick > span { display: none; } .cmp-head { position: relative; } .cmp-x { position: absolute; top: -4px; right: 0; width: 36px; height: 36px; } .cmp .cmp-sel { padding: 5px 6px; gap: 3px; font-size: 14px; } @media (max-width: 374px) { .cmp .cmp-sel { padding: 5px 3px; gap: 1px; font-size: 11.5px; } }
   .cmp-foot { bottom: -14px; margin: 14px -12px -14px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); } .cmp-foot .small { flex-basis: 100%; }
   .qz-kinds { grid-template-columns: 1fr; } .qz-opts { grid-template-columns: 1fr; } .qz-opts kbd { display: none; }
   .qz-bar { top: calc(10px + env(safe-area-inset-top)); }
-  /* ring next to the headline, buttons across the full width below */
-  .visited-page .vp-head { display: grid; grid-template-columns: 84px 1fr; gap: 6px 14px; } .visited-page .vp-head > div { display: contents; } .visited-page .vp-ring { width: 84px; height: 84px; grid-row: span 2; } .visited-page .vp-head h2 { margin: 0; padding-right: 30px; align-self: end; } .visited-page .vp-head p { margin: 0; } .vp-actions { grid-column: 1 / -1; }
+  /* ring next to the headline */
+  .visited-page .vp-head { display: grid; grid-template-columns: 84px 1fr; gap: 6px 14px; } .visited-page .vp-head > div { display: contents; } .visited-page .vp-ring { width: 84px; height: 84px; grid-row: span 2; } .visited-page .vp-head h2 { margin: 0; padding-right: 30px; align-self: end; } .visited-page .vp-head p { margin: 0; }
   dialog.x2-dialog { padding: 18px 16px; } .vt-bar { top: -18px; }
 }
 .atlas-toast { width: max-content; }

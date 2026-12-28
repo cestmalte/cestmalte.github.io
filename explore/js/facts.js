@@ -127,7 +127,7 @@
     ["Oil, gas and coal", "Oil, gas and coal", "#4b4a52"], ["Gold and gems", "Gold and gems", "var(--hue-saffron)"], ["Metals and ores", "Metals and ores", "#a0522d"], ["Food, farming and wood", "Food, farming and wood", "var(--hue-green)"],
     ["Clothes and textiles", "Clothes and textiles", "var(--hue-magenta)"], ["Cars and vehicles", "Cars, planes and ships", "var(--hue-red)"], ["Electronics and machines", "Electronics and machines", "var(--hue-blue)"],
     ["Medicine and chemicals", "Medicine and chemicals", "var(--hue-aqua)"], ["Something else", "Something else", "var(--cat-other)"]],
-    r => `Mostly ${r[2]}${year(r)}`, { what: "The kind of goods the country earns most with abroad.", ...CIA("Exports, commodities", "Mostly 2023") },
+    r => `Mostly ${r[2]}${r[3] ? ", without the trade with Russia" : ""}${year(r)}`, { what: "The kind of goods the country earns most with abroad.", ...CIA("Exports, commodities", "Mostly 2023") },
     { note: "The colour follows the single biggest item. For small islands that can be ships that only sail under their flag, or fuel for passing ships.", mode: { detail: c => of(c, "exports")[2].split(", ")[0] } });
   // two ways to look at it: single countries, or the EU counted as one customer
   const BUYERS = [["EU", "#1f3f94"], ["China", "var(--hue-red)"], ["USA", "var(--hue-blue)"], ["Germany", "var(--hue-saffron)"], ["UAE", "var(--hue-green)"], ["Switzerland", "var(--hue-magenta)"], ["India", "var(--hue-orange)"], ["Italy", "var(--hue-aqua)"], ["Thailand", "var(--hue-violet)"]];
@@ -139,12 +139,13 @@
     classify: c => { const b = buyer(c); return b && (shown(b[0]) ? b[0] : "other"); },
     value: c => {
       const r = of(c, "customer"), b = buyer(c); if (!b) return null;
-      const eu = asOne ? b[0] !== "EU" && `the EU ${r[3]}%` : r[3] != null && `the EU as a whole ${r[3]}%`;
+      const eu = asOne && b[0] !== "EU" && r[3] != null;   // the EU only counts in the view "EU as one"
+      if (r[6]) return `${b[0]} buys about ${b[1]}% of the exports${eu ? `, the EU about ${r[3]}%` : ""} (estimate)`;
       const who = b[0] === "EU" ? (EU.has(c.id) ? "The other EU countries buy" : "The EU buys") : b[0] === "UAE" ? "The Emirates buy" : `${b[0]} buys`;
-      return `${who} ${b[1]}% of the exports${eu ? `, ${eu}` : ""} (${r[1]})`;
+      return `${who} ${b[1]}% of the exports${eu ? `, the EU ${r[3]}%` : ""} (${r[1]})`;
     },
     detail: c => { const b = buyer(c); return shown(b[0]) ? `${b[1]}%` : `${b[0]} ${b[1]}%`; },
-    note: "Goods only, no services. For EU countries the EU means the other 26 members. The Emirates and Switzerland are on top in many countries because they buy the gold. For the United States the figure comes from its own statistics office (Census Bureau).",
+    note: "Goods only, no services. For EU countries the EU means the other 26 members. The Emirates and Switzerland are on top in many countries because they buy the gold. For the United States the figure comes from its own statistics office (Census Bureau), for Georgia too (Geostat). Belarus and Russia have published no trade figures since 2022, so Belarus is an estimate based on the Austrian Economic Chambers and the think tank OSW, and the figures for Russia lack its trade with Belarus.",
   }, { what: "Who buys most of what this country sells abroad.", src: "CEPII, BACI (Etalab Open Licence 2.0), based on UN Comtrade", url: "https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37", ed: "2023, the newest year in which all big buyers have reported" });
   function applyCustomer() {
     const m = MODES.find(x => x.id === "customer");

@@ -1,0 +1,12 @@
+/* v0.17: what the six moving maps share (js/living.js) */
+.living-view { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; transition: opacity .2s; }
+.living-view[hidden] { display: none; } .living-view.away { opacity: 0; transition: none; }
+.living-view.under { z-index: 0; }
+/* the picture lies under the map: the map keeps only its lines */
+body.living-under #map { position: relative; z-index: 0; background: none; }
+#world.living-under .sphere { fill: transparent !important; stroke: none; }
+#world.living-under :is(.graticule, .rapa-nui) { display: none; }
+#world.living-under .country { fill: transparent !important; stroke: #fff; stroke-opacity: .34; stroke-width: .6px; }
+#world.living-under .country:is(.hover-line, .selected) { stroke: #fff; stroke-opacity: 1; stroke-width: 1.6px; filter: none; }
+#world.living-under .dot { fill: transparent !important; stroke: #fff; stroke-opacity: .5; }
+#world.living-under .dot:is(.hover, .selected) { stroke-opacity: 1; }

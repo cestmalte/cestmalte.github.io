@@ -428,7 +428,7 @@ window.X2 = (() => {
     m.note = `Advice for travellers from ${meta.flag} ${esc(meta.name.replace(/ \(.*/, ""))}${fallback ? " (your passport's government publishes no open data, so this is shown instead)" : ""}. ` +
       `Hatched areas: regions where the UK Foreign Office advises against all (red) or all but essential (orange) travel. Change the government below. Other governments: ${sources().filter(x => x !== s).map(x => srcMeta(x).flag).join(" ")}. ` +
       `${s === "de" ? "" : `Source: ${esc(meta.name)}, ${esc(RISKS.meta.licence || meta.licence || "")} ${esc(RISKS.meta.asOf)}.`}`.trim();
-    m.footer = `<label class="risk-src small">Advice from <select data-risksrc>${sources().map(x => `<option value="${x}" ${x === s ? "selected" : ""}>${srcMeta(x).flag} ${esc(srcMeta(x).name)}</option>`).join("")}</select></label>`;
+    m.footer = `<label class="risk-src small">Advice from <select data-risksrc>${sources().map(x => `<option value="${x}" ${x === s ? "selected" : ""}>${srcMeta(x).flag} ${esc(srcMeta(x).name.replace(/ \(.*/, ""))}</option>`).join("")}</select></label>`;
     m.short = s === "de" ? c => adviceOf(c)?.[0] === 3 && [DE_ADV[c.id][0] === "some" ? "Only if needed" : "Advised against", adviceOf(c)[1] ? "warning for some regions" : ""] : () => null;
     // badges and trip checklist use c.risk (none / partial / essential / advised / warning)
     for (const c of Object.values(COUNTRIES)) {
@@ -473,6 +473,9 @@ window.X2 = (() => {
     quiz: ico('<circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.5a2.4 2.4 0 1 1 3.5 2.2c-.8.4-1.2.9-1.2 1.8"/><path d="M12 16.5v.1"/>'),
     dice: ico('<rect x="4.5" y="4.5" width="15" height="15" rx="3.5"/><path d="M9 9v.1M15 15v.1M15 9v.1M9 15v.1"/>'),
     sun: ico('<circle cx="12" cy="12" r="3.8"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>'),
+    edit: ico('<path d="M5 19l1-4L16 5l3 3L9 18z"/>'),
+    picture: ico('<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="8.7" cy="9.6" r="1.6"/><path d="M4 17l4.6-4 3.2 2.7 4.2-4.2 4.3 4"/>'),
+    download: ico('<path d="M12 4v11M7.5 10.8L12 15.3l4.5-4.5M4.5 19.8h15"/>'),
     gear: ico('<path d="M4 7.5h9M17 7.5h3M4 16.5h3M11 16.5h9"/><circle cx="15" cy="7.5" r="2"/><circle cx="9" cy="16.5" r="2"/>'),
     info: ico('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.7v.1"/>'),
   };
@@ -681,15 +684,16 @@ window.X2 = (() => {
           <text x="60" y="58" text-anchor="middle" font-size="26" font-weight="700">${v.n}</text>
           <text x="60" y="80" text-anchor="middle" font-size="12">of ${v.total}</text></svg>
         <div><h2>You've been to ${v.n} ${v.n === 1 ? "country" : "countries"}${t.length ? ` and ${terrCount(t.length)}` : ""}</h2>
-          <p class="small">${pct}% of the world's ${v.total} countries. ${v.n ? "Tap a country to open it on the map." : "Tick the countries you know, or tap “Mark as visited” on any country's card."}</p>
-          <div class="vp-actions">
-            <button type="button" class="btn ${v.n ? "" : "primary"}" data-vedit>${v.n ? "Add or remove" : "Tick my countries"}</button>
-            <button type="button" class="btn ${v.n ? "primary" : ""}" data-vpic ${any ? "" : "disabled"}>Make a picture</button>
-            <button type="button" class="btn" data-vshare ${any ? "" : "disabled"}>Share my list</button>
-            <button type="button" class="btn" data-vdown ${any ? "" : "disabled"}>Download as text</button>
-            <button type="button" class="btn" data-vmap>Show on the map</button>
-            <span class="small" data-vmsg></span></div></div>
+          <p class="small">${pct}% of the world's ${v.total} countries. ${v.n ? "Tap a country to open it on the map." : "Tick the countries you know, or tap “Mark as visited” on any country's card."}</p></div>
       </div>
+      <div class="vp-actions">
+        <button type="button" class="${v.n ? "" : "main"}" data-vedit>${v.n ? `${ICO.edit}<span>Add or remove</span>` : `${ICO.check}<span>Tick my countries</span>`}</button>
+        <button type="button" class="${v.n ? "main" : ""}" data-vpic ${any ? "" : "disabled"}>${ICO.picture}<span>Make a picture</span></button>
+        <button type="button" data-vshare ${any ? "" : "disabled"}>${ICO.share}<span>Share my list</span></button>
+        <button type="button" data-vdown ${any ? "" : "disabled"}>${ICO.download}<span>Download as text</span></button>
+        <button type="button" data-vmap>${ICO.map}<span>Show on the map</span></button>
+      </div>
+      <p class="small vp-msg" data-vmsg role="status"></p>
       ${v.by.map(b => `<section class="vp-cont"><h3>${b.r} <span class="small">${b.seen.length} of ${b.total}</span></h3>
         <div class="vp-bar"><span style="width:${(b.seen.length / b.total * 100).toFixed(1)}%"></span></div>
         <div class="vp-chips">${b.seen.map(c => `<button type="button" class="chip" data-go="${c.id}">${c.flag || ""} ${esc(c.name)}</button>`).join("") || `<span class="small">None yet</span>`}</div></section>`).join("")}
@@ -754,7 +758,7 @@ window.X2 = (() => {
       </section>
       <section data-pane="sources" ${tab === "sources" ? "" : "hidden"}>
         <h2>Sources</h2><p class="small">Map shapes, place names and physical features: Natural Earth (public domain)<br>City lights: NASA's Scientific Visualization Studio and NASA Earth Observatory<br>The Moon: NASA's Scientific Visualization Studio<br>${src.join("<br>")}</p>
-        <p class="small">Licences: visa rules, English speakers and LGBTQ+ laws come from Wikipedia, and democracy scores from V-Dem, both under CC BY-SA 4.0. The data files built from them (in <code>data/</code>) are shared under the same licence, with credit to those sources. World Bank data is CC BY 4.0. Who buys the exports: CEPII, BACI (Etalab Open Licence 2.0). Exports, favourite drinks, highest points and military spending: CIA World Factbook (public domain). Population since 1950 and its forecast to 2100: United Nations, World Population Prospects 2024 (CC BY 3.0 IGO). National sports: Wikipedia (CC BY-SA 4.0). Historical borders come from <a href="https://github.com/Seshat-Global-History-Databank/cliopatria" target="_blank" rel="noopener">Cliopatria</a> by the Seshat Global History Databank (<a href="https://doi.org/10.1038/s41597-025-04516-9" target="_blank" rel="noopener">Bennett et al. 2025</a>, CC BY 4.0; simplified, with small corrections by us), and climate zones from the Köppen-Geiger map by Beck et al. 2018 (CC BY 4.0). Values marked “Estimate” are our own.</p>
+        <p class="small">Licences: visa rules, English speakers and LGBTQ+ laws come from Wikipedia, and democracy scores from V-Dem, both under CC BY-SA 4.0. The data files built from them (in <code>data/</code>) are shared under the same licence, with credit to those sources. World Bank data is CC BY 4.0. Who buys the exports: CEPII, BACI (Etalab Open Licence 2.0). Where people live in every time zone: towns from GeoNames (CC BY 4.0). Exports, favourite drinks, highest points and military spending: CIA World Factbook (public domain). Population since 1950 and its forecast to 2100: United Nations, World Population Prospects 2024 (CC BY 3.0 IGO). National sports: Wikipedia (CC BY-SA 4.0). Historical borders come from <a href="https://github.com/Seshat-Global-History-Databank/cliopatria" target="_blank" rel="noopener">Cliopatria</a> by the Seshat Global History Databank (<a href="https://doi.org/10.1038/s41597-025-04516-9" target="_blank" rel="noopener">Bennett et al. 2025</a>, CC BY 4.0; simplified, with small corrections by us), and climate zones from the Köppen-Geiger map by Beck et al. 2018 (CC BY 4.0). Values marked “Estimate” are our own.</p>
         <p class="small">Capitals, currencies, areas and languages: <a href="https://github.com/mledoze/countries" target="_blank" rel="noopener">mledoze/countries</a>, and time zone borders: <a href="https://github.com/evansiroky/timezone-boundary-builder" target="_blank" rel="noopener">timezone-boundary-builder</a> with data from OpenStreetMap contributors, both under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database License</a>. What we made from them is in <code>data/core/countries.json</code> and <code>data/tz.topo.json</code>, free to use under the same licence.</p>
         <p class="small">Travel advice: Auswärtiges Amt; US State Department (public domain); Dutch Foreign Ministry (CC0); Department of Foreign Affairs and Trade’s Smartraveller website, www.smartraveller.gov.au (CC BY 4.0, put on our own scale). Contains public sector information licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener">Open Government Licence v3.0</a>. Contains information licensed under the <a href="https://open.canada.ca/en/open-government-licence-canada" target="_blank" rel="noopener">Open Government Licence – Canada</a>.</p>
         <p class="small">Human Development Index: UNDP (CC BY 3.0 IGO). Corruption: Source: Transparency International (CC BY 4.0). Religion: Pew Research Center, which bears no responsibility for the analyses or interpretations of the data presented here. Wind: contains modified Copernicus Climate Change Service information; neither the European Commission nor ECMWF is responsible for any use of it. States and regions: US Census Bureau, BEA, CDC and FBI; © Statistisches Bundesamt (Destatis) and the statistical offices of the German states; Insee (Licence Ouverte 2.0); Eurostat (CC BY 4.0); ONS, Scottish Government and PSNI (OGL v3.0); House of Commons Library (Open Parliament Licence); statistics offices of China and India; rounded and converted by us. Descriptions of historical states: written by us, facts checked with Wikipedia.</p>
