@@ -861,5 +861,5 @@ window.X2 = (() => {
 
   header();   // v0.15: at once, because app.js looks for the "Show visited" switch in it
 
-  return { fmtShort: d => fmtDate(d, false), visited, listHash, tickTerritories, ready, dualWarning, recommended, actions, about, openTrips, start, get extra() { return EXTRA; } };
+  return { fmtShort: d => fmtDate(d, false), visited, listHash, tickTerritories, ready, dualWarning, recommended, actions, about, openTrips, start, rateOf, homeCode, num, get extra() { return EXTRA; } };
 })();
