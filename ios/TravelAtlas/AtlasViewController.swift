@@ -33,7 +33,7 @@ final class AtlasViewController: UIViewController {
         web.scrollView.bounces = false
         web.allowsLinkPreview = false
         #if DEBUG
-        if #available(iOS 16.4, *) { web.isInspectable = true }
+        web.isInspectable = true
         #endif
         view.addSubview(web)
         applyTheme()
