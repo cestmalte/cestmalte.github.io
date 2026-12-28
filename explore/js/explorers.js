@@ -240,6 +240,7 @@ window.EXPLORERS = (() => {
     APP.paint(); sync(); grow();
     if (pick) focus(J.find(j => j.id === pick));
   });
+  function choose(id) { stop(); pick = id; at = J.length; APP.paint(); sync(); grow(); }   // js/surprise.js; it moves the map itself
   // move the map so the middle of the journey is in view
   function focus(j) { if (!APP.globe && !APP.phone) return; 
     const [[w, s], [e, n]] = d3.geoBounds(j.geo), span = Math.max((e - w + 360) % 360, (n - s) * 1.1), wide = span > 200, p = j.stops[Math.floor(j.stops.length / 2)];
@@ -251,5 +252,5 @@ window.EXPLORERS = (() => {
   });
   const wait = () => { if (window.APP) APP.addLayer(draw); else setTimeout(wait, 60); };
   wait();
-  return { J, get at() { return at; } };
+  return { J, choose, get at() { return at; } };
 })();

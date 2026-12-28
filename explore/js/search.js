@@ -50,7 +50,7 @@ window.SEARCH = (() => {
   const ACTIONS = [
     { label: "Quiz: how well do you know the world?", keys: "quiz game play flags capitals learn test spiel", run: () => QUIZ.open() },
     { label: "Compare countries side by side", keys: "compare comparison versus vs side by side vergleich", run: () => COMPARE.open() },
-    { label: "Surprise me with a country", keys: "surprise random anywhere lucky zufall", run: () => EXPLORE.surprise() },
+    { label: "Surprise me", keys: "surprise interesting fact story random anywhere lucky zufall", run: () => EXPLORE.surprise() },
     { label: "True size: drag Greenland to Africa", keys: "true size compare big drag greenland real area", run: () => TRUESIZE.start("DNK", "GRL") },
     { label: "This map as a list", keys: "list ranking table rank top best worst highest lowest", run: () => LIST.open() },
     { label: "My travels", keys: "my travels visited countries been statistics", run: () => X2.visited() },
