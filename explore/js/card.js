@@ -164,7 +164,7 @@ window.Card = (() => {
     const color = key == null ? "var(--land-empty)" : (m.shade && m.shade(c)) || (item ? item.color : "var(--cat-other)");
     const v = m.value(c);
     return `<div class="active-mode" style="--mc:${color}"><span class="am-title">${esc(m.title)}</span>` +
-      `<span class="am-value"><span class="sw" style="background:${color}"></span>${esc(v ?? "No data")}</span>${window.LIST?.rankHtml(m, c) || ""}</div>`;
+      `<span class="am-value"><span class="sw" style="background:${color}"></span>${esc(v ?? "No data")}</span>${m.explain?.(c) ? `<span class="am-explain">${esc(m.explain(c))}</span>` : ""}${window.LIST?.rankHtml(m, c) || ""}</div>`;
   }
 
   // Largest religion, with an expandable breakdown (Pew 2020) and branches

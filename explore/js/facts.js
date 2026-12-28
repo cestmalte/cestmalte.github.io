@@ -163,10 +163,16 @@
   kinds("drink", "Favourite drink", "What most of the alcohol is drunk as", [["beer", "Beer", "var(--hue-saffron)"], ["wine", "Wine", "#9c2745"], ["spirits", "Spirits", "var(--hue-blue)"], ["other", "Something local", "var(--hue-green)"], ["dry", "Hardly any alcohol", "var(--cat-other)"]],
     (r, l) => (r[0] === "dry" ? "Hardly any alcohol is drunk" : `${l} · ${r[2]}% of all alcohol`) + year(r), { what: "Whether people drink most of their alcohol as beer, wine or spirits.", ...CIA("Alcohol consumption", "2019") },
     { note: "Counted in pure alcohol. “Something local” is for example palm wine, banana beer, sorghum beer or rice wine." });
-  kinds("gov", "Form of government", "How the country is governed", [["pres", "Republic, the president governs", "var(--hue-blue)"], ["semi", "Republic, president and prime minister share power", "var(--hue-aqua)"], ["parl", "Republic, parliament picks the government", "var(--hue-green)"],
-    ["crown", "Monarchy, parliament governs", "var(--hue-saffron)"], ["strong", "Monarchy, the monarch has real power", "var(--hue-orange)"], ["absolute", "Absolute monarchy", "var(--hue-red)"], ["party", "One-party state", "var(--hue-magenta)"], ["clergy", "Clerics rule", "var(--hue-violet)"], ["junta", "Military or transitional rule", "var(--hue-slate)"]],
-    (r, l) => l, { what: "Who governs, on paper and in practice.", estimate: true, ...WIKI("List of countries by system of government", "Grouped by us, December 2026") },
-    { note: "The form alone says little about how free a country is. The Democracy map shows that." });
+  // key, term, colour, what it means (country card and "About this map")
+  const GOV = [["pres", "Presidential republic", "var(--hue-blue)", "The president governs."], ["semi", "Semi-presidential republic", "var(--hue-aqua)", "President and prime minister share power."],
+    ["parl", "Parliamentary republic", "var(--hue-green)", "Parliament picks the government."], ["crown", "Parliamentary monarchy", "var(--hue-saffron)", "There is a monarch, but parliament picks the government."],
+    ["strong", "Semi-constitutional monarchy", "var(--hue-orange)", "There is a constitution, but the monarch has real power."], ["absolute", "Absolute monarchy", "var(--hue-red)", "The monarch governs."],
+    ["party", "One-party state", "var(--hue-magenta)", "One party governs, by law."], ["clergy", "Theocracy", "var(--hue-violet)", "Religious leaders have the last word."],
+    ["junta", "Military junta or provisional government", "var(--hue-slate)", "The army or a transitional government rules."]];
+  kinds("gov", "Form of government", "How the state is organised", GOV,
+    (r, l) => l, { what: "How the state is organised, not how democratic it is.", estimate: true, ...WIKI("List of countries by system of government", "Grouped by us, December 2026") },
+    { note: `Some presidential republics are dictatorships in practice. The Democracy map shows that.</p><p>${GOV.map(([, l, , text]) => `<strong>${l}:</strong> ${text}`).join("<br>")}`,
+      mode: { explain: c => GOV.find(g => g[0] === of(c, "gov")?.[0])?.[3] } });
   kinds("service", "Military service", "Who has to serve in the army", [["both", "Men and women", "var(--hue-red)"], ["men", "Men", "var(--hue-orange)"], ["some", "Only some, or only on paper", "var(--div-mid)"], ["none", "Nobody, volunteers only", "var(--dev-2)"], ["noarmy", "No army", "var(--cat-other)"]],
     (r, l) => l, { what: "Whether people are drafted into the armed forces.", ...WIKI("Conscription", "December 2026, checked against the CIA World Factbook") }, { note: "“Only some” means a draft by lottery, a draft that is hardly used, or a law that allows it." });
   kinds("vote", "Voting age", "Age from which people can vote", [["16", "16", "var(--ppl-1)"], ["17", "17", "var(--ppl-2)"], ["18", "18", "var(--seq-2)"], ["20", "20", "var(--cost-2)"], ["21", "21", "var(--cost-4)"], ["no", "No national elections", "var(--cat-other)"]],
