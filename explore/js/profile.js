@@ -144,7 +144,7 @@ window.PROFILE = (() => {
         adapter: "Adapter needed",
       };
       plugs.legend = plugs.legend.filter(l => l.key !== "mostly");
-      plugs.note = `Your plug: type ${plug} (${plugSrc}). Change it in ⋯ → Settings. Estimate from the socket types each country uses (IEC list). Low voltage (100–127 V) is flagged on the card.`;
+      plugs.note = `Your plug: type ${plug} (${plugSrc}). Change it in ⋯ → Settings. Estimate from the socket types each country uses (Wikipedia). Low voltage (100–127 V) is flagged on the card.`;
     }
     plugs.label = "Plugs";
     plugs.title = p.plug ? `Does your plug (type ${plug === "C/F" ? "C/F" : plug}) fit?` : home ? `Do plugs from ${nameOf(home.id)} fit?` : "Do your plugs fit?";
