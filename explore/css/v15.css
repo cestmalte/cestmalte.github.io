@@ -312,3 +312,8 @@ dialog#settings:has(.welcome) { width: min(400px, 92vw); padding: 28px 24px 18px
 .welcome .w-foot { margin: 6px 0 0; }
 @media (max-width: 359px) { .welcome h2 { font-size: 23px; } }
 @media (max-height: 620px) { .w-logo { display: none; } dialog#settings:has(.welcome) { padding: 20px 24px 10px; } .w-lead { margin-bottom: 14px; } }
+/* v0.19.6: facts on the country card that open their map, and the ones that fit the open map on top */
+.kv-map { display: inline; margin: 0; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: underline dotted 1px; text-underline-offset: 3px; } .kv-go { cursor: pointer; }
+.kv-map.cur { color: var(--red); font-weight: 600; text-decoration: none; }
+@media (hover: hover) { .kv-map:hover, .kv dt:has(+ .kv-go:hover) .kv-map { color: var(--ink); text-decoration-style: solid; } }
+.kv.fit { margin: 12px 0 0; padding: 0 0 12px; border-bottom: 1px solid var(--rule); } .fit + .glance { margin-top: 4px; }

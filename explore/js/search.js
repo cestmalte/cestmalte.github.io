@@ -1,5 +1,6 @@
 /* v0.13: one search box for everything: countries (also by nickname, old name, local name or capital), cities, islands
    and regions, maps, and actions ("quiz", "compare"). Small typing mistakes are forgiven.
+   v0.19.6: also converts money, compares countries and tells the time.
    Replaces the browser's own suggestion list, which looked different on every phone and only knew exact names. */
 window.SEARCH = (() => {
   const esc = s => Card.esc(s);
@@ -117,10 +118,57 @@ window.SEARCH = (() => {
     return out;
   }
 
+  // v0.19.6: "500 baht", "$20", "20 usd in eur": converted right in the list; without a second currency into the money at home
+  const SIGN = { "€": "EUR", "$": "USD", "£": "GBP", "¥": "JPY", "₹": "INR", "₩": "KRW", "₫": "VND", "฿": "THB", "₺": "TRY", "₽": "RUB", "₴": "UAH", "₪": "ILS", "₱": "PHP", "zł": "PLN" };
+  const SHORT = { dollar: "USD", dollars: "USD", euro: "EUR", euros: "EUR", pound: "GBP", pounds: "GBP", quid: "GBP", franc: "CHF", francs: "CHF", peso: "MXN", pesos: "MXN", krona: "SEK", krone: "NOK", rupee: "INR", rupees: "INR", dinar: "RSD", yuan: "CNY", rmb: "CNY", zloty: "PLN", rouble: "RUB", won: "KRW", real: "BRL", reais: "BRL" };
+  let MONEY = null;
+  function moneyCode(s) {
+    s = s.trim(); if (SIGN[s]) return SIGN[s];
+    if (!MONEY) { MONEY = {}; for (const c of Object.values(COUNTRIES).sort((a, b) => (b.population || 0) - (a.population || 0))) for (const m of (c.currencies || []).slice(0, 1)) { const n = norm(m.name); for (const k of [norm(m.code), n, n.split(" ").at(-1)]) MONEY[k] ||= m.code; } }
+    const k = norm(s);
+    return SHORT[k] || (k && (MONEY[k] || MONEY[k.replace(/s$/, "")])) || null;
+  }
+  function money(raw) {
+    const m = raw.trim().match(/^([^\d\s.,]{1,3})?\s*(\d[\d.,' ]*)\s*(k|m)?(?![a-z])\s*(.*)$/i); if (!m) return null;
+    const [a, b] = m[4].split(/\s+(?:in|to|into|=)\s+|^(?:in|to)\s+/i);
+    const from = m[1] ? moneyCode(m[1]) : moneyCode(a || ""), to = moneyCode(b ?? (m[1] ? a || "" : "")) || X2.homeCode() || "EUR";
+    // 1,500 and 1.500 are thousands, 1,5 and 1.50 are not
+    const n = parseFloat(m[2].replace(/[' ]/g, "").replace(/[.,](?=\d{3}(\D|$))/g, "").replace(",", ".")) * ({ k: 1e3, m: 1e6 }[m[3]?.toLowerCase()] || 1);
+    const target = to !== from ? to : from !== "EUR" ? "EUR" : "USD";
+    if (!from || !isFinite(n) || !X2.rateOf(from) || !X2.rateOf(target)) return null;
+    const c = Object.values(COUNTRIES).filter(c => c.currencies?.[0]?.code === from).sort((x, y) => (y.population || 0) - (x.population || 0))[0];
+    return { type: "money", label: `${X2.num(n, from)} = ${X2.num(n / X2.rateOf(from) * X2.rateOf(target), target)}`, id: from === "EUR" ? null : c?.id, s: 200 };
+  }
+  const best = q => q.length < 2 ? null : [...C].map(c => ({ c, s: Math.max(hit(q, c.name) * 1.1, c.codes.includes(q) ? 90 : 0, ...c.keys.map(k => hit(q, k) * .95), hit(q, c.cap) >= 100 ? 95 : 0) })).filter(x => x.s >= 60).sort((x, y) => y.s - x.s)[0]?.c;
+  // "thailand vs vietnam", also three of them
+  function versus(raw) {
+    const parts = raw.split(/\s+(?:vs\.?|versus|or|oder|gegen)\s+/i).map(norm).filter(Boolean); if (parts.length < 2 || parts.length > 3) return null;
+    const cs = parts.map(best); if (cs.some(c => !c) || new Set(cs).size < cs.length) return null;
+    return { type: "action", label: "Compare " + cs.map(c => COUNTRIES[c.id].name).join(", ").replace(/, ([^,]*)$/, " and $1"), run: () => COMPARE.open(cs.map(c => c.id)), s: 190 };
+  }
+  // a city that isn't a capital: the zone it lies in, for countries with several; nothing when that isn't certain
+  const ISLE = { Madeira: "Atlantic/Madeira", Azores: "Atlantic/Azores", "Easter Island": "Pacific/Easter", "Galápagos Islands": "Pacific/Galapagos" };   // too small for the zone shapes
+  function cityTime(w) {
+    if (C.some(c => c.name === w || c.cap === w || c.keys.includes(w))) return null;
+    const p = EXTRA.filter(p => p.id && (ISLE[p.label] || (p.ll && !p.part))).map(p => ({ p, s: Math.max(hit(w, p.name), ...(p.keys || []).map(k => hit(w, k) * .9)) })).filter(x => x.s >= (w.length > 3 ? 70 : 100)).sort((x, y) => y.s - x.s || y.p.pop - x.p.pop)[0]?.p;
+    if (!p) return null;
+    const x = COUNTRIES[p.id], z = X2.zones(p.id); let tz = ISLE[p.label] || x.tz;
+    if (z.length > 1 && !ISLE[p.label]) { const at = APP.placeAt(p.ll); tz = at?.zoned && at.id === p.id && z.find(([a, b]) => a === at.jan && b === at.jul)?.[2]; }
+    return tz ? { type: "time", id: p.id, ll: p.ll, place: p, label: `${GLANCE.clock({ ...x, tz })} in ${p.label}`, s: 180 } : null;
+  }
+  // "time in tokyo", "japan time": the clock there
+  function timeIn(q) {
+    const w = q.match(/^(?:what )?(?:time|clock)(?: is it)?(?: in)? (.+)$/)?.[1] || q.match(/^(.+) time$/)?.[1]; if (!w) return null;
+    const city = cityTime(w); if (city) return city;
+    const c = best(w); if (!c) return null;
+    const x = COUNTRIES[c.id], t = GLANCE.clock(x); if (!t) return null;
+    return { type: "time", id: c.id, label: `${t} in ${x.capital && !x.capital.includes(",") ? x.capital : x.name}`, s: 180 };
+  }
+
   function find(raw) {
     const q = norm(raw);
-    if (!q) return [];
-    const out = [];
+    if (!q && !money(raw)) return [];
+    const out = [money(raw), versus(raw), timeIn(q)].filter(Boolean);
     const add = (o, s, why) => { if (s > 0) out.push({ ...o, s, why }); };
     for (const c of C) {
       const n = hit(q, c.name) * 1.1, k = Math.max(0, ...c.keys.map(x => hit(q, x) * .95));
@@ -168,7 +216,9 @@ window.SEARCH = (() => {
   function rowHtml(o, i) {
     const m = APP.state.mode, c = o.id && COUNTRIES[o.id];
     let lead, title, sub = "", right = "";
-    if (o.type === "country") {
+    if (o.type === "money" || o.type === "time") {
+      lead = c?.flag || icon("action"); title = o.label; sub = o.type === "money" ? "Approximate rate, banks add 1–3%" : c.name;
+    } else if (o.type === "country") {
       lead = c.flag || icon("place"); title = c.name; sub = o.why || c.capital || "";
       const col = !m.noRows && APP.colorOf(m, c), v = !m.noRows && m.legend.find(l => l.key === m.classify(c))?.label;
       if (col && v) right = `<span class="s-val"><span class="sw" style="background:${col}"></span>${esc(v)}</span>`;
@@ -205,6 +255,7 @@ window.SEARCH = (() => {
     }
     function paintRows(head) {
       box.innerHTML = (head ? `<li class="s-head" role="presentation">${head}</li>` : "") + (rows.map(rowHtml).join("") || `<li class="s-none" role="presentation">Nothing found. Try a country, a big city or a topic like “visa” or “rain”.</li>`);
+      if (head) box.insertAdjacentHTML("beforeend", `<li class="s-none s-tip" role="presentation">You can also type “500 baht”, “thailand vs vietnam” or “time in tokyo”.</li>`);
       box.hidden = false; input.setAttribute("aria-expanded", "true");
       place(); mark();
     }
@@ -215,6 +266,8 @@ window.SEARCH = (() => {
     function choose(o) {
       if (!o) return;
       input.value = ""; close(); input.blur();
+      if (o.type === "money" && !o.id) return;
+      if (o.place) o = o.place;   // the time in a city: go to that city
       if (o.type === "map") return APP.setMode(o.id);
       if (o.type === "action") return o.run();
       if (o.type === "answer") {

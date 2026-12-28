@@ -124,12 +124,12 @@ window.X2 = (() => {
     const mix = c.religion_mix;
     if (!mix?.length) return rows;
     const rel = MODES.find(m => m.id === "religion");
-    const col = k => rel?.legend.find(l => l.key === k)?.color || "var(--cat-other)";
+    const col = k => (k === "No answer" ? "#d8d2c8" : null) || rel?.legend.find(l => l.key === k)?.color || "var(--cat-other)";
     const rest = Math.max(0, 100 - mix.reduce((s, x) => s + x[1], 0));
     const parts = [...mix.map(([k, v]) => [k, v, col(k)]), ...(rest >= 1 ? [["Other", rest, "#d8d2c8"]] : [])];
     const b = window.mainBranch?.(c);
     const html = `<div class="pie-row">${piePaths(parts)}<ul class="pie-key">${parts.map(([k, v, cl]) => `<li><span class="sw" style="background:${cl}"></span>${esc(k)} <span class="small">${Math.round(v)}%</span></li>`).join("")}</ul></div>` +
-      (b && b !== "Mixed branches" ? `<span class="small">Largest branch: ${esc(b)}</span>` : "");
+      (b && b !== "Mixed branches" ? `<span class="small">Largest branch: ${esc(b)}</span>` : "") + (c.religion_note ? `${b ? "<br>" : ""}<span class="small">${esc(c.religion_note)}</span>` : "");
     return rows.map(r => (r && r[0] === "Religion" ? ["Religion", html] : r));
   });
 
@@ -861,5 +861,5 @@ window.X2 = (() => {
 
   header();   // v0.15: at once, because app.js looks for the "Show visited" switch in it
 
-  return { fmtShort: d => fmtDate(d, false), visited, listHash, tickTerritories, ready, dualWarning, recommended, actions, about, openTrips, start, get extra() { return EXTRA; } };
+  return { fmtShort: d => fmtDate(d, false), visited, listHash, tickTerritories, ready, dualWarning, recommended, actions, about, openTrips, start, rateOf, homeCode, num, zones: id => TZS[id] || [], get extra() { return EXTRA; } };
 })();
