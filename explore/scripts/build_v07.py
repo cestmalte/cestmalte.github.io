@@ -105,12 +105,17 @@ EURO = "AUT BEL BGR CYP DEU ESP EST FIN FRA GRC HRV IRL ITA LTU LUX LVA MLT NLD 
 EURO_OTHER = "AND MCO SMR VAT MNE XKX".split()            # use the euro without being in the euro area
 USD_USE = "USA ECU SLV PAN TLS FSM MHL PLW ZWE".split()   # Zimbabwe: USD dominant next to ZiG
 CFA = "BEN BFA CIV GNB MLI NER SEN TGO CMR CAF TCD COG GNQ GAB".split()
-EUR_PEG = "DNK BIH CPV COM STP".split()                       # DKK (ERM II), BAM, CVE, KMF, STN; MAR uses a basket
-USD_PEG = "SAU ARE OMN BHR QAT JOR BHS BRB BLZ DJI ERI TKM ATG DMA GRD KNA LCA VCT".split()
+EUR_PEG = "DNK BIH CPV COM STP".split()                       # DKK (ERM II), BAM, CVE, KMF, STN
+USD_PEG = "SAU ARE OMN BHR QAT JOR BHS BRB BLZ DJI ERI TKM ATG DMA GRD KNA LCA VCT IRQ".split()   # IRQ: 1,500 dinars per dollar since 7 Oct 2026
 AUD_USE = "KIR NRU TUV".split()
-INR_PEG = "NPL BTN".split(); ZAR_PEG = "LSO SWZ NAM".split(); SGD_PEG = ["BRN"]; CHF_USE = ["LIE"]; NZD_USE = []
+INR_PEG = "NPL BTN".split(); ZAR_PEG = "LSO SWZ NAM".split(); SGD_PEG = ["BRN"]; OTHER_USE = "LIE PSE CYN".split()   # Swiss franc, shekel, lira (texts in js/v07maps.js)
+# v0.22.2, checked December 2026 against the IMF's table of April 2026 (Annual Report 2026, appendix II.9) and the central banks.
+BASKET = "KWT MAR FJI LBY WSM TON VUT SLB BWA".split()        # officially tied to a mix of currencies or the SDR. Not SGP: a managed float
+# "stabilized arrangement" at the IMF and within 2% of its usual rate through 2026 (fawazahmed0 rates, weekly). Changes often: recheck yearly.
+# Left out: ARM DZA ROU SLE TJK (moved more than 2%), BOL (gave up its peg in June 2026).
+STEADY = "KHM MDV AZE GUY TTO HTI LBN MNG MWI NIC GIN MMR MOZ SDN BGD JAM MRT MKD SRB".split()   # MKD, SRB to the euro, the others to the dollar
 for g, ids in [("euro", EURO), ("euro-other", EURO_OTHER), ("usd", USD_USE), ("cfa", CFA), ("eur-peg", EUR_PEG), ("usd-peg", USD_PEG),
-               ("aud", AUD_USE), ("inr-peg", INR_PEG), ("zar-peg", ZAR_PEG), ("sgd-peg", SGD_PEG), ("chf", CHF_USE)]:
+               ("aud", AUD_USE), ("inr-peg", INR_PEG), ("zar-peg", ZAR_PEG), ("sgd-peg", SGD_PEG), ("other", OTHER_USE), ("basket", BASKET), ("steady", STEADY)]:
     for i in ids:
         if i in IDS: out[i]["cur"] = g
 for i in IDS:

@@ -333,7 +333,7 @@
     if (d.area * z * z > 60 || !onFront(d.c)) return false;
     if (d.part ? d.part === state.part : d.id === state.selected && !state.part) return true;
     const own = ownMark(d);
-    if (d.part && z < 3 && own !== "yes") return false;   // a territory you ticked shows from afar
+    if (d.part && z < 3 && own !== "yes" && !(own && own === state.highlight)) return false;   // a territory you ticked or whose row is picked in the legend shows from afar
     if (own) return !dimmedAt(d);
     const c = COUNTRIES[d.id];
     return state.mode.classify(c) != null && !isDimmed(c);
