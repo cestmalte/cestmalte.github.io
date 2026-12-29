@@ -60,7 +60,7 @@ window.SUNCLOCK = (() => {
         <button type="button" class="hp-stories night-see" data-clock="list"><span>Strange clocks</span><small>${LIST.length} places</small></button>`;
     },
     note: "A clock is right when the sun is highest around 12:00. Up to 30 minutes off is normal, because one time zone is 15 degrees wide. The map uses standard time; in summer time the sun is highest an hour later still. Over the year the sun itself runs up to 16 minutes fast or slow, which is left out here. For whole countries the average place where people live counts, in every time zone of its own.",
-    hover: (ll, c) => (c && zones(c) ? tip(ll, c) : null),
+    hover: (ll, c, part) => (c && zones(c) ? tip(ll, c, part) : null),
   };
   MODES.push(M);
   MAP_INFO[ID] = { what: "How far the clock is away from the sun, and which time zone would fit better.", src: "Our own calculation from IANA time zones (2026f), timezone-boundary-builder (ODbL) and towns from GeoNames (CC BY 4.0)", url: "https://www.iana.org/time-zones", ed: "Clocks of winter 2026/27", taken: "2026-12-28" };
@@ -171,9 +171,12 @@ window.SUNCLOCK = (() => {
   }
 
   // ---- info box --------------------------------------------------------------------------------------------------------
-  function tip(ll, c) {
-    const mine = (units || []).filter(u => u.id === c.id), u = (ll && mine.find(u => d3.geoContains(u.f, ll))) || (mine.length === 1 ? mine[0] : null);
-    const head = `<strong>${Card.esc(c.name)}</strong>`, why = WHY[c.id] ? `<div class="tt-also">${WHY[c.id]}</div>` : "";
+  // a territory inside its country's own zone (Hong Kong): by whole countries it only has the country's figure
+  const shared = (u, c) => { const main = APP.shapes.find(d => d.properties.id === c.id && d.properties.part === c.id); return !!main && d3.geoContains(u.f, d3.geoCentroid(d3.greatest(polys(main).map(p => ({ type: "Polygon", coordinates: p })), d3.geoArea))); };
+  function tip(ll, c, part) {
+    const mine = (units || []).filter(u => u.id === c.id), u = (ll && mine.find(u => d3.geoContains(u.f, ll))) || (mine.length === 1 && !part ? mine[0] : null);
+    if (part && (!u || (!byPlace && shared(u, c)))) return null;   // app.js then shows the country's figure and says so
+    const head = `<strong>${Card.esc(c.name)}</strong>${part ? ` <span class="tt-value">(${Card.esc(TERR.nameOf(part))})</span>` : ""}`, why = !part && WHY[c.id] ? `<div class="tt-also">${WHY[c.id]}</div>` : "";
     if (!u) return `${head}<br><span class="tt-value">${Card.esc(M.value(c))}</span>${why}`;
     const late = byPlace && ll ? u.std - (ll[0] + turn(ll[0], u.std)) / 15 : u.late, fit = fitting(u.std, late);
     const row = (a, b) => `<br><span class="tt-value">${a} <strong>${b}</strong></span>`;

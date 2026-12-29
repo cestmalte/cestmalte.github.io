@@ -120,6 +120,13 @@ window.TERR = (() => {
   const NAME = { FLK: "Falkland Islands", MAF: "Saint Martin (French side)", BLM: "Saint Barthélemy", FRO: "Faroe Islands", WLF: "Wallis and Futuna", SGS: "South Georgia", VIR: "US Virgin Islands", HMD: "Heard and McDonald Islands",
     ATF: "French Southern Lands", IOA: "Christmas and Cocos Islands", ATC: "Ashmore and Cartier Islands", MYT: "Mayotte", GIB: "Gibraltar", BES: "Caribbean Netherlands", TKL: "Tokelau", SHN: "Saint Helena, Ascension and Tristan da Cunha" };
   const OWNER = { MYT: "FRA", GIB: "GBR", BES: "NLD", TKL: "NZL" };   // no shape on the map, only a dot
+  // v0.22.3: whose figure a territory shows when it has none of its own; "" where the map has nothing to say about the country either
+  const THE = new Set("ARE BHS CAF COG COM DOM GBR GMB MDV MHL NLD PHL SLB SYC USA".split(" "));
+  function borrowed(m, own, name) {
+    if (!own || !name || m.value(own) == null || (m.id.startsWith("visa-") && m.classify(own) == null)) return "";   // (visa map without a passport: only asks for one)
+    const c = (THE.has(own.id) ? "the " : "") + own.name, n = (/(Islands|Lands|Netherlands|Azores)\b|^Isle/.test(name) ? "the " : "") + name.replace(/(,| \().*/, "");
+    return m.id === "visited" ? `Counted together with ${c}` : `Data for ${c}, not ${n}${n.endsWith("s") ? "’" : "’s"} own`;
+  }
   const nameOf = part => NAME[part] || shapeOf(part)?.properties.partName || S[key(part)]?.name || part;
   const shapeOf = part => window.APP?.shapes.find(f => f.properties.part === part);
   const ownerOf = part => OWNER[part] ?? shapeOf(part)?.properties.id ?? null;
@@ -168,14 +175,15 @@ window.TERR = (() => {
     const flag = t ? `<img class="flag" alt="" src="flags/${t[0]}.svg">` : h?.flag ? h.flag : s?.iso2 ? "🇪🇭" : "";
     const mine = separate && own && m?.id === "visited";
     const pv = own && m?.parts?.[part];   // the map has a value for this territory itself (v0.22.1)
-    const v = mine ? (been(part) ? "Visited" : "Still to explore") : pv ? pv[1] : own && m && !m.noRows ? m.value(own) : null;
+    const rv = own && !mine && !pv && window.REGIONS?.ofPart(part, own.id, m);   // or as a region (Hong Kong, Réunion ...), the same figure as on the map
+    const v = mine ? (been(part) ? "Visited" : "Still to explore") : pv ? pv[1] : rv ? rv.text : own && m && !m.noRows ? m.value(own) : null;
     const q = encodeURIComponent(name);
     el.innerHTML = `
       <button type="button" class="card-close" aria-label="Close card" title="Close (Esc)">×</button>
       <h2>${flag ? flag + " " : ""}${esc(name)}</h2>
       <p class="sub">${esc(t ? status : s && !counts(pk) ? "Not counted as a country in your settings" : status)}</p>
       <div class="badges">${own ? `<button type="button" class="badge terr-own" data-own="${own.id}">${own.flag || ""} Part of ${esc(own.name)} ›</button>${separate ? PROFILE.badge({ id: part, visited: been(part) }, true) : ""}` : ""}<button type="button" class="c-ico" data-share-view title="Share this place" aria-label="Share this place">${SHARE.ICON}</button></div>
-      ${v != null ? `<div class="active-mode" style="--mc:${(mine || pv ? m.legend.find(l => l.key === (pv ? pv[0] : been(part) ? "yes" : "no")).color : APP.colorOf(m, own)) || "var(--land-empty)"}"><span class="am-title">${esc(m.title)}</span><span class="am-value">${esc(v)}</span>${mine || pv ? "" : `<span class="small">Value for ${esc(own.name)}</span>`}</div>` : ""}
+      ${v != null ? `<div class="active-mode" style="--mc:${(rv ? rv.color : mine || pv ? m.legend.find(l => l.key === (pv ? pv[0] : been(part) ? "yes" : "no")).color : APP.colorOf(m, own)) || "var(--land-empty)"}"><span class="am-title">${esc(m.title)}</span><span class="am-value">${esc(v)}</span>${mine || pv || rv ? "" : `<span class="small terr-src">${esc(borrowed(m, own, name))}</span>`}</div>` : ""}
       <div class="glance">
         ${tile("People", pop === 0 ? "Nobody" : pop ? FMT.pop(pop) : null, pop === 0 ? "no permanent residents" : "")}
         ${tile("Main town", t?.[2] || h?.capital || s?.capital)}
@@ -191,7 +199,7 @@ window.TERR = (() => {
         <a class="btn" target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/${encodeURIComponent(name.replace(/ \(.*/, "").replace(/ /g, "_"))}">Wikipedia ↗</a>
         ${shapeOf(part) && part !== "ATA" ? `<button type="button" class="btn" data-truesize="${ownerOf(part) || ""}" data-part="${part}">True size</button>` : ""}
         ${s ? `<button type="button" class="btn" data-settings="states">Change what counts</button>` : ""}</div>
-      <p class="small terr-note">${own ? `${esc(name)} counts as ${esc(own.name)} on ${separate ? "every map except Your map" : `${pv ? "almost every map" : "every map"}. <button type="button" class="link" data-settings="terr">Tick it separately</button>`}. `.replace("</button>. ", "</button> ") : ""}Entry rules change: check before you go.</p>`;
+      <p class="small terr-note">${own ? `${esc(name)} counts as ${esc(own.name)} on ${separate ? "every map except Your map" : `${pv || rv ? "almost every map" : "every map"}. <button type="button" class="link" data-settings="terr">Tick it separately</button>`}. `.replace("</button>. ", "</button> ") : ""}Entry rules change: check before you go.</p>`;
     el.scrollTop = 0;
   }
   document.addEventListener("click", ev => {
@@ -200,5 +208,5 @@ window.TERR = (() => {
 
   // ---- settings ---------------------------------------------------------------------------------------------------
   const settingsHtml = () => Object.entries(S).map(([id, s]) => `<label class="st-row"><span><b>${esc(s.name)}</b><small>${esc(s.note)} ${s.in ? `If off: shown as part of ${esc(COUNTRIES[s.in]?.name || s.in)}.` : "If off: shown in grey, without a country."}</small></span><input type="checkbox" class="sw-in" data-state="${id}" ${counts(id) ? "checked" : ""}></label>`).join("");
-  return { get separate() { return separate; }, setSeparate, been, markable, visitedParts, flagHtml, chips, isRegion, recognise, card, has, nameOf, ownerOf, points, all, settingsHtml, setCounts, counts, STATES: S, DATA: T };
+  return { get separate() { return separate; }, setSeparate, been, markable, visitedParts, flagHtml, chips, isRegion, REGION, borrowed, recognise, card, has, nameOf, ownerOf, points, all, settingsHtml, setCounts, counts, STATES: S, DATA: T };
 })();

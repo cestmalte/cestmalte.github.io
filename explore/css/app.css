@@ -67,6 +67,7 @@ input[type="search"] { width: 220px; }
 }
 .tooltip strong { font-weight: 600; }
 .tooltip .tt-value { color: var(--muted); }
+.tooltip .tt-src { display: block; margin-top: 2px; color: var(--muted); font-style: italic; }
 
 /* Legend */
 .legend {
