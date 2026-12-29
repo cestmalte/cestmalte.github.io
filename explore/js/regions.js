@@ -31,7 +31,7 @@ window.REGIONS = (() => {
     population: "Regions: national statistics offices, 2024 to 2026.",
     life: "Regions: national statistics offices. USA 2022, China 2020, India 2020–24, Germany 2022/24, France 2025, UK 2022–24. India has no figures for its smallest states.",
     safety: "Regions: FBI 2024, NCRB 2023 (India), Eurostat 2024 (Germany, France), UK statistics offices 2021–25. China publishes none. In small regions a few cases change the rate a lot from year to year.",
-    gdp: "Regions: national statistics offices, 2024 or 2025, in US$ at that year’s rate. India’s are net state product. Prices within a country differ too, but PPP uses one rate for the whole country.",
+    gdp: "Regions: national statistics offices, 2024 or 2025, in US$ at that year’s rate. India’s are net state product. Prices within a country differ too, but PPP uses one rate for the whole country (Hong Kong and Macao: their own, World Bank 2025).",
     langfamily: "India’s states: most spoken first language, census 2011.",
     religion: "India’s states: largest religion, census 2011.",
     lgbt: "US states: whether state law bans discrimination over sexual orientation and gender identity at work and in housing, and whether the state bans conversion therapy for minors (December 2026). States with both keep the country’s colour. Marriage and the other rights are the same in every state.",
@@ -70,8 +70,10 @@ window.REGIONS = (() => {
     const v = window.V07, c = v?.[s.cid];
     if (!c || v[s.rid]) return;
     const us = COUNTRIES[s.cid].gdp_pc_usd;
-    Object.defineProperty(v, s.rid, { value: { homicide: r.hom, homicide_y: HOM_YEAR[s.cid], gdpppp: r.gdp && us && c.gdpppp ? Math.round(r.gdp * c.gdpppp / us) : null } });
+    Object.defineProperty(v, s.rid, { value: { homicide: r.hom, homicide_y: HOM_YEAR[s.cid], gdpppp: OWN_PPP[s.rid] ?? (r.gdp && us && c.gdpppp ? Math.round(r.gdp * c.gdpppp / us) : null) } });
   }
+  // prices in Hong Kong and Macao have nothing to do with those in China. World Bank, NY.GDP.PCAP.PP.CD, 2025
+  const OWN_PPP = { "CHN-HK": 80523, "CHN-MO": 135848 };
   const HOM_YEAR = { USA: 2024, IND: 2023, DEU: 2024, FRA: 2024, GBR: 2024 };
   const keyOf = (m, x) => x.regKey ?? m.classify(x) ?? null;
   // a region without a figure is grey if others in its country have one, instead of borrowing the country's colour
@@ -104,13 +106,22 @@ window.REGIONS = (() => {
   const inBox = (b, [x, y]) => y >= b[0][1] - .1 && y <= b[1][1] + .1 && (b[0][0] <= b[1][0] ? x >= b[0][0] - .1 && x <= b[1][0] + .1 : x >= b[0][0] - .1 || x <= b[1][0] + .1);
   const at = (ll, cid) => (shapes && ll && allowed(cid) ? shapes.find(s => s.cid === cid && inBox(s.box, ll) && d3.geoContains(s.f, ll)) : null);
 
+  // v0.22.3: territories that are also a region (Hong Kong, Réunion ...) show the region's figure on their card, like on the map
+  const shapeOfPart = (part, cid) => (part && shapes && allowed(cid) && window.TERR?.REGION[part] && shapes.find(s => s.rid === TERR.REGION[part])) || null;
+  function ofPart(part, cid, m) {
+    const s = activeOn(m) ? shapeOfPart(part, cid) : null;
+    if (!s || !known(m).has(cid)) return null;
+    const x = asCountry(s, m);
+    return x ? { text: m.value(x) ?? "No data", color: APP.colorOf(m, x) || "var(--nodata-grey)" } : { text: "No figure for this territory", color: "var(--nodata-grey)" };
+  }
+
   function hook(m) {
     const was = m.hover;
-    m.hover = (ll, c) => {
-      const s = active() && c ? at(ll, c.id) : null;
-      if (!s) return was ? was(ll, c) : null;
+    m.hover = (ll, c, part) => {
+      const s = active() && c ? shapeOfPart(part, c.id) || at(ll, c.id) : null;
+      if (!s) return was ? was(ll, c, part) : null;
       const x = asCountry(s, m), head = `<strong>${Card.esc(s.name)}</strong> <span class="tt-value">· ${Card.esc(c.name)}</span><br>`;
-      if (!x) return known(m).has(s.cid) ? `${head}<span class="tt-value">No figure for this region</span>` : was ? was(ll, c) : null;
+      if (!x) return known(m).has(s.cid) ? `${head}<span class="tt-value">No figure for this region</span>` : was ? was(ll, c, part) : null;
       if (x.laws) return head + LAWS.map((t, i) => `<span class="tt-value">${x.laws[i] ? "✓" : "✗"} ${t}</span>`).join("<br>");
       return `${head}<span class="tt-value">${Card.esc(m.value(x) ?? "No data")}</span>${m.tip?.(x) || ""}`;
     };
@@ -138,5 +149,5 @@ window.REGIONS = (() => {
     APP.addLayer(draw);
     if (active()) APP.refresh();
   })();
-  return { linkHtml, has, at, rows };
+  return { linkHtml, has, at, rows, ofPart };
 })();

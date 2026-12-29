@@ -263,11 +263,11 @@ window.LANDSCAPE = (() => {
   let pointer = null;
   const mapEl = document.getElementById("map");
   mapEl.addEventListener("mousemove", e => { pointer = e; if (on) mapEl.classList.toggle("on-mark", !!under(e)); }, true);
-  function hover(ll, c) {
+  function hover(ll, c, part) {
     const o = pointer && under(pointer);
     if (o) return `<strong>${esc(o.n)}</strong><br><span class="tt-value">${o.kind === "route" ? esc(`${o.how} · ${o.len}`) : o.h != null ? `${o.h.toLocaleString("en-US").replace("-", "−")} m` : "Landmark"}${seen(o.id) ? " · Visited" : ""}</span>`;
-    const h = heightAt(ll), ice = c?.id === "GRL" || ll?.[1] < -62;
-    if (c) return `<strong>${esc(c.name)}</strong><br><span class="tt-value">${h == null || ice ? esc(c.subregion || "") : h < 0 ? "At sea level" : `about ${round(h)} m above the sea`}</span>`;
+    const h = heightAt(ll), ice = part === "GRL" || ll?.[1] < -62;
+    if (c) return `<strong>${esc(c.name)}</strong>${part ? ` <span class="tt-value">(${esc(TERR.nameOf(part))})</span>` : ""}<br><span class="tt-value">${h == null || ice ? esc((!part && c.subregion) || "Height unknown") : h < 0 ? "At sea level" : `about ${round(h)} m above the sea`}</span>`;
     return h != null && h < -30 && ll ? `<strong>Sea</strong><br><span class="tt-value">about ${round(h)} m deep</span>` : null;
   }
   function click(ll, e) { const o = under(e); if (o) { document.getElementById("tooltip").hidden = true; open(o); return true; } if (pick) close(); return false; }

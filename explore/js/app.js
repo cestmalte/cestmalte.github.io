@@ -1020,8 +1020,9 @@
       const part = pn ? ` <span class="tt-value">(${Card.esc(pn)})</span>` : "";
       // v0.10: a map can write its own tooltip (Borders in history), and overlays add a line (climate zones)
       const ll = (state.mode.hover || window.TT_EXTRA) ? evLonLat(ev) : null;
-      const mark = ownMark(d), own = state.mode.hover && !mark ? state.mode.hover(ll, c) : null;
-      tooltip.innerHTML = (own ?? (`<strong>${Card.esc(c.name)}</strong>${part}<br><span class="tt-value">${Card.esc((mark ? ownValue(d)?.[1] ?? (mark === "yes" ? "Visited" : "Still to explore") : state.mode.value(c)) ?? "No data")}</span>` +
+      const mark = ownMark(d), own = state.mode.hover && !mark ? state.mode.hover(ll, c, partOf(d)) : null;
+      const src = pn && !mark && !own && window.TERR ? TERR.borrowed(state.mode, c, pn) : "";   // v0.22.3: a territory with its country's figure says so
+      tooltip.innerHTML = (own ?? (`<strong>${Card.esc(c.name)}</strong>${part}<br><span class="tt-value">${Card.esc((mark ? ownValue(d)?.[1] ?? (mark === "yes" ? "Visited" : "Still to explore") : state.mode.value(c)) ?? "No data")}</span>${src ? `<span class="tt-src">${Card.esc(src)}</span>` : ""}` +
         Card.trendTooltip(state.mode.trend, c) + zoneHere(id, ev) + (state.mode.tip?.(c) || ""))) + (window.TT_EXTRA ? TT_EXTRA(ll) : "");
       tooltip.hidden = false; byMouse(ev);
       setHover(id);

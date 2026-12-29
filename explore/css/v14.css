@@ -45,6 +45,7 @@
 .terr-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: var(--s4); }
 .terr-links .btn { display: inline-flex; align-items: center; text-decoration: none; color: var(--ink); }
 .terr-note { margin-top: var(--s3); }
+.terr-src { display: block; margin-top: 2px; }
 
 /* ---- people over time ---- */
 .pc { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
