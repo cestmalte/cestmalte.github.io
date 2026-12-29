@@ -1,6 +1,9 @@
 /* v0.13: a geography quiz on our own map: find the country, whose flag is this, name the capital.
    v0.18.9: guess the map: the colours of one of our maps without its name, four names to choose from.
-   Ten questions, by continent and in two levels. Best scores stay on this device (atlas.quiz). */
+   Ten questions, by continent and in two levels. Best scores stay on this device (atlas.quiz).
+   v0.21.0: every round has a seed, a short code that decides its questions and answers. A shared result carries it, so a friend
+   gets the same ten: /play/<kind>/?region=…&level=hard&seed=…&score=… leads to /explore/#quiz=<kind>&… (invite below). The
+   pages in /play/ are made by scripts/build_facts_pages.js. */
 window.QUIZ = (() => {
   const esc = s => Card.esc(s);
   const KINDS = { map: ["Find it on the map", "You get a name, you tap the country"], flag: ["Whose flag is this?", "Four countries to choose from"], capital: ["Name the capital", "Four cities to choose from"], guess: ["Guess the map", "You see the colours, you say what they show"] };
@@ -12,7 +15,10 @@ window.QUIZ = (() => {
   const onMap = s => s.kind === "map" || s.kind === "guess";   // played on the big map, not in the dialog
   const keyOf = s => [s.kind, (s.kind !== "guess" && s.region) || "World", s.hard ? "hard" : "easy"].join("/");
   try { const l = store().last; if (l && KINDS[l.kind]) set = l; } catch { /* first time */ }
-  const mix = a => d3.shuffle(a.slice());
+  // the order comes from the seed and the id of each thing, so it is the same for everybody, also when one of them has a few countries more
+  const hash = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return (h ^ (h >>> 16)) >>> 0; };
+  const mix = (a, salt = "") => a.map(x => [hash(`${g.seed}/${salt}/${x.id}`), x]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
+  const newSeed = () => Math.random().toString(36).slice(2, 8);
 
   // the quiz map: no colours, no names; answers light up
   const marks = {};
@@ -52,13 +58,14 @@ window.QUIZ = (() => {
       if (d.kind) { set.kind = d.kind; menu(); }
       if (d.reg != null) { set.region = d.reg; menu(); }
       if (d.hard != null) { set.hard = d.hard === "1"; menu(); }
-      if ("go" in d) start();
+      if ("go" in d) start(d.go === "same" ? dare : null);
+      if ("invite" in d) shareGame();
       if ("menu" in d) menu();
       if (d.a != null) answer(d.a);
       if ("next" in d) next();
       if (d.map) { dlg.close(); APP.setMode(d.map); }
       if (d.open) { dlg.close(); APP.select(d.open, { zoomIn: true }); }
-      if ("share" in d) EXPLORE.share({ text: shareText(), url: location.origin + "/explore/" });
+      if ("share" in d) shareResult();
     });
     dlg.addEventListener("close", () => { if (g && !g.over && !onMap(g)) g = null; });
     document.addEventListener("keydown", ev => {
@@ -77,13 +84,14 @@ window.QUIZ = (() => {
       <div class="qz-kinds">${Object.entries(KINDS).map(([k, [t, s]]) => `<button type="button" data-kind="${k}" class="${k === set.kind ? "on" : ""}" aria-pressed="${k === set.kind}"><b>${t}</b><small>${s}</small></button>`).join("")}</div>
       ${set.kind === "guess" ? "" : seg([["", "World"], ...REGIONS.map(r => [r, r])], set.region, "reg")}
       ${seg(set.kind === "guess" ? [["0", "Well-known maps"], ["1", "All maps, similar answers"]] : [["0", "Well-known countries"], ["1", "All countries"]], set.hard ? "1" : "0", "hard")}
-      <div class="settings-actions qz-go"><span class="small">${best != null ? `Your best here: ${best} of ${N}` : `${N} questions`}</span><button type="button" class="btn primary" data-go>Start</button></div></div>`;
+      <div class="settings-actions qz-go"><span class="small">${best != null ? `Your best here: ${best} of ${N}` : `${N} questions`}</span><button type="button" class="hs-share" data-invite title="Share this game" aria-label="Share this game">${SHARE.ICON}</button><button type="button" class="btn primary" data-go>Start</button></div></div>`;
     if (!dlg.open) dlg.showModal();
   }
-  function start() {
+  function start(from) {
     const p = pool(set);
     try { localStorage.setItem("atlas.quiz", JSON.stringify({ ...store(), last: set })); } catch { /* private mode */ }
-    g = { ...set, all: p, qs: mix(p).slice(0, N), i: -1, score: 0, missed: [] };
+    g = { ...set, seed: from?.seed || newSeed(), friend: from?.score ?? null, i: -1, score: 0, missed: [] };
+    g.qs = mix(p, "q").slice(0, N);
     if (onMap(set)) { dlg.close(); enter(); }
     next();
   }
@@ -95,17 +103,17 @@ window.QUIZ = (() => {
     if (g.kind === "map") { for (const k in marks) delete marks[k]; APP.paint(); view(); return barText(); }
     if (g.kind === "guess") {
       shown = MODES.find(m => m.id === c.id);
-      const t = topicOf(c), others = mix(maps().filter(m => m.id !== c.id));
+      const t = topicOf(c), others = mix(maps().filter(m => m.id !== c.id), c.id);
       const near = others.filter(m => topicOf(m) === t), far = others.filter(m => KNOWN.has(m.id) && topicOf(m) !== t && !(RICH.has(c.id) && RICH.has(m.id)));
       const wrong = [];
       for (const m of g.hard ? [...near, ...others] : far) if (wrong.length < 3 && !wrong.includes(m) && (g.hard || !RICH.has(m.id) || !wrong.some(w => RICH.has(w.id)))) wrong.push(m);
-      g.opts = mix([c, ...wrong]);
+      g.opts = mix([c, ...wrong], c.id + "/order");
       APP.paint(); if (!g.i) view(); return guessBar();
     }
     // wrong answers from the same part of the world, so it isn't too easy
     const others = Object.values(COUNTRIES).filter(x => x.id !== c.id && x.id !== "CYN" && (g.kind !== "capital" || x.capital));
-    const near = mix(others.filter(x => x.subregion === c.subregion)), region = mix(others.filter(x => x.region === c.region)), any = mix(others);
-    g.opts = mix([c, ...[...new Set([...near.slice(0, 2), ...region, ...any])].slice(0, 3)]);
+    const near = mix(others.filter(x => x.subregion === c.subregion), c.id), region = mix(others.filter(x => x.region === c.region), c.id), any = mix(others, c.id);
+    g.opts = mix([c, ...[...new Set([...near.slice(0, 2), ...region, ...any])].slice(0, 3)], c.id + "/order");
     card();
   }
   const dots = () => `<span class="qz-dots" aria-label="Question ${g.i + 1} of ${g.qs.length}">${g.qs.map((q, i) => `<i class="${i < g.i || (i === g.i && g.done) ? (g.missed.includes(q) ? "bad" : "good") : i === g.i ? "now" : ""}"></i>`).join("")}</span>`;
@@ -213,10 +221,64 @@ window.QUIZ = (() => {
     const word = r.score === n ? "Perfect!" : r.score >= n * .8 ? "Very good!" : r.score >= n * .5 ? "Not bad!" : "Good start.";
     dlg.innerHTML = `<div class="settings qz-end"><button type="button" class="card-close" data-close aria-label="Close">×</button>
       <p class="qz-score"><b>${r.score}</b> of ${n}</p><h2>${word}${old != null && r.score > old ? " That's your best so far." : ""}</h2>
+      ${r.friend == null ? "" : `<p class="qz-duel">${r.score > r.friend ? "You win" : r.score < r.friend ? "Your friend wins" : "A draw"}: you ${r.score}, your friend ${r.friend}, with the same questions.</p>`}
       ${r.missed.length ? `<p class="small">Worth another look:</p><div class="vp-chips">${r.missed.map(c => r.kind === "guess" ? `<button type="button" class="chip" data-map="${c.id}">${esc(c.name)}</button>` : `<button type="button" class="chip" data-open="${c.id}">${c.flag || ""} ${esc(c.name)}${r.kind === "capital" ? ` · ${esc(c.capital)}` : ""}</button>`).join("")}</div>` : ""}
       <div class="settings-actions"><button type="button" class="btn" data-menu>Change quiz</button><button type="button" class="btn" data-share>Share</button><button type="button" class="btn primary" data-go>Play again</button></div></div>`;
     if (!dlg.open) dlg.showModal();
   }
-  const shareText = () => `Travel Atlas quiz: ${KINDS[g.kind][0]} (${g.kind === "guess" ? (g.hard ? "all maps" : "well-known maps") : g.region || "World"})\n${g.qs.map(q => (g.missed.includes(q) ? "🟥" : "🟩")).join("")} ${g.score}/${g.qs.length}`;
-  return { open: menu };
+  // ---- sharing (js/share.js) -----------------------------------------------------------------------------------
+  const where = s => (s.kind === "guess" ? (s.hard ? "All maps" : "Well-known maps") : `${s.region || "World"} · ${s.hard ? "all countries" : "well-known countries"}`);
+  function linkOf(s, more = {}) {
+    const q = new URLSearchParams(); if (s.region && s.kind !== "guess") q.set("region", s.region); if (s.hard) q.set("level", "hard");
+    for (const k in more) q.set(k, more[k]);
+    return `${location.origin}/play/${s.kind}/${q.size ? "?" + q : ""}`;
+  }
+  const shareGame = () => SHARE.open({ t: KINDS[set.kind][0], sub: `Quiz · ${where(set)}`, d: `${KINDS[set.kind][1]}. Ten questions. How well do you know the world?`, art: art({ ...set }), url: linkOf(set), text: `Travel Atlas quiz: ${KINDS[set.kind][0]}` });
+  // the picture shows no countries, or it would give the answers away
+  function shareResult() {
+    const r = { ...g }, n = r.qs.length;
+    SHARE.open({ t: "Can you beat me?", sub: `${KINDS[r.kind][0]} · ${where(r)}`, d: `I got ${r.score} of ${n}. The link has the same questions for you.`, art: art(r), url: linkOf(r, { seed: r.seed, score: r.score }), text: shareText() });
+  }
+  // the upper part of the picture: the world in pale colours (Guess the map: coloured), with flags, a question mark or the result
+  const art = s => async (W, H) => {
+    const cv = document.createElement("canvas"), x = cv.getContext("2d"); cv.width = W; cv.height = H;
+    const probe = document.createElement("i"), css = v => { probe.style.color = ""; probe.style.color = v; return getComputedStyle(probe).color; }; document.body.append(probe);
+    x.fillStyle = css("var(--sea)"); x.fillRect(0, 0, W, H);
+    const land = APP.shapes.filter(d => d.properties.part !== "ATA"), path = d3.geoPath(d3.geoEqualEarth().fitExtent([[30, 40], [W - 30, H - 40]], { type: "FeatureCollection", features: land }), x), m = s.kind === "guess" && !s.qs && MODES.find(q => q.id === "life");
+    x.strokeStyle = css("var(--sea)"); x.lineWidth = 1;
+    for (const d of land) { const c = COUNTRIES[d.properties.id]; x.beginPath(); path(d); x.fillStyle = css((m && c && APP.colorOf(m, c)) || "var(--land-empty)"); x.fill(); x.stroke(); }
+    const ink = css("var(--ink)"), serif = getComputedStyle(document.documentElement).getPropertyValue("--serif"); x.textAlign = "center"; x.textBaseline = "alphabetic";
+    if (s.qs) {
+      x.fillStyle = css("var(--red)"); x.font = `400 300px ${serif}`; x.fillText(`${s.score}/${s.qs.length}`, W / 2, H / 2 + 60);
+      const n = s.qs.length, a = 62, gap = 18, x0 = (W - n * a - (n - 1) * gap) / 2;
+      s.qs.forEach((q, i) => { x.fillStyle = css(s.missed.includes(q) ? "var(--div-neg-2)" : "var(--div-pos-2)"); x.beginPath(); x.roundRect(x0 + i * (a + gap), H / 2 + 130, a, a, 14); x.fill(); });
+    } else if (s.kind === "flag") {
+      const list = ["jp", "br", "za", "ca", "kr", "gr", "jm", "np", "ke"], w = Math.min(230, W * .24), h = w * .75, gap = w * .18, rows = Math.max(1, Math.min(3, Math.floor((H - 40) / (h + gap)))), cols = 9 / 3;
+      const im = await Promise.all(list.map(f => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = `flags/${f}.svg`; })));
+      for (let i = 0; i < rows * cols; i++) { const fx = W / 2 + (i % cols - 1) * (w + gap) - w / 2, fy = H / 2 + (Math.floor(i / cols) - (rows - 1) / 2) * (h + gap) - h / 2; if (!im[i]) continue; x.save(); x.beginPath(); x.roundRect(fx, fy, w, h, 14); x.clip(); x.drawImage(im[i], fx, fy, w, h); x.restore(); x.beginPath(); x.roundRect(fx, fy, w, h, 14); x.lineWidth = 2; x.strokeStyle = "rgba(0,0,0,.18)"; x.stroke(); }
+    } else { const z = Math.min(420, H * .62); x.font = `400 ${z}px ${serif}`; x.lineWidth = 26; x.lineJoin = "round"; x.strokeStyle = css("var(--panel)"); x.strokeText("?", W / 2, H / 2 + z * .34); x.fillStyle = s.kind === "map" ? css("var(--red)") : ink; x.fillText("?", W / 2, H / 2 + z * .34); }
+    probe.remove(); return cv;
+  };
+  // a link to a game, with a friend's result or without: p = the parts behind #
+  let dare = null;
+  const asks = p => Object.hasOwn(KINDS, p.get("quiz") || "");
+  function invite(p) {
+    if (!asks(p)) return false;
+    if (g && !g.over && onMap(g)) leave();
+    box(); g = null;
+    const kind = p.get("quiz"), region = REGIONS.includes(p.get("region")) && kind !== "guess" ? p.get("region") : "", seed = /^[a-z0-9]{1,12}$/.exec(p.get("seed") || "")?.[0];
+    set = { kind, region, hard: p.get("level") === "hard" };
+    const n = Math.min(N, pool(set).length), score = seed && /^\d{1,2}$/.test(p.get("score") || "") && +p.get("score") <= n ? +p.get("score") : null;
+    dare = seed ? { seed, score } : null;
+    dlg.innerHTML = `<div class="settings qz-end"><button type="button" class="card-close" data-close aria-label="Close">×</button>
+      ${score == null ? `<p class="small">A game for you</p>` : `<p class="small">Your friend got</p><p class="qz-score"><b>${score}</b> of ${n}</p>`}
+      <h2>${score == null ? KINDS[kind][0] : "Can you beat that?"}</h2>
+      <p>${score == null ? KINDS[kind][1] : `<b>${KINDS[kind][0]}</b>`}<br>${esc(where(set))}</p><p class="small">${n} questions${dare ? ", the same ones your friend had" : ""}</p>
+      <div class="settings-actions"><button type="button" class="btn" data-menu>Other games</button><button type="button" class="btn primary" data-go="same">Start</button></div></div>`;
+    if (!dlg.open) dlg.showModal();
+    dlg.querySelector("[data-go]").focus();
+    return true;
+  }
+  const shareText = () => `I got ${g.score} of ${g.qs.length} in “${KINDS[g.kind][0]}” (${where(g)}). Can you beat me?\n${g.qs.map(q => (g.missed.includes(q) ? "🟥" : "🟩")).join("")}`;
+  return { open: menu, invite, asks, KINDS, art };
 })();

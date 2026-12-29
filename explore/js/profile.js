@@ -425,8 +425,9 @@ window.PROFILE = (() => {
     document.getElementById("you")?.addEventListener("click", () => (p.passports?.length && window.X2?.visited ? X2.visited() : openSettings()));
     checkImport(arrived);
     const welcome = () => { if (!p.passports.length && !p.skipped) openSettings(true); };
+    const link = new URLSearchParams(arrived.slice(1));
     // v0.20: somebody sent a story: that comes first, the welcome form when it is closed
-    if (SURPRISE.current) document.addEventListener("atlas:story-closed", welcome, { once: true }); else if (!SURPRISE.find(new URLSearchParams(arrived.slice(1)).get("fact"))) welcome();
+    if (SURPRISE.current) document.addEventListener("atlas:story-closed", welcome, { once: true }); else if (!SURPRISE.find(link.get("fact")) && !QUIZ.asks(link)) welcome();   // after a game it waits for the next visit
   }
 
   return {
