@@ -3,7 +3,9 @@
    Ten questions, by continent and in two levels. Best scores stay on this device (atlas.quiz).
    v0.21.0: every round has a seed, a short code that decides its questions and answers. A shared result carries it, so a friend
    gets the same ten: /play/<kind>/?region=…&level=hard&seed=…&score=… leads to /explore/#quiz=<kind>&… (invite below). The
-   pages in /play/ are made by scripts/build_facts_pages.js. */
+   pages in /play/ are made by scripts/build_facts_pages.js.
+   v0.22.0: a new menu. One tap on a game starts it; every game shows a small example of itself, made from the chosen part of
+   the world; "Today's ten" is a game with the date as its seed, the same for everybody (atlas.quiz, daily). */
 window.QUIZ = (() => {
   const esc = s => Card.esc(s);
   const KINDS = { map: ["Find it on the map", "You get a name, you tap the country"], flag: ["Whose flag is this?", "Four countries to choose from"], capital: ["Name the capital", "Four cities to choose from"], guess: ["Guess the map", "You see the colours, you say what they show"] };
@@ -12,6 +14,7 @@ window.QUIZ = (() => {
   const SMALL = { map: 9000, flag: 0, capital: 0 };   // km²: smaller countries can't be tapped fairly
   let set = { kind: "map", region: "", hard: false }, g = null, dlg = null, bar = null, back = null;
   const store = () => { try { return JSON.parse(localStorage.getItem("atlas.quiz")) || {}; } catch { return {}; } };
+  const save = more => { try { localStorage.setItem("atlas.quiz", JSON.stringify({ ...store(), ...more })); } catch { /* private mode */ } };
   const onMap = s => s.kind === "map" || s.kind === "guess";   // played on the big map, not in the dialog
   const keyOf = s => [s.kind, (s.kind !== "guess" && s.region) || "World", s.hard ? "hard" : "easy"].join("/");
   try { const l = store().last; if (l && KINDS[l.kind]) set = l; } catch { /* first time */ }
@@ -55,11 +58,12 @@ window.QUIZ = (() => {
       const b = ev.target.closest("button"); if (!b) return;
       const d = b.dataset;
       if ("close" in d) dlg.close();
-      if (d.kind) { set.kind = d.kind; menu(); }
-      if (d.reg != null) { set.region = d.reg; menu(); }
-      if (d.hard != null) { set.hard = d.hard === "1"; menu(); }
-      if ("go" in d) start(d.go === "same" ? dare : null);
-      if ("invite" in d) shareGame();
+      if (d.reg != null) { set.region = d.reg; choose(); }
+      if (d.hard != null) { set.hard = d.hard === "1"; choose(); }
+      if (d.play) { set.kind = d.play; start(set); }
+      if ("daily" in d) start(today(), { seed: today().seed });
+      if ("go" in d) start(d.go === "same" ? set : { ...g, day: 0 }, d.go === "same" ? dare : null);
+      if (d.invite) shareGame({ ...set, kind: d.invite });
       if ("menu" in d) menu();
       if (d.a != null) answer(d.a);
       if ("next" in d) next();
@@ -75,24 +79,94 @@ window.QUIZ = (() => {
       if ((dlg.open || g.kind === "guess") && /^[1-4]$/.test(ev.key) && !g.done) answer(g.opts[+ev.key - 1]?.id);
     }, true);
   }
+  // ---- the menu ---------------------------------------------------------------------------------------
+  // a game for every day: the date decides which one and is the seed of its questions
+  const dayNo = (d = new Date()) => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+  const today = () => { const n = dayNo(); return { kind: Object.keys(KINDS)[n % 4], region: "", hard: false, seed: "day" + n, day: n }; };
+  const PLAY = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5a.8.8 0 0 0-1.2.7z" fill="currentColor"/></svg>';
+  // the part of the world to show: west, south, east, north
+  const BOX = { "": [-165, -52, 178, 74], Africa: [-19, -35, 52, 37], Americas: [-130, -54, -34, 66], Asia: [34, -9, 144, 52], Europe: [-23, 35, 44, 70], Oceania: [112, -46, 180, 1] };
+  const land = () => APP.shapes.filter(d => d.properties.part !== "ATA");
+  const lite = d => d.lite?.[0] || d;
+  function framed(region, w, h, pad = 0, cover = false) {
+    const [x0, y0, x1, y1] = BOX[region], mid = region ? (x0 + x1) / 2 : 0, p = d3.geoEqualEarth().rotate([-mid, 0]), pts = [];
+    for (let i = 0; i <= 8; i++) for (const y of [y0, (y0 + y1) / 2, y1]) pts.push([x0 + (x1 - x0) * i / 8, y]);
+    p.fitExtent([[pad, pad], [w - pad, h - pad]], { type: "MultiPoint", coordinates: pts });
+    if (cover) { const xy = pts.map(p), sx = w / (d3.max(xy, q => q[0]) - d3.min(xy, q => q[0])), sy = h / (d3.max(xy, q => q[1]) - d3.min(xy, q => q[1])), k = Math.min(Math.max(sx, sy), region ? 2 : 1.5), t = p.translate(); p.scale(p.scale() * k).translate([w / 2 + (t[0] - w / 2) * k, h / 2 + (t[1] - h / 2) * k]); }
+    return p;
+  }
+  const icons = {};
+  function shapeOf(r) {   // the outline of a continent, for its button
+    if (icons[r]) return icons[r];
+    const W = 48, H = 36, p = r ? framed(r, W, H, 1) : d3.geoOrthographic().rotate([-15, -20]).fitExtent([[1, 1], [W - 1, H - 1]], { type: "Sphere" }), path = d3.geoPath(p).digits(1);
+    const fs = land().filter(d => !r || COUNTRIES[d.properties.id]?.region === r).map(lite);
+    return (icons[r] = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${r ? "" : `<path class="ring" d="${path({ type: "Sphere" })}"/>`}<path d="${path({ type: "FeatureCollection", features: fs })}"/></svg>`);
+  }
+  const some = a => a[Math.floor(Math.random() * a.length)];
+  const REG_NAME = r => r || "World";
   function menu() {
     box(); g = null;
-    const best = store()[keyOf(set)];
-    const seg = (items, cur, attr) => `<div class="lp-regs">${items.map(([k, l]) => `<button type="button" data-${attr}="${k}" class="${k === cur ? "on" : ""}" aria-pressed="${k === cur}">${l}</button>`).join("")}</div>`;
-    dlg.innerHTML = `<div class="settings"><button type="button" class="card-close" data-close aria-label="Close">×</button>
-      <h2>How well do you know the world?</h2>
-      <div class="qz-kinds">${Object.entries(KINDS).map(([k, [t, s]]) => `<button type="button" data-kind="${k}" class="${k === set.kind ? "on" : ""}" aria-pressed="${k === set.kind}"><b>${t}</b><small>${s}</small></button>`).join("")}</div>
-      ${set.kind === "guess" ? "" : seg([["", "World"], ...REGIONS.map(r => [r, r])], set.region, "reg")}
-      ${seg(set.kind === "guess" ? [["0", "Well-known maps"], ["1", "All maps, similar answers"]] : [["0", "Well-known countries"], ["1", "All countries"]], set.hard ? "1" : "0", "hard")}
-      <div class="settings-actions qz-go"><span class="small">${best != null ? `Your best here: ${best} of ${N}` : `${N} questions`}</span><button type="button" class="hs-share" data-invite title="Share this game" aria-label="Share this game">${SHARE.ICON}</button><button type="button" class="btn primary" data-go>Start</button></div></div>`;
+    const t = today(), done = store().daily?.day === t.day ? store().daily : null, run = streak();
+    dlg.innerHTML = `<div class="settings qm"><button type="button" class="card-close" data-close aria-label="Close">×</button>
+      <h2 tabindex="-1" autofocus>How well do you know the world?</h2>
+      <button type="button" class="qm-day" data-daily><canvas aria-hidden="true"></canvas><span><small>Today's ten${run > 1 ? ` · ${run} days in a row` : ""}</small><b>${KINDS[t.kind][0]}</b><em>${done ? `You got ${done.score} of ${N}. A new game comes tomorrow.` : "A new game every day, the same for everybody"}</em></span><i class="qm-go">${PLAY}<span>${done ? "Again" : "Play"}</span></i></button>
+      <div class="qm-set"><div class="qm-regs" role="group" aria-label="Part of the world">${["", ...REGIONS].map(r => `<button type="button" data-reg="${r}">${shapeOf(r)}<span>${REG_NAME(r)}</span></button>`).join("")}</div>
+        <div class="qm-level" role="group" aria-label="Level">${[["0", "Easy", "the well-known ones"], ["1", "Hard", "all of them"]].map(([k, l, x]) => `<button type="button" data-hard="${k}"><b>${l}</b><small>${x}</small></button>`).join("")}</div></div>
+      <div class="qm-games">${Object.entries(KINDS).map(([k, [name, sub]]) => `<article class="qm-game" data-game="${k}"><div class="qm-art"></div><button type="button" class="qm-hit" data-play="${k}"><b>${name}</b><small>${sub}</small><span class="qm-best"></span></button><i class="qm-go" aria-hidden="true">${PLAY}</i><button type="button" class="hs-share" data-invite="${k}" title="Share this game" aria-label="Share this game: ${name}">${SHARE.ICON}</button></article>`).join("")}</div></div>`;
     if (!dlg.open) dlg.showModal();
+    dlg.scrollTop = 0;
+    paintLand(dlg.querySelector(".qm-day canvas"), "", () => "#fff", { line: null });
+    choose();
   }
-  function start(from) {
-    const p = pool(set);
-    try { localStorage.setItem("atlas.quiz", JSON.stringify({ ...store(), last: set })); } catch { /* private mode */ }
-    g = { ...set, seed: from?.seed || newSeed(), friend: from?.score ?? null, i: -1, score: 0, missed: [] };
+  // a part of the world or a level was chosen: only what changes is painted again, so the focus stays where it is
+  function choose() {
+    save({ last: set });
+    for (const b of dlg.querySelectorAll("[data-reg], [data-hard]")) { const on = b.dataset.reg != null ? b.dataset.reg === set.region : b.dataset.hard === (set.hard ? "1" : "0"); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }
+    const all = store();
+    for (const el of dlg.querySelectorAll(".qm-game")) {
+      const kind = el.dataset.game, s = { ...set, kind }, best = all[keyOf(s)], n = Math.min(N, pool(s).length);
+      el.querySelector(".qm-best").innerHTML = best == null ? `<em>${kind === "guess" && set.region ? "Always the whole world" : "Not played yet"}</em>` : `<span class="qm-bar" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i class="${i < best ? "on" : ""}"></i>`).join("")}</span><em>${best === n ? "Perfect!" : `Best ${best} of ${n}`}</em>`;
+      example(kind, el.querySelector(".qm-art"), pool(s));
+    }
+  }
+  // a small example of every game, a different one each time
+  function example(kind, el, p) {
+    if (kind === "map") {
+      const c = some(p.filter(x => x.name.length < 13 && !/^(Netherlands|Philippines|Maldives|Seychelles)$/.test(x.name))) || p[0];
+      el.innerHTML = `<canvas></canvas><span class="qm-ask">Where is <b>${esc(c.name)}</b>?</span>`;
+      return paintLand(el.firstChild, set.region, x => (!set.region || x?.region === set.region ? "var(--qm-land)" : "var(--qm-far)"), { cover: true });
+    }
+    if (kind === "guess") {
+      const m = MODES.find(x => x.id === some(["life", "religion", "langfamily", "gdp", "age", "forest", "drive", "coffee", "population", "budget"].filter(id => p.some(q => q.id === id) && APP.colorOf(MODES.find(q => q.id === id), COUNTRIES.FRA))));   // some figures arrive a little later
+      el.innerHTML = `<canvas></canvas><span class="qm-mark">?</span>`;
+      return paintLand(el.firstChild, "", c => (m && c && APP.colorOf(m, c)) || "var(--nodata-grey)", { cover: true });
+    }
+    if (kind === "flag") {
+      const a = d3.shuffle(p.filter(c => c.id !== "NPL")).slice(0, 3);   // Nepal's flag is no rectangle
+      el.innerHTML = a.map(c => `<img src="flags/${c.iso2.toLowerCase()}.svg" alt="">`).join("");
+      return;
+    }
+    // the country and the first letter of its capital
+    const c = some(p.filter(x => /^[A-Z][a-z]{2,8}$/.test(x.capital) && x.name.length < 15)) || some(p), one = c.capital.length < 10;
+    el.innerHTML = `<b>${esc(c.name)}</b><span>${one ? [...c.capital].map((l, i) => `<i>${i ? "" : esc(l)}</i>`).join("") : `<i>?</i>`}</span>`;
+  }
+  function paintLand(cv, region, colour, { cover = false, line = "var(--qm-sea)" } = {}) {
+    const w = cv.clientWidth, h = cv.clientHeight, k = Math.min(devicePixelRatio || 1, 2); if (!w || !h) return;
+    cv.width = w * k; cv.height = h * k;
+    const x = cv.getContext("2d"), probe = document.createElement("i"), seen = new Map(); probe.hidden = true; cv.after(probe);
+    const css = v => { if (!seen.has(v)) { probe.style.color = ""; probe.style.color = v; seen.set(v, getComputedStyle(probe).color); } return seen.get(v); };
+    x.scale(k, k); x.lineWidth = .7; x.lineJoin = "round"; if (line) x.strokeStyle = css(line);
+    const path = d3.geoPath(framed(region, w, h, 6, cover), x);
+    for (const d of land()) { x.beginPath(); path(lite(d)); x.fillStyle = css(colour(COUNTRIES[d.properties.id])); x.fill(); if (line) x.stroke(); }
+    probe.remove();
+  }
+  // days in a row with today's game, still running when yesterday's was played
+  const streak = () => { const d = store().daily; return d && d.day >= dayNo() - 1 ? d.run : 0; };
+  function start(s, from) {
+    const p = pool(s);
+    g = { kind: s.kind, region: s.region, hard: s.hard, day: s.day || 0, seed: from?.seed || newSeed(), friend: from?.score ?? null, i: -1, score: 0, missed: [] };
     g.qs = mix(p, "q").slice(0, N);
-    if (onMap(set)) { dlg.close(); enter(); }
+    if (onMap(g)) { dlg.close(); enter(); }
     next();
   }
   function next() {
@@ -217,13 +291,14 @@ window.QUIZ = (() => {
     const r = g, k = keyOf(r), old = store()[k], n = r.qs.length;
     if (onMap(r)) leave();
     g = { ...r, over: true };
-    if (old == null || r.score > old) try { localStorage.setItem("atlas.quiz", JSON.stringify({ ...store(), [k]: r.score })); } catch { /* private mode */ }
+    if (old == null || r.score > old) save({ [k]: r.score });
+    if (r.day && store().daily?.day !== r.day) save({ daily: { day: r.day, score: r.score, run: store().daily?.day === r.day - 1 ? store().daily.run + 1 : 1 } });   // the first try counts
     const word = r.score === n ? "Perfect!" : r.score >= n * .8 ? "Very good!" : r.score >= n * .5 ? "Not bad!" : "Good start.";
     dlg.innerHTML = `<div class="settings qz-end"><button type="button" class="card-close" data-close aria-label="Close">×</button>
       <p class="qz-score"><b>${r.score}</b> of ${n}</p><h2>${word}${old != null && r.score > old ? " That's your best so far." : ""}</h2>
       ${r.friend == null ? "" : `<p class="qz-duel">${r.score > r.friend ? "You win" : r.score < r.friend ? "Your friend wins" : "A draw"}: you ${r.score}, your friend ${r.friend}, with the same questions.</p>`}
       ${r.missed.length ? `<p class="small">Worth another look:</p><div class="vp-chips">${r.missed.map(c => r.kind === "guess" ? `<button type="button" class="chip" data-map="${c.id}">${esc(c.name)}</button>` : `<button type="button" class="chip" data-open="${c.id}">${c.flag || ""} ${esc(c.name)}${r.kind === "capital" ? ` · ${esc(c.capital)}` : ""}</button>`).join("")}</div>` : ""}
-      <div class="settings-actions"><button type="button" class="btn" data-menu>Change quiz</button><button type="button" class="btn" data-share>Share</button><button type="button" class="btn primary" data-go>Play again</button></div></div>`;
+      <div class="settings-actions"><button type="button" class="btn" data-menu>All games</button><button type="button" class="btn" data-share>Share</button><button type="button" class="btn primary" data-go>Play again</button></div></div>`;
     if (!dlg.open) dlg.showModal();
   }
   // ---- sharing (js/share.js) -----------------------------------------------------------------------------------
@@ -233,7 +308,7 @@ window.QUIZ = (() => {
     for (const k in more) q.set(k, more[k]);
     return `${location.origin}/play/${s.kind}/${q.size ? "?" + q : ""}`;
   }
-  const shareGame = () => SHARE.open({ t: KINDS[set.kind][0], sub: `Quiz · ${where(set)}`, d: `${KINDS[set.kind][1]}. Ten questions. How well do you know the world?`, art: art({ ...set }), url: linkOf(set), text: `Travel Atlas quiz: ${KINDS[set.kind][0]}` });
+  const shareGame = s => SHARE.open({ t: KINDS[s.kind][0], sub: `Quiz · ${where(s)}`, d: `${KINDS[s.kind][1]}. Ten questions. How well do you know the world?`, art: art(s), url: linkOf(s), text: `Travel Atlas quiz: ${KINDS[s.kind][0]}` });
   // the picture shows no countries, or it would give the answers away
   function shareResult() {
     const r = { ...g }, n = r.qs.length;
@@ -274,7 +349,7 @@ window.QUIZ = (() => {
       ${score == null ? `<p class="small">A game for you</p>` : `<p class="small">Your friend got</p><p class="qz-score"><b>${score}</b> of ${n}</p>`}
       <h2>${score == null ? KINDS[kind][0] : "Can you beat that?"}</h2>
       <p>${score == null ? KINDS[kind][1] : `<b>${KINDS[kind][0]}</b>`}<br>${esc(where(set))}</p><p class="small">${n} questions${dare ? ", the same ones your friend had" : ""}</p>
-      <div class="settings-actions"><button type="button" class="btn" data-menu>Other games</button><button type="button" class="btn primary" data-go="same">Start</button></div></div>`;
+      <div class="settings-actions"><button type="button" class="btn" data-menu>All games</button><button type="button" class="btn primary" data-go="same">Start</button></div></div>`;
     if (!dlg.open) dlg.showModal();
     dlg.querySelector("[data-go]").focus();
     return true;
