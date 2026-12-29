@@ -68,14 +68,30 @@
   // ---- Money: shared currencies and pegs ----
   const CUR = { euro: ["Euro area", "#2c5aa0"], "euro-other": ["Uses the euro (outside the euro area)", "#6f93d0"], "eur-peg": ["Tied to the euro", "#a9c1ea"],
     cfa: ["CFA franc (tied to the euro)", "#c6d6f2"], usd: ["Uses the US dollar", "#2f7a3e"], "usd-peg": ["Tied to the US dollar", "#8cc59a"],
+    steady: ["Kept steady, not fixed", "#d3e3a4"], basket: ["Tied to a mix of currencies", "#5fa8ad"],
     aud: ["Uses the Australian dollar", "#d08b1e"], "inr-peg": ["Tied to the Indian rupee", "#e1a1c4"], "zar-peg": ["Tied to the South African rand", "#c98b55"],
-    "sgd-peg": ["Tied to the Singapore dollar", "#d35f5f"], chf: ["Uses the Swiss franc", "#9d5cc4"], own: ["Own currency, floating or managed", "var(--land-empty)"] };
+    "sgd-peg": ["Tied to the Singapore dollar", "#d35f5f"], "gbp-peg": ["Tied to the British pound", "#8a3b52"], other: ["Uses another country's money", "#9d5cc4"],
+    own: ["Own currency, floating or managed", "var(--land-empty)"] };
+  // whose money it is, where the row alone doesn't say; also for the states a visitor can switch on (js/territories.js)
+  const USES = { LIE: "Swiss franc", PSE: "Israeli shekel", CYN: "Turkish lira", ESH: "Moroccan dirham", ABK: "Russian rouble", OSS: "Russian rouble" };
+  const curOf = c => v(c).cur || (USES[c.id] ? "other" : c.id === "SOL" || c.id === "TRN" ? "own" : null);
+  const curText = c => { const k = curOf(c);
+    return USES[c.id] ? `Uses the ${USES[c.id]}` : k === "steady" ? `Kept steady against the ${c.id === "MKD" || c.id === "SRB" ? "euro" : "US dollar"}, not fixed` : k ? CUR[k][0] : null; };
+  // v0.22.1, v0.22.2: territories whose money differs from their country's
+  const PARTS = {};
+  const parts = (key, text, ids) => ids.split(" ").forEach(id => { PARTS[id] = [key, text]; });
+  parts("usd-peg", "Tied to the US dollar (about 7.80 per dollar)", "HKG");                       // 7.75-7.85, HKMA
+  parts("usd-peg", "Tied to the US dollar, through the Hong Kong dollar", "MAC");                  // 1.03 patacas per Hong Kong dollar, AMCM
+  parts("usd-peg", CUR["usd-peg"][0], "BMU CYM ABW CUW SXM AIA MSR");                             // 1, 0.83, 1.79, 1.79, 1.79, 2.70, 2.70 per dollar
+  parts("usd", CUR.usd[0], "TCA VGB BES");
+  parts("eur-peg", "Pacific franc (tied to the euro)", "PYF NCL WLF");                            // 119.33 per euro
+  parts("gbp-peg", "Own pound, always worth one British pound", "FLK SHN GIB JEY GGY IMN");
+  parts("other", "Uses the New Zealand dollar", "PCN COK NIU TKL");
+  parts("euro-other", "Uses the euro", "XKX"); parts("other", "Uses the Turkish lira", "CYN");     // when the visitor doesn't count them as countries
   mode({ id: "currency", label: "Shared currencies", title: "Shared currencies and currencies tied to another", filterable: true,
-    legend: Object.entries(CUR).map(([key, [label, color]]) => ({ key, label, color })),
-    classify: c => v(c).cur || null, value: c => (v(c).cur ? CUR[v(c).cur][0] : null),
-    // v0.22.1: Hong Kong 7.75-7.85 per US dollar (HKMA, since 1983), Macao 1.03 patacas per Hong Kong dollar (AMCM); mainland China's yuan is managed
-    parts: { HKG: ["usd-peg", "Tied to the US dollar (about 7.80 per dollar)"], MAC: ["usd-peg", "Tied to the US dollar, through the Hong Kong dollar"] },
-    note: "Tied (pegged) currencies keep a fixed rate, so prices move with the anchor: Denmark's krone follows the euro, the Gulf currencies and the Hong Kong dollar follow the US dollar." });
+    legend: Object.entries(CUR).map(([key, [label, color]]) => ({ key, label, color, keep: key === "gbp-peg" })),   // keep: only territories
+    classify: curOf, value: curText, parts: PARTS,
+    note: "Tied (pegged) currencies keep a fixed rate, so prices move with the anchor: Denmark's krone follows the euro, the Gulf currencies and the Hong Kong dollar follow the US dollar. Kept steady: no fixed rate is promised, but the rate hardly moved in 2026, so this can change. A mix of currencies: the rate follows several at once, such as the euro and the dollar in Morocco." });
 
   // ---- Money: USD / EUR accepted ----
   mode({ id: "usdeur", label: "Dollars or euros accepted", title: "Where US dollars or euros are widely accepted", filterable: true, noDataLabel: "Local money only", noDataFill: "var(--land-empty)",

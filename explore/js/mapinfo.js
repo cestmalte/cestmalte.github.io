@@ -39,7 +39,7 @@ window.MAP_INFO = {
   rides: { what: "Which ride-hailing app to use.", src: "Our own guide research", ed: "", taken: "2026-12-15", estimate: true },
   pay: { what: "The main mobile payment or QR app, and whether visitors can use it.", src: "Our own guide research", ed: "", taken: "2026-12-15", estimate: true },
   unions: { what: "Groups of countries that share one visa or border area, so one visa or entry covers all of them.", src: "Our own summary of official sources", ed: "", taken: "2026-12-15" },
-  currency: { what: "Countries that share a currency, or tie their currency to another one.", src: "IMF exchange arrangements and Wikipedia (CC BY-SA 4.0)", url: "https://en.wikipedia.org/wiki/Fixed_exchange_rate_system", ed: "", taken: "2026-12-15" },
+  currency: { what: "Countries that share a currency, or tie their currency to another one.", src: "IMF Annual Report 2026 (exchange rate arrangements), central banks and Wikipedia (CC BY-SA 4.0)", url: "https://en.wikipedia.org/wiki/List_of_countries_by_exchange_rate_regime", ed: "April 2026, with later changes", taken: "2026-12-29" },
   usdeur: { what: "Where US dollars or euros are widely accepted, even where they are not the official money.", src: "Our own guide research", ed: "", taken: "2026-12-15", estimate: true },
   safety: { what: "Intentional homicides per 100,000 people, the most comparable crime figure across countries.", src: "UNODC via World Bank VC.IHR.PSRC.P5 (CC BY 4.0)", url: "https://data.worldbank.org/indicator/VC.IHR.PSRC.P5", ed: "Latest year per country", taken: "2026-12-15" },
 };
