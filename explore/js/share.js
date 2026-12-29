@@ -132,7 +132,7 @@ window.SHARE = (() => {
     for (const word of text.split(" ")) { const n = l ? l + " " + word : word; if (l && g.measureText(n).width > w) { out.push(l); l = word; } else l = n; }
     return l ? [...out, l] : out;
   }
-  // o: { t title, sub, d text, flag, key: [[colour, label]] }
+  // o: { t title, sub, d text, flag, key: [[colour, label]], art: (W, H) => a canvas instead of the map }
   async function picture(o) {
     const W = 1080, P = 64, w = W - 2 * P, css = getComputedStyle(document.documentElement), serif = css.getPropertyValue("--serif"), sans = css.getPropertyValue("--sans");
     const m = document.createElement("canvas").getContext("2d"), C = { bg: colour("var(--panel)"), ink: colour("var(--ink)"), soft: colour("var(--muted)"), red: colour(document.documentElement.dataset.theme === "dark" ? "#ff9c8f" : "var(--red)") };
@@ -145,7 +145,7 @@ window.SHARE = (() => {
     const text = 46 + U.length * 38 + T.length * 70 + (D.length ? 16 + D.length * 48 : 0) + (K.length ? 26 + (y + 1) * 42 : 0) + 96;
     // a fact is a tall picture; the map alone keeps the shape it has on the screen
     const r = $("#map").getBoundingClientRect(), H = o.view ? Math.round(Math.max(600, Math.min(1080, W * (r.height - 70) / r.width))) : Math.max(620, 1350 - text), h = H + text;
-    const flag = await load(o.flag), map = await snap(W, H, o.at);
+    const flag = await load(o.flag), map = await (o.art ? o.art(W, H) : snap(W, H, o.at));
     const cv = document.createElement("canvas"), g = cv.getContext("2d"); cv.width = W; cv.height = h;
     g.fillStyle = C.bg; g.fillRect(0, 0, W, h); g.drawImage(map, 0, 0);
     g.textBaseline = "alphabetic"; y = H + 46;

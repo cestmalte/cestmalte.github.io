@@ -1220,6 +1220,7 @@
     // v0.10: no map in the link: the map you used last, or a start map on your first visit
     let last = null; try { last = localStorage.getItem("atlas.mode"); } catch { /* private mode */ }
     setMode(fact?.m || p.get("mode") || (last && byId.has(last) ? last : window.START_MODE || MODES[0].id));
+    if (QUIZ.asks(p)) { select(null); QUIZ.invite(p); return; }   // v0.21: a game somebody sent
     if (fact) { select(null); SURPRISE.open(fact); return; }
     if (p.has("hl")) { state.highlight = p.get("hl"); paint(); }
     if (p.get("p") === NULLISLAND.PART) { select(null, { part: NULLISLAND.PART, zoomIn: true }); return; }
