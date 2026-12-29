@@ -73,7 +73,9 @@
   mode({ id: "currency", label: "Shared currencies", title: "Shared currencies and currencies tied to another", filterable: true,
     legend: Object.entries(CUR).map(([key, [label, color]]) => ({ key, label, color })),
     classify: c => v(c).cur || null, value: c => (v(c).cur ? CUR[v(c).cur][0] : null),
-    note: "Tied (pegged) currencies keep a fixed rate, so prices move with the anchor: Denmark's krone follows the euro, the Gulf currencies follow the dollar." });
+    // v0.22.1: Hong Kong 7.75-7.85 per US dollar (HKMA, since 1983), Macao 1.03 patacas per Hong Kong dollar (AMCM); mainland China's yuan is managed
+    parts: { HKG: ["usd-peg", "Tied to the US dollar (about 7.80 per dollar)"], MAC: ["usd-peg", "Tied to the US dollar, through the Hong Kong dollar"] },
+    note: "Tied (pegged) currencies keep a fixed rate, so prices move with the anchor: Denmark's krone follows the euro, the Gulf currencies and the Hong Kong dollar follow the US dollar." });
 
   // ---- Money: USD / EUR accepted ----
   mode({ id: "usdeur", label: "Dollars or euros accepted", title: "Where US dollars or euros are widely accepted", filterable: true, noDataLabel: "Local money only", noDataFill: "var(--land-empty)",

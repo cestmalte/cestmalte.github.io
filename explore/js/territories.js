@@ -167,14 +167,15 @@ window.TERR = (() => {
     const status = t?.[1] || s?.note || shapeOf(part)?.properties.disputed?.split(" · ")[1] || "";
     const flag = t ? `<img class="flag" alt="" src="flags/${t[0]}.svg">` : h?.flag ? h.flag : s?.iso2 ? "🇪🇭" : "";
     const mine = separate && own && m?.id === "visited";
-    const v = mine ? (been(part) ? "Visited" : "Still to explore") : own && m && !m.noRows ? m.value(own) : null;
+    const pv = own && m?.parts?.[part];   // the map has a value for this territory itself (v0.22.1)
+    const v = mine ? (been(part) ? "Visited" : "Still to explore") : pv ? pv[1] : own && m && !m.noRows ? m.value(own) : null;
     const q = encodeURIComponent(name);
     el.innerHTML = `
       <button type="button" class="card-close" aria-label="Close card" title="Close (Esc)">×</button>
       <h2>${flag ? flag + " " : ""}${esc(name)}</h2>
       <p class="sub">${esc(t ? status : s && !counts(pk) ? "Not counted as a country in your settings" : status)}</p>
       <div class="badges">${own ? `<button type="button" class="badge terr-own" data-own="${own.id}">${own.flag || ""} Part of ${esc(own.name)} ›</button>${separate ? PROFILE.badge({ id: part, visited: been(part) }, true) : ""}` : ""}<button type="button" class="c-ico" data-share-view title="Share this place" aria-label="Share this place">${SHARE.ICON}</button></div>
-      ${v != null ? `<div class="active-mode" style="--mc:${(mine ? m.legend.find(l => l.key === (been(part) ? "yes" : "no")).color : APP.colorOf(m, own)) || "var(--land-empty)"}"><span class="am-title">${esc(m.title)}</span><span class="am-value">${esc(v)}</span>${mine ? "" : `<span class="small">Value for ${esc(own.name)}</span>`}</div>` : ""}
+      ${v != null ? `<div class="active-mode" style="--mc:${(mine || pv ? m.legend.find(l => l.key === (pv ? pv[0] : been(part) ? "yes" : "no")).color : APP.colorOf(m, own)) || "var(--land-empty)"}"><span class="am-title">${esc(m.title)}</span><span class="am-value">${esc(v)}</span>${mine || pv ? "" : `<span class="small">Value for ${esc(own.name)}</span>`}</div>` : ""}
       <div class="glance">
         ${tile("People", pop === 0 ? "Nobody" : pop ? FMT.pop(pop) : null, pop === 0 ? "no permanent residents" : "")}
         ${tile("Main town", t?.[2] || h?.capital || s?.capital)}
@@ -190,7 +191,7 @@ window.TERR = (() => {
         <a class="btn" target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/${encodeURIComponent(name.replace(/ \(.*/, "").replace(/ /g, "_"))}">Wikipedia ↗</a>
         ${shapeOf(part) && part !== "ATA" ? `<button type="button" class="btn" data-truesize="${ownerOf(part) || ""}" data-part="${part}">True size</button>` : ""}
         ${s ? `<button type="button" class="btn" data-settings="states">Change what counts</button>` : ""}</div>
-      <p class="small terr-note">${own ? `${esc(name)} counts as ${esc(own.name)} on ${separate ? "every map except Your map" : `every map. <button type="button" class="link" data-settings="terr">Tick it separately</button>`}. `.replace("</button>. ", "</button> ") : ""}Entry rules change: check before you go.</p>`;
+      <p class="small terr-note">${own ? `${esc(name)} counts as ${esc(own.name)} on ${separate ? "every map except Your map" : `${pv ? "almost every map" : "every map"}. <button type="button" class="link" data-settings="terr">Tick it separately</button>`}. `.replace("</button>. ", "</button> ") : ""}Entry rules change: check before you go.</p>`;
     el.scrollTop = 0;
   }
   document.addEventListener("click", ev => {

@@ -836,7 +836,10 @@
 
   // ---- colouring --------------------------------------------------------
   // v0.16: with "Territories separately" on (Settings), a territory has a colour of its own on Your map: "yes" or "no", else null
+  // v0.22.1: a map can also give a territory a value of its own (mode.parts: { HKG: [legend key, text] }), where it differs from its country
+  const ownValue = d => (state.mode.parts && idOf(d) && state.mode.parts[partOf(d)]) || null;
   function ownMark(d) {
+    const v = ownValue(d); if (v) return v[0];
     const part = state.mode.id === "visited" && window.TERR?.separate ? partOf(d) : null;
     return part && idOf(d) ? (TERR.been(part) ? "yes" : "no") : null;
   }
@@ -1018,7 +1021,7 @@
       // v0.10: a map can write its own tooltip (Borders in history), and overlays add a line (climate zones)
       const ll = (state.mode.hover || window.TT_EXTRA) ? evLonLat(ev) : null;
       const mark = ownMark(d), own = state.mode.hover && !mark ? state.mode.hover(ll, c) : null;
-      tooltip.innerHTML = (own ?? (`<strong>${Card.esc(c.name)}</strong>${part}<br><span class="tt-value">${Card.esc((mark ? (mark === "yes" ? "Visited" : "Still to explore") : state.mode.value(c)) ?? "No data")}</span>` +
+      tooltip.innerHTML = (own ?? (`<strong>${Card.esc(c.name)}</strong>${part}<br><span class="tt-value">${Card.esc((mark ? ownValue(d)?.[1] ?? (mark === "yes" ? "Visited" : "Still to explore") : state.mode.value(c)) ?? "No data")}</span>` +
         Card.trendTooltip(state.mode.trend, c) + zoneHere(id, ev) + (state.mode.tip?.(c) || ""))) + (window.TT_EXTRA ? TT_EXTRA(ll) : "");
       tooltip.hidden = false; byMouse(ev);
       setHover(id);
