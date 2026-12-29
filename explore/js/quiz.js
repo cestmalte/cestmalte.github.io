@@ -137,7 +137,7 @@ window.QUIZ = (() => {
       return paintLand(el.firstChild, set.region, x => (!set.region || x?.region === set.region ? "var(--qm-land)" : "var(--qm-far)"), { cover: true });
     }
     if (kind === "guess") {
-      const m = MODES.find(x => x.id === some(["life", "religion", "langfamily", "gdp", "age", "forest", "drive", "coffee", "population", "budget"].filter(id => p.some(q => q.id === id) && APP.colorOf(MODES.find(q => q.id === id), COUNTRIES.FRA))));   // some figures arrive a little later
+      const m = some(["life", "religion", "langfamily", "gdp", "age", "forest", "drive", "coffee", "population", "budget"].filter(id => p.some(q => q.id === id)).map(id => MODES.find(x => x.id === id)).filter(x => APP.colorOf(x, COUNTRIES.FRA)));   // some figures arrive a little later
       el.innerHTML = `<canvas></canvas><span class="qm-mark">?</span>`;
       return paintLand(el.firstChild, "", c => (m && c && APP.colorOf(m, c)) || "var(--nodata-grey)", { cover: true });
     }
