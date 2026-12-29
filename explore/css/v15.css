@@ -329,5 +329,5 @@ dialog.x2-dialog#share-box { width: min(420px, 94vw); box-sizing: border-box; } 
 .sh-apps { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; margin: 14px 0 0; font-size: 14px; } .sh-apps a { padding: 4px 0; color: var(--ink); } .sh-msg { min-height: 1.4em; margin: 8px 0 0; text-align: center; }
 @media (max-width: 360px) { .surprise .hs-nav { gap: 6px; } .surprise .next svg { display: none; } .surprise .hs-nav button:not(.hs-share) { padding-inline: 12px; } }
 .surprise .hs-nav .sp-more { overflow-wrap: normal; height: auto; min-height: 40px; padding-block: 3px; border-radius: 20px; }
-.qz-duel { margin: 8px 0 0; font-weight: 600; } .qz-go .hs-share { width: 40px; }
+.qz-duel { margin: 8px 0 0; font-weight: 600; }
 .quiz .settings-actions { flex-wrap: wrap; }
