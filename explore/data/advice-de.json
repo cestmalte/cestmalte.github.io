@@ -1,6 +1,6 @@
 {
  "meta": {
-  "asOf": "2026-12-28",
+  "asOf": "2026-12-29",
   "source": "Auswärtiges Amt, Reise- und Sicherheitshinweise (open data), updated every day by scripts/update_advice_de.py"
  },
  "levels": {
